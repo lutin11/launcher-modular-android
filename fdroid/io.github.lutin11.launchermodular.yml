@@ -1,0 +1,35 @@
+Categories:
+  - System
+  - Internet
+AuthorName: lutin11
+AuthorWebSite: https://github.com/lutin11
+WebSite: https://github.com/lutin11/launcher-modular-android
+SourceCode: https://github.com/lutin11/launcher-modular-android
+IssueTracker: https://github.com/lutin11/launcher-modular-android/issues
+
+AutoName: Launcher Modular
+
+RepoType: git
+Repo: https://github.com/lutin11/launcher-modular-android.git
+
+Builds:
+  - versionName: '0.15.2'
+    versionCode: 28
+    commit: v0.15.2
+    submodules: false
+    gradle:
+      - assembleRelease
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: '0.15.2'
+CurrentVersionCode: 28
+
+MaintainerNotes: |-
+  Home-screen launcher (category HOME in the manifest). READ_SMS and
+  READ_CALL_LOG feed two optional home widgets ("last messages", "last
+  calls"); the app is fully usable without them. usesCleartextTraffic is
+  enabled on purpose: the app talks to user-configured servers (Nextcloud,
+  Kodi, Tvheadend, RSS) which are commonly plain HTTP on the LAN. Build
+  needs JDK 17; R8/ProGuard is disabled; baseline profiles and vcsInfo are
+  disabled in app/build.gradle.kts for reproducible builds.

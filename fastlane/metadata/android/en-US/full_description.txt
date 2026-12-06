@@ -1,0 +1,14 @@
+Launcher Modular is a full-screen home screen (launcher) for Android, a native Kotlin / Jetpack Compose reimplementation of the Ubuntu Touch launcher of the same name.
+
+Build your home screen to taste:
+
+* pages you assemble as you like: Home (apps, search, widgets), To-Do list, TV guide (Tvheadend), Kodi, Music, Nextcloud (files and calendar), Notes, Photos and videos, RSS feeds, Clock, Alarms, Calculator, Info pages;
+* widgets on the Home page: clock, weather, calendar events, last calls, last messages, notifications, ...;
+* app grid with search, filter, icon styles, background image or colour.
+
+Your data stays on your device: no account, no analytics, no tracking. Network access is used only for the services you configure yourself (Nextcloud, Kodi, Tvheadend, RSS feeds, weather), including plain HTTP on your local network.
+
+READ_SMS and READ_CALL_LOG are used for the optional "last messages" and "last calls" widgets; the app fully works without them.
+
+Free software licensed GPL-3.0. Source code and issue tracker:
+https://github.com/lutin11/launcher-modular-android

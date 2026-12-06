@@ -354,6 +354,28 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 Then choose **Launcher Modular** as the home application when Android asks,
 or in Settings → Applications → Default applications → Home.
 
+## Publishing to F-Droid
+
+The release build is prepared for reproducible builds: `vcsInfo` and the
+baseline-profile tasks are disabled in `app/build.gradle.kts`, and the Fastlane
+metadata (FR/EN) lives in `fastlane/metadata/android/`. To publish:
+
+1. bump `versionName`/`versionCode`, commit from a clean tree, then tag the
+   commit: `git tag v<versionName> && git push --tags`;
+2. keep `fdroid/io.github.lutin11.launchermodular.yml` (the fdroiddata recipe)
+   in sync with the version;
+3. first submission: open a RFP issue at
+   [gitlab.com/fdroid/rfp](https://gitlab.com/fdroid/rfp/-/issues), then fork
+   [fdroiddata](https://gitlab.com/fdroid/fdroiddata), copy the yml into
+   `metadata/` on a branch named after the app id, check the CI pipeline and
+   open a merge request;
+4. later versions need only the tag (`AutoUpdateMode: Version`); update
+   `CurrentVersion`/`CurrentVersionCode` and append a `Builds` entry when the
+   pipeline asks.
+
+Reviewers will likely ask for `AllowedPermissions` entries for READ_SMS and
+READ_CALL_LOG (the optional Home widgets described in `MaintainerNotes`).
+
 ## Notes
 
 - The launcher only reads applications through `PackageManager`; it does not
