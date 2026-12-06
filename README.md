@@ -4,6 +4,17 @@ Native Android launcher (Kotlin + Jetpack Compose) for the Launcher Modular
 design. This is a separate project: the Ubuntu Touch / desktop QML application
 is not modified.
 
+## Provenance
+
+Split from the `android` branch of
+[github.com/lutin11/launcher-modular](https://github.com/lutin11/launcher-modular)
+(git subtree, December 2026); the history of the `android/` subdirectory is
+preserved. `tools/svg_to_vectordrawable.py` regenerates the weather and
+web-search drawables from the QML sources of the parent repository
+(`qml/widgets/weather/assets`, `qml/pages/home/assets`); the generated files
+are committed here, so only a regeneration needs those assets. License:
+GPL-3.0, as the parent project.
+
 ## Status
 
 **Help and information** — settings pages:
