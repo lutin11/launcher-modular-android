@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Devices below Android 12 read this file for cloud backup and
+     device-to-device transfer. The excluded preference files hold secrets
+     (Nextcloud, Kodi and Tvheadend passwords, the weather API key) or
+     private content (notification texts); they must never leave the device
+     through the backup transport. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="launcher_nextcloud.xml" />
+    <exclude domain="sharedpref" path="launcher_notes_sync.xml" />
+    <exclude domain="sharedpref" path="launcher_kodi.xml" />
+    <exclude domain="sharedpref" path="launcher_tvheadend.xml" />
+    <exclude domain="sharedpref" path="launcher_home.xml" />
+    <exclude domain="sharedpref" path="launcher_notifications.xml" />
+</full-backup-content>

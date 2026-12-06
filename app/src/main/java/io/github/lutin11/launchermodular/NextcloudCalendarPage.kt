@@ -163,6 +163,8 @@ private class NextcloudCalendarClient(
     private val client = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(20, TimeUnit.SECONDS)
+        .followRedirects(false)
+        .addInterceptor(SameHostRedirectGuard())
         .build()
 
     private val calendarHome = calendarHomeUrl.trim().trimEnd('/') + "/"

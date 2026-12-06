@@ -118,6 +118,8 @@ class TvheadendClient(private val settings: TvheadendSettings) {
         .connectTimeout(8, TimeUnit.SECONDS)
         .readTimeout(20, TimeUnit.SECONDS)
         .callTimeout(60, TimeUnit.SECONDS)
+        .followRedirects(false)
+        .addInterceptor(SameHostRedirectGuard())
         .authenticator(DigestAuthenticator(settings.user, settings.password))
         .build()
 

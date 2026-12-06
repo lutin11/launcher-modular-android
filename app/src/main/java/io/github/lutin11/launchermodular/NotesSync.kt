@@ -55,6 +55,8 @@ class NextcloudNotesClient(private val settings: NotesSyncSettings) {
     private val client = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(20, TimeUnit.SECONDS)
+        .followRedirects(false)
+        .addInterceptor(SameHostRedirectGuard())
         .build()
 
     private val base = settings.url.trim().trimEnd('/')

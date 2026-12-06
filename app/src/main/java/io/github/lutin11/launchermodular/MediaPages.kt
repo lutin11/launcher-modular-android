@@ -13,10 +13,12 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -64,9 +66,12 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -79,6 +84,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import java.io.File
+import kotlin.math.min
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -297,7 +303,6 @@ fun VideosPage(onRequestPermissions: (Array<String>) -> Unit) {
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun PicturePage(onRequestPermissions: (Array<String>) -> Unit) {
     val context = LocalContext.current
@@ -430,10 +435,7 @@ fun PicturePage(onRequestPermissions: (Array<String>) -> Unit) {
                             modifier = Modifier
                                 .aspectRatio(1f)
                                 .clip(RoundedCornerShape(8.dp))
-                                .combinedClickable(
-                                    onClick = { },
-                                    onDoubleClick = { viewerIndex = index }
-                                )
+                                .clickable { viewerIndex = index }
                         )
                     }
                 }
@@ -519,6 +521,12 @@ private fun PictureViewer(
         snapshotFlow { pagerState.currentPage }.collect { onIndexChange(it) }
     }
     BackHandler { onClose() }
+    // The viewer opens clean: the first tap on the picture reveals the
+    // buttons, the second one returns to the grid (user request).
+    var controlsVisible by remember { mutableStateOf(false) }
+    // While a picture is zoomed in, a drag pans the picture instead of
+    // swiping to the next one, so the pager is disabled meanwhile.
+    var zoomed by remember { mutableStateOf(false) }
 
     Dialog(
         onDismissRequest = onClose,
@@ -535,54 +543,70 @@ private fun PictureViewer(
             ) {
                 HorizontalPager(
                     state = pagerState,
+                    userScrollEnabled = !zoomed,
                     modifier = Modifier.fillMaxSize()
                 ) { page ->
-                    ViewerImage(images[page])
-                }
-                IconButton(
-                    onClick = onClose,
-                    modifier = Modifier.align(Alignment.TopEnd)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = stringResource(R.string.cancel),
-                        tint = Color.White
+                    ViewerImage(
+                        item = images[page],
+                        isActive = pagerState.currentPage == page,
+                        onZoomChanged = { value ->
+                            if (pagerState.currentPage == page)
+                                zoomed = value
+                        },
+                        onImageTap = {
+                            if (controlsVisible)
+                                onClose()
+                            else
+                                controlsVisible = true
+                        }
                     )
                 }
-                if (pagerState.currentPage > 0) {
+                if (controlsVisible) {
                     IconButton(
-                        onClick = {
-                            scope.launch {
-                                pagerState.animateScrollToPage(pagerState.currentPage - 1)
-                            }
-                        },
-                        modifier = Modifier
-                            .align(Alignment.CenterStart)
-                            .background(Color.Black.copy(alpha = 0.35f))
+                        onClick = onClose,
+                        modifier = Modifier.align(Alignment.TopEnd)
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.previous),
+                            imageVector = Icons.Default.Close,
+                            contentDescription = stringResource(R.string.cancel),
                             tint = Color.White
                         )
                     }
-                }
-                if (pagerState.currentPage < pagerState.pageCount - 1) {
-                    IconButton(
-                        onClick = {
-                            scope.launch {
-                                pagerState.animateScrollToPage(pagerState.currentPage + 1)
-                            }
-                        },
-                        modifier = Modifier
-                            .align(Alignment.CenterEnd)
-                            .background(Color.Black.copy(alpha = 0.35f))
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                            contentDescription = stringResource(R.string.next),
-                            tint = Color.White
-                        )
+                    if (pagerState.currentPage > 0) {
+                        IconButton(
+                            onClick = {
+                                scope.launch {
+                                    pagerState.animateScrollToPage(pagerState.currentPage - 1)
+                                }
+                            },
+                            modifier = Modifier
+                                .align(Alignment.CenterStart)
+                                .background(Color.Black.copy(alpha = 0.35f))
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.previous),
+                                tint = Color.White
+                            )
+                        }
+                    }
+                    if (pagerState.currentPage < pagerState.pageCount - 1) {
+                        IconButton(
+                            onClick = {
+                                scope.launch {
+                                    pagerState.animateScrollToPage(pagerState.currentPage + 1)
+                                }
+                            },
+                            modifier = Modifier
+                                .align(Alignment.CenterEnd)
+                                .background(Color.Black.copy(alpha = 0.35f))
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                contentDescription = stringResource(R.string.next),
+                                tint = Color.White
+                            )
+                        }
                     }
                 }
             }
@@ -591,23 +615,111 @@ private fun PictureViewer(
 }
 
 @Composable
-private fun ViewerImage(item: MediaItem) {
+private fun ViewerImage(
+    item: MediaItem,
+    isActive: Boolean,
+    onZoomChanged: (Boolean) -> Unit,
+    onImageTap: () -> Unit
+) {
     val context = LocalContext.current
     val bitmap by produceState<ImageBitmap?>(initialValue = null, item.uri) {
         value = withContext(Dispatchers.IO) {
             loadDownsampledBitmap(context, item.uri, 2048)?.asImageBitmap()
         }
     }
-    Box(
+    // Pinch zoom and pan, reset when the page is left so every picture
+    // starts fitted to the screen.
+    var scale by remember(item.uri) { mutableStateOf(1f) }
+    var offset by remember(item.uri) { mutableStateOf(Offset.Zero) }
+    LaunchedEffect(isActive) {
+        if (!isActive) {
+            scale = 1f
+            offset = Offset.Zero
+        }
+    }
+    LaunchedEffect(isActive, scale) {
+        onZoomChanged(isActive && scale > 1.01f)
+    }
+
+    BoxWithConstraints(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center
     ) {
-        bitmap?.let {
+        val boxWidth = constraints.maxWidth.toFloat()
+        val boxHeight = constraints.maxHeight.toFloat()
+        bitmap?.let { image ->
+            // Size the picture really occupies at fit scale, to clamp the
+            // pan to the picture edges (not to the letterbox) once zoomed.
+            val fit = min(boxWidth / image.width, boxHeight / image.height)
+            val displayWidth = image.width * fit
+            val displayHeight = image.height * fit
+            // Shared clamp used by the pinch and the one-finger pan: scale
+            // between 1x and 5x, translation limited to the zoomed edges.
+            fun zoomPan(zoomChange: Float, pan: Offset) {
+                val newScale = (scale * zoomChange).coerceIn(1f, 5f)
+                val maxX = ((displayWidth * newScale - boxWidth) / 2f).coerceAtLeast(0f)
+                val maxY = ((displayHeight * newScale - boxHeight) / 2f).coerceAtLeast(0f)
+                offset = Offset(
+                    (offset.x + pan.x).coerceIn(-maxX, maxX),
+                    (offset.y + pan.y).coerceIn(-maxY, maxY)
+                )
+                scale = newScale
+            }
             Image(
-                bitmap = it,
+                bitmap = image,
                 contentDescription = item.name,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Fit
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        scaleX = scale
+                        scaleY = scale
+                        translationX = offset.x
+                        translationY = offset.y
+                    }
+                    .pointerInput(isActive, boxWidth, boxHeight) {
+                        if (!isActive)
+                            return@pointerInput
+                        // One detector for every drag so the gestures never
+                        // fight each other: two fingers zoom and pan, one
+                        // finger pans only while zoomed in, and an unmoved
+                        // finger is left to the tap detector below (and to
+                        // the pager at fit size).
+                        awaitEachGesture {
+                            awaitFirstDown(requireUnconsumed = false)
+                            var previousPair: Pair<Offset, Offset>? = null
+                            do {
+                                val event = awaitPointerEvent()
+                                val fingers = event.changes
+                                    .filter { change -> change.pressed }
+                                    .sortedBy { change -> change.id.value }
+                                if (fingers.size >= 2) {
+                                    val pair = fingers[0].position to fingers[1].position
+                                    previousPair?.let { (before0, before1) ->
+                                        val span = (pair.first - pair.second).getDistance()
+                                        val before = (before0 - before1).getDistance()
+                                        zoomPan(
+                                            if (before > 0f) span / before else 1f,
+                                            ((pair.first + pair.second) - (before0 + before1)) / 2f
+                                        )
+                                    }
+                                    previousPair = pair
+                                    fingers.forEach { change -> change.consume() }
+                                } else if (fingers.size == 1 && scale > 1f) {
+                                    val finger = fingers[0]
+                                    zoomPan(1f, finger.position - finger.previousPosition)
+                                    finger.consume()
+                                    previousPair = null
+                                } else {
+                                    previousPair = null
+                                }
+                            } while (event.changes.any { change -> change.pressed })
+                        }
+                    }
+                    .pointerInput(isActive) {
+                        if (isActive)
+                            detectTapGestures(onTap = { onImageTap() })
+                    }
             )
         } ?: CircularProgressIndicator(color = Color.White)
     }

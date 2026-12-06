@@ -68,6 +68,9 @@
     <string name="weather_city">Ville</string>
     <string name="weather_api_key">Clé API OpenWeatherMap</string>
     <string name="use_fahrenheit">Utiliser les Fahrenheit</string>
+    <string name="weather_icons">Icônes météo</string>
+    <string name="weather_icons_color">Couleur</string>
+    <string name="weather_icons_light">Light (UBports)</string>
     <string name="save_weather">Enregistrer la météo</string>
     <string name="favorites">Favoris</string>
     <string name="edit_favorite_apps">Modifier les applications favorites</string>

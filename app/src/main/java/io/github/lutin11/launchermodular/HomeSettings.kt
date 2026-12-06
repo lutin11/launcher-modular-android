@@ -18,9 +18,16 @@ data class HomeSettings(
     val weatherApiKey: String = "",
     val weatherCity: String = "",
     val imperialUnits: Boolean = false,
+    val weatherIconStyle: String = WEATHER_STYLE_COLOR,
     val searchEngine: String = SEARCH_ENGINES.first().url,
     val favoriteApps: Set<String> = emptySet()
 )
+
+/** Colour emoji (default) or the light UBports glyphs of the original widget. */
+const val WEATHER_STYLE_COLOR = "color"
+const val WEATHER_STYLE_LIGHT = "light"
+
+val WEATHER_ICON_STYLES = listOf(WEATHER_STYLE_COLOR, WEATHER_STYLE_LIGHT)
 
 data class SearchEngine(val label: String, val url: String)
 
@@ -54,6 +61,10 @@ class HomeSettingsStore(context: Context) {
         weatherApiKey = preferences.getString("weather_api_key", "").orEmpty(),
         weatherCity = preferences.getString("weather_city", "").orEmpty(),
         imperialUnits = preferences.getBoolean("weather_imperial", false),
+        weatherIconStyle = preferences.getString(
+            "weather_icon_style",
+            WEATHER_STYLE_COLOR
+        ).orEmpty().takeIf { it in WEATHER_ICON_STYLES } ?: WEATHER_STYLE_COLOR,
         searchEngine = preferences.getString("search_engine", SEARCH_ENGINES.first().url)
             .orEmpty(),
         favoriteApps = preferences.getStringSet("favorite_apps", emptySet())
@@ -78,6 +89,7 @@ class HomeSettingsStore(context: Context) {
             .putString("weather_api_key", settings.weatherApiKey)
             .putString("weather_city", settings.weatherCity)
             .putBoolean("weather_imperial", settings.imperialUnits)
+            .putString("weather_icon_style", settings.weatherIconStyle)
             .putString("search_engine", settings.searchEngine)
             .putStringSet("favorite_apps", settings.favoriteApps)
             .apply()

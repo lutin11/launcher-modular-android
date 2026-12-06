@@ -2,7 +2,241 @@
 
 Fichier de reprise en cas d'interruption. Mis à jour à chaque étape.
 
-## Demande en cours (dossiers Nextcloud + politique de rafraîchissement)
+## Demande en cours (audit de sécurité de l'app Android + corrections)
+
+### Constat jugé sain (revue de code, aucune modification nécessaire)
+
+- Pas de WebView, pas d'exécution de commande, pas d'`eval` de code
+  utilisateur : `Calculator` est un parseur arithmétique à liste blanche de
+  caractères ; aucune injection d'`Intent` (`Intent.parseUri` absent,
+  lancements d'app via `getLaunchIntentForPackage`, composants explicites).
+- Parsing XML (`Xml.newPullParser()`/kxml2 partout : XMLTV, RSS, DAV/CalDAV,
+  notes) : kxml2 ne résout ni DTD ni entités externes → XXE impossible sur
+  Android.
+- Pas de `ZipSlip` : l'archive XMLTV n'est jamais extraite (lu en flux),
+  les noms d'entrée DAV passent par `safeZipSegment` et
+  `uniqueDownloadFile` (caractères interdits + contrôle `canonicalPath`).
+- Tous les `SharedPreferences` en `MODE_PRIVATE` ; aucune préférence lisible
+  par le monde ; le `FileProvider` est limité au sous-répertoire
+  `nextcloud-downloads/` du cache ; les partages ajoutent
+  `FLAG_GRANT_READ_URI_PERMISSION` via chooser.
+- Composants exportés conformes : `MainActivity` (catégorie HOME, ne lit
+  aucun extra d'intention) et le service d'écoute de notifications protégé
+  par `BIND_NOTIFICATION_LISTENER_SERVICE`.
+- Aucun log de secret (pas d'intercepteur OkHttp de log, pas de mot de passe
+  dans les logs) ; liens RSS et barre de recherche filtrés `http(s)` avant
+  `ACTION_VIEW` ; pas de TLS affaibli (pas de trust-all, pas de
+  `setHostnameVerifier`).
+- `READ_SMS`/`READ_CALL_LOG` effectivement utilisés (compteurs SMS et
+  derniers appels du Home) : conservés, mais à documenter comme surface.
+
+### Problèmes trouvés et corrigés
+
+1. [x] **[Élevé] Secrets exportés par la sauvegarde système** —
+        `allowBackup="true"` sans règles : mots de passe Nextcloud/Kodi/
+        Tvheadend et clé API météo (SharedPreferences en clair) quittent
+        l'appareil par `adb backup` (≤ Android 11) ou la sauvegarde cloud.
+        Corrigé par `android:fullBackupContent="@xml/backup_rules"` (< 12)
+        et `android:dataExtractionRules="@xml/data_extraction_rules"` (12+)
+        excluant `launcher_nextcloud`, `launcher_notes_sync`,
+        `launcher_kodi`, `launcher_tvheadend`, `launcher_home` et
+        `launcher_notifications` (contenu des notifications), cloud et
+        transfert entre appareils. L'utilisateur ressaisit ses comptes sur
+        un nouvel appareil ; les listes DAV en cache sont déjà hors
+        sauvegarde (`cacheDir`).
+2. [x] **[Moyen] Fuite d'identifiants par redirection HTTP inter-hôtes** —
+        OkHttp suit par défaut une redirection 3xx vers un autre hôte en
+        conservant l'en-tête `Authorization` (et l'`Authenticator` Digest de
+        Tvheadend répondrait en Basic mot de passe clair au nouveau
+        serveur). Nouveau `NetworkGuard.kt` : intercepteur
+        `SameHostRedirectGuard`, posé avec `followRedirects(false)` sur les
+        cinq clients authentifiés (Nextcloud dossiers, notes, calendrier,
+        Kodi, Tvheadend). Suit uniquement les redirections restant sur le
+        serveur configuré (même hôte, jamais de retour vers http,
+        changement de port limité à la montée http→https), sinon rend le
+        3xx à l'appelant qui l'affiche en erreur. 303 repart en GET ;
+        maximum 5 sauts. Les clients sans identifiants (RSS, XMLTV) ne
+        changent pas.
+
+### Vérifications émulateur `lm26` (trois scénarios WebDAV, mock Python)
+
+- Cas nominal : PROPFIND → 207, liste affichée, `Authorization` bien reçu
+  par le serveur configuré.
+- Redirection 302 même hôte (Location relative) : suivie par le garde,
+  en-tête conservé, liste chargée — pas de régression.
+- Redirection 302 vers un autre point d'écoute (`10.0.2.2:8091` pendant
+  que le serveur configuré est `:8090`) : **leurre silencieux** (journal
+  vide), page en « Nextcloud error (HTTP 302) » avec Retry → fuite bloquée
+  avant connexion.
+- Lint : 6 erreurs / 30 avertissements = baseline exact (aucun signalement
+  sur les nouveaux fichiers/règles).
+- État de l'émulateur restauré : compte Nextcloud de test vidé (préférence
+  remise à une map vide), pages et `current_page` remis à l'état d'origine,
+  mocks arrêtés. Résidus non supprimés (`rm` refusé) : `/sdcard/ui.xml`,
+  `/data/local/tmp/*.xml`, `/data/local/tmp/pinch.dex`,
+  `/sdcard/Pictures/pattern.png`.
+
+### Notes (lot sécurité)
+
+- Non corrigés, par choix assumé à valider par l'utilisateur :
+  `usesCleartextTraffic="true"` (justifié par les serveurs LAN en http ;
+  un durcissement imposerait une liste de domaines impossible avec des
+  serveurs saisis par l'utilisateur) ; mots de passe stockés en clair dans
+  les préférences privées (posture identique à l'app bureau, hors root) ;
+  APK distribué en **debug** (`debuggable`, clé de debug) — prévoir un
+  build signé release pour une diffusion.
+- App QML d'origine : inchangée ; sa posture (unconfined, `Terminalaccess`,
+  etc.) est documentée dans `SECU.md` et `docs/KNOWN_ISSUES.md` comme
+  décisions acceptées — `AGENTS.md` interdit d'y toucher sans demande
+  explicite. Aucun nouveau point hors documents n'a été trouvé au passage
+  rapide (`openUrlExternally` gardé par `UrlGuard`, pas d'`eval`).
+- APK publié : `out/launchermodular-android-0.15.2-debug.apk`,
+  SHA-256 `62890e6763a4f90f9b25a5785f284ad8657b011c6867317f046a6fbaf18e75b1`
+  (remplace le build du lot Photos, `985c13c1…`).
+- Rien n'est commité ni poussé ; version inchangée (0.15.2 /
+  versionCode 28).
+
+## Lot Photos : plein écran au clic, retour, zoom (terminé, non commité)
+
+1. [x] 1 clic sur une vignette ouvre le plein écran (`PicturePage` :
+        `combinedClickable` avec double clic → simple `clickable`,
+        `ExperimentalFoundationApi` retiré).
+ 2. [x] Viewer ouvert sans boutons ; 1er tap sur l'image fait apparaître
+        ×/←/→ ; 2e tap revient à la liste (`PictureViewer` :
+        `controlsVisible`, `onImageTap`, `detectTapGestures`). `×`, Back et
+        `dismiss` du Dialog ferment aussi.
+ 3. [x] Zoom pincé / glissement en plein écran (`ViewerImage`) : un seul
+        détecteur `awaitEachGesture` — 2 doigts = mise à l'échelle + pan du
+        centroïde (consommés) ; 1 doigt = pan seulement si `scale > 1f` ;
+        un doigt sans mouvement reste libre pour le tap et le pager.
+        `graphicsLayer` scale/translation, échelle bornée 1..5, pan borné
+        aux bords de l'image affichée (calculés depuis la taille fit, pas
+        depuis le letterbox). Zoom réinitialisé quand la page quitte l'écran
+        actif ; `HorizontalPager(userScrollEnabled = !zoomed)` — glisser à
+        taille fit change de photo, glisser en zoomé déplace l'image.
+ 4. [x] Compilation / émulateur / lint / documentation / APK.
+
+### Vérifications émulateur `lm26`
+
+- Grille (page Pictures activée via prefs `launcher_pages.xml`, image de
+  test `/sdcard/Pictures/pattern.png` avec media-scan) : 1 tap → plein
+  écran sans boutons ; tap → × et → apparaissent (pas de ← sur la 1re
+  image) ; tap suivant → retour grille. Conformément à la demande.
+- Injection multitouch : `input` et `monkey --pct-pinchzoom` sont incapables
+  d'injecter un pincement sur cet AVD (0 événement reçu par l'app) ; un
+  petit programme `app_process` (`/tmp/opencode/Pinch.java`, injection via
+  `InputManager.injectInputEvent`, `SOURCE_TOUCHSCREEN`) a permis de
+  tester réellement : pincer 100→500 px zoom ×~2 mesuré sur captures
+  (cercle jaune 212 → 422 px), pincer 500→150 dé-zoom (422 → 222 px,
+  retour au fit), `swipe` à un doigt en zoomé déplace l'image (centre
+  541 → 397 px) sans changer de page, tap par-dessus l'image zoomée
+  affiche toujours les boutons. L'oscillation des facteurs de zoom dans
+  les logs venait de l'injection synthétique (événements non monotones),
+  pas du code.
+- Le pan à un doigt **non zoomé** et le changement de photo par balayage
+  étaient déjà couverts par le code (mouvement non consommé → pager) ; le
+  glissement avec pager actif a été constaté pendant les tests.
+- Build final sans logs de debug : installé, flux complet revalidé
+  (1 clic → zoom → 2 taps → grille).
+
+### Notes (lot Photos)
+
+- APK publié : `out/launchermodular-android-0.15.2-debug.apk`,
+  SHA-256 `985c13c1efe41fa19ae189baf256a252cf79ba51bc9e7cd91e225f370437b3cf`
+  (remplace le build du lot météo, `64b668ba…`).
+- Lint : 6 erreurs / 30 avertissements = baseline exact.
+- Comportement volontairement différent du QML `qml/pages/Picture.qml`
+  (double clic pour ouvrir, pas de zoom) à la demande de l'utilisateur.
+- Fichiers de test sur l'émulateur : `/sdcard/Pictures/pattern.png`
+  (suppression à faire manuellement) ; prefs `launcher_pages.xml`
+  restaurées à l'état d'origine (page Pictures retirée, `current_page` 0) ;
+  `READ_EXTERNAL_STORAGE` accordé à l'app de test.
+- Rien n'est commité ni poussé ; version inchangée (0.15.2 /
+  versionCode 28).
+
+## Lot icônes météo d'origine + recherche web (terminé, non commité)
+
+1. [x] Icônes météo d'origine cliquable utilisables sur Home : choix
+       « Couleur » (emoji, comportement actuel) ou « Light (UBports) »
+       (glyphes de `qml/widgets/weather/assets`).
+       - `android/tools/svg_to_vectordrawable.py` : convertit les SVG en
+         VectorDrawable (17 fichiers, `drawable/weather_light_*.xml`,
+         `tools:ignore="VectorPath"` car les tracés viennent tels quels
+         du QML) et extrait le PNG embarqué de `01n`
+         (`drawable-nodpi/weather_light_01n.png`, 256 px). Fichiers
+         générés commités ; relancer le script seulement si les SVG
+         changent.
+       - `HomeSettings.weatherIconStyle` (`color` par défaut / `light`),
+         persisté sous `weather_icon_style`.
+       - `WeatherCard` : en style light, `Icon(painterResource(…), tint =
+         onBackground)` — l'équivalent du ColorOverlay QML — avec repli
+         emoji si le code icône est inconnu. **Retours utilisateur** :
+         l'icône doit être plus proportionnelle à l'horloge → les deux
+         styles sont dessinés **×1,5** de la taille de base (`emojiSize`) ;
+         la boîte light ajoute encore ×1,15 car le canvas SVG porte des
+         marges que l'emoji n'a pas (mesuré : 126 px de glyphe contre
+         145 px d'emoji à taille nominale égale). Résultat à l'écran :
+         emoji et glyphe mesurés **identiques** (217 vs 218 px de large).
+2. [x] Barre de recherche : la ligne « Rechercher sur le web » des
+       résultats est remplacée par l'icône d'origine
+       `qml/pages/home/assets/websearch.svg` (convertie en
+       `drawable/ic_websearch.xml`). **Retour utilisateur** : l'icône est
+       placée **dans la barre**, à gauche du X d'effacement, teintée
+       `onSurfaceVariant` comme les autres icônes du champ (et non entre
+       la pilule et l'engrenage), visible dès que la saisie est non vide.
+       Clic → ouvre la recherche (ou l'URL saisie) puis vide la barre
+       (retour à HomeContent). `SearchActionRow` supprimée ;
+       `HomeSearchResults` perd son paramètre `searchEngine`. Chaîne EN
+       `web_search` raccourcie en « Search the web » (employée seule en
+       `contentDescription` ; FR inchangée).
+3. [x] Réglages Home, section météo : liste « Icônes météo »
+       (Couleur / Light (UBports)) en RadioButtons comme les moteurs de
+       recherche, enregistrée immédiatement (la ville et la clé
+       saisies sont conservées).
+4. [x] Compilation / émulateur / lint / documentation / APK.
+
+### Vérifications émulateur `lm26` (lot en cours)
+
+- Météo servie par le mock OpenWeatherMap (10.0.2.2:8080 ; URL de
+  `loadWeather` temporairement pointée dessus, **patch reverted**,
+  `HomeViewModel.kt` identique à HEAD) : style Couleur = emoji ☀️ ;
+  style Light = glyphe soleil UBports teinté blanc, 21 °C ; aller-retour
+  Couleur ↔ Light OK, persisté (`weather_icon_style`), ville et clé
+  conservées lors du clic radio.
+- Recherche web : saisie « test » → globe `websearch` dans la barre, à
+  gauche du X d'effacement ; clic → sélecteur système (Chrome / WebView
+  Browser Tester) et barre déjà revenue à l'état vide ; la ligne « Rechercher
+  sur le web » a disparu des résultats.
+- Taille icône météo : après passage à ×1,5 (les deux styles), emoji et
+  glyphe light mesurés identiques sur capture (217 vs 218 px de large,
+  202 px de haut) et nettement plus proportionnels au cadran. Aperçu des
+  tailles présenté à l'utilisateur, qui a choisi ×1,5 pour les deux styles.
+- Build final (URL réelle rétablie, préférences de test restaurées) :
+  installé, démarre, météo revenue à « non configurée ».
+
+### Notes
+
+- APK publié : `out/launchermodular-android-0.15.2-debug.apk`,
+  SHA-256 `64b668bac24f32f8877b5fc2b9110f130e1fd7e8cece421a22b0d96aac228df9`
+  (remplace les builds intermédiaires du lot).
+- Lint : baseline HEAD (worktree détaché e2b4544, sans les modifications)
+  = 6 erreurs / 30 avertissements ; **avec le lot = 6 erreurs /
+  30 avertissements**, soit le baseline exact. Les 6 erreurs sont les deux
+  types préexistants (`NewApi`, `PermissionImpliesUnsupportedChromeOsHardware`).
+  Le chiffre « 54 » noté lors des lots précédents ne correspond pas à la
+  mesure du rapport texte actuel.
+- Rien n'est commité ni poussé ; version inchangée (0.15.2 /
+  versionCode 28).
+- Les deux fichiers morph-browser non retenus (`drawable-nodpi/ic_webbrowser.png`
+  et `tools/assets/webbrowser.svg`, icône téléchargée de GitLab UBports puis
+  remplacée par l'asset d'origine `websearch.svg`) **ont été supprimés** ;
+  lint et APK n'en portent plus trace.
+- Météo de test : le mock `webdav_mock.py` (port 8080) a été étendu avec
+  une route `/weather` (JSON OpenWeatherMap) puis arrêté, comme avant ce lot.
+- Résidu d'émulateur antérieur (suppression refusée par permissions) :
+  `files/tvguide_*`, `shared_prefs/launcher_tv.xml`, fond d'écran de test.
+
+## Lot Nextcloud dossiers + politique de rafraîchissement (terminé, non commité)
 
 1. [x] En-tête de la page « Dossiers Nextcloud » aligné sur les autres pages :
        titre `headlineMedium`, marge 16 dp ; le dossier courant passe sous le

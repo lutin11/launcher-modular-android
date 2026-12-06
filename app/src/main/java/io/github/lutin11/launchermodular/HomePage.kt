@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -104,6 +105,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -243,6 +245,28 @@ fun HomePage(
                             }
                         )
                         if (query.isNotEmpty()) {
+                            // Web search, like the original widget: the same
+                            // home/assets/websearch glyph inside the bar once
+                            // the user typed something. It opens the browser
+                            // then returns the bar to its empty state.
+                            Box(
+                                modifier = Modifier
+                                    .size(24.dp)
+                                    .clip(CircleShape)
+                                    .clickable {
+                                        openWebSearch(context, query, settings.searchEngine)
+                                        query = ""
+                                        searchActive = false
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_websearch),
+                                    contentDescription = stringResource(R.string.web_search),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
                             Box(
                                 modifier = Modifier
                                     .size(24.dp)
@@ -302,7 +326,6 @@ fun HomePage(
                 apps = matchingApps,
                 contacts = contactResults,
                 contactsPermission = context.hasPermission(Manifest.permission.READ_CONTACTS),
-                searchEngine = settings.searchEngine,
                 calculation = calculation,
                 onRequestContacts = {
                     onRequestPermissions(arrayOf(Manifest.permission.READ_CONTACTS))
@@ -318,7 +341,6 @@ private fun HomeSearchResults(
     apps: List<AppEntry>,
     contacts: List<ContactEntry>,
     contactsPermission: Boolean,
-    searchEngine: String,
     calculation: Double?,
     onRequestContacts: () -> Unit
 ) {
@@ -334,14 +356,6 @@ private fun HomeSearchResults(
                     expression = query,
                     result = Calculator.format(calculation)
                 )
-            }
-        }
-        item {
-            SearchActionRow(
-                title = stringResource(R.string.web_search) + " “" + query + "”",
-                icon = Icons.Default.Search
-            ) {
-                openWebSearch(context, query, searchEngine)
             }
         }
         if (apps.isNotEmpty()) {
@@ -378,31 +392,6 @@ private fun SearchSectionTitle(text: String) {
         fontWeight = FontWeight.Medium,
         modifier = Modifier.padding(top = 8.dp, bottom = 2.dp)
     )
-}
-
-@Composable
-private fun SearchActionRow(
-    title: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    onClick: () -> Unit
-) {
-    Surface(
-        color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(12.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .clickable { onClick() }
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(text = title, color = MaterialTheme.colorScheme.onSurface)
-        }
-    }
 }
 
 @Composable
@@ -991,6 +980,14 @@ private fun WeatherCard(
             (maxWidth.value * 0.30f).coerceIn(44f, 72f)
         else
             (maxWidth.value * 0.22f).coerceIn(36f, 54f)
+        // Both styles are drawn one and a half times the base size (user
+        // feedback: the icon must be more proportional to the clock). The
+        // light box adds x1.15 because the SVG canvas carries inner margins
+        // the emoji has not (measured on screen: 126 px of glyph against
+        // 145 px of emoji for the same nominal size), so both styles stay
+        // identical on screen.
+        val emojiSize = iconSize * 1.5f
+        val lightIconSize = emojiSize * 1.15f
 
         Column(
             modifier = Modifier.fillMaxWidth(),
@@ -1013,10 +1010,24 @@ private fun WeatherCard(
                 weather != null -> Column(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text(
-                        text = weatherEmoji(weather.iconCode),
-                        fontSize = iconSize.sp
-                    )
+                    if (settings.weatherIconStyle == WEATHER_STYLE_LIGHT &&
+                        weatherLightIcon(weather.iconCode) != 0
+                    ) {
+                        // Same glyphs as the original clickable widget; the
+                        // monochrome assets are tinted with the text colour,
+                        // like the QML ColorOverlay does.
+                        Icon(
+                            painter = painterResource(weatherLightIcon(weather.iconCode)),
+                            contentDescription = weather.description,
+                            tint = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.size(lightIconSize.dp)
+                        )
+                    } else {
+                        Text(
+                            text = weatherEmoji(weather.iconCode),
+                            fontSize = emojiSize.sp
+                        )
+                    }
                     Text(
                         text = weather.temperature,
                         color = MaterialTheme.colorScheme.onBackground,
@@ -1496,6 +1507,34 @@ private fun weatherEmoji(iconCode: String): String = when {
     else -> "🌡️"
 }
 
+/**
+ * Light (UBports) weather glyph for an OpenWeatherMap icon code, generated
+ * from `qml/widgets/weather/assets` by `tools/svg_to_vectordrawable.py`.
+ * Returns 0 when the code is unknown, so the caller can fall back to emoji.
+ */
+@DrawableRes
+private fun weatherLightIcon(iconCode: String): Int = when (iconCode) {
+    "01d" -> R.drawable.weather_light_01d
+    "01n" -> R.drawable.weather_light_01n
+    "02d" -> R.drawable.weather_light_02d
+    "02n" -> R.drawable.weather_light_02n
+    "03d" -> R.drawable.weather_light_03d
+    "03n" -> R.drawable.weather_light_03n
+    "04d" -> R.drawable.weather_light_04d
+    "04n" -> R.drawable.weather_light_04n
+    "09d" -> R.drawable.weather_light_09d
+    "09n" -> R.drawable.weather_light_09n
+    "10d" -> R.drawable.weather_light_10d
+    "10n" -> R.drawable.weather_light_10n
+    "11d" -> R.drawable.weather_light_11d
+    "11n" -> R.drawable.weather_light_11n
+    "13d" -> R.drawable.weather_light_13d
+    "13n" -> R.drawable.weather_light_13n
+    "50d" -> R.drawable.weather_light_50d
+    "50n" -> R.drawable.weather_light_50n
+    else -> 0
+}
+
 private fun openWebSearch(context: Context, query: String, searchEngine: String) {
     val target = if (query.startsWith("http://") || query.startsWith("https://")) {
         query
@@ -1849,6 +1888,50 @@ fun HomeSettingsScreen(
                 }
             ) {
                 Text(stringResource(R.string.save_weather))
+            }
+
+            // Saved immediately, like the other widgets and the search engine.
+            Text(
+                text = stringResource(R.string.weather_icons),
+                color = MaterialTheme.colorScheme.onBackground,
+                fontSize = 13.sp,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+            WEATHER_ICON_STYLES.forEach { style ->
+                val label = stringResource(
+                    if (style == WEATHER_STYLE_LIGHT)
+                        R.string.weather_icons_light
+                    else
+                        R.string.weather_icons_color
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            homeViewModel.updateSettings(
+                                settings.copy(
+                                    weatherCity = city,
+                                    weatherApiKey = apiKey,
+                                    weatherIconStyle = style
+                                )
+                            )
+                        },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RadioButton(
+                        selected = settings.weatherIconStyle == style,
+                        onClick = {
+                            homeViewModel.updateSettings(
+                                settings.copy(
+                                    weatherCity = city,
+                                    weatherApiKey = apiKey,
+                                    weatherIconStyle = style
+                                )
+                            )
+                        }
+                    )
+                    Text(text = label, color = MaterialTheme.colorScheme.onBackground)
+                }
             }
 
             SettingsSectionTitle(stringResource(R.string.favorites))

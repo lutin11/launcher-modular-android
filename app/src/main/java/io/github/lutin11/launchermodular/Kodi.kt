@@ -151,6 +151,8 @@ class KodiClient(private val settings: KodiSettings) {
         .connectTimeout(4, TimeUnit.SECONDS)
         .readTimeout(8, TimeUnit.SECONDS)
         .callTimeout(10, TimeUnit.SECONDS)
+        .followRedirects(false)
+        .addInterceptor(SameHostRedirectGuard())
         .build()
 
     suspend fun ping() {

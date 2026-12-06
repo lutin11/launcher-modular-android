@@ -30,14 +30,21 @@ is not modified.
 
 - search bar for applications, contacts (with permission) and the web, with
   live arithmetic results (for example `12*3+4 = 40`); it does not grab
-  focus (or open the keyboard) when Home is displayed;
+  focus (or open the keyboard) when Home is displayed; once text is entered,
+  the original launcher's web-search globe appears inside the bar (beside
+  the clear button): it opens the search (or the typed URL) in the browser
+  and returns the bar to its empty state;
 - clock and date side by side with the weather: minimal analog clock (a
   simple circle with hour, minute and second hands) by default, tap to switch
   to digital, also selectable in the Home settings;
   the weather block has no card background, blends into the Home background
   and is centred with the clock when collapsed; its icon scales with the
-  clock width, and it expands to feels like, humidity, wind and pressure on
-  tap (OpenWeatherMap city, API key and units in the Home settings);
+  clock width (the light glyphs are drawn a little larger than the emoji to
+  fill the same box), and it expands to feels like, humidity, wind and
+  pressure on tap (OpenWeatherMap city, API key and units in the Home
+  settings); the icon is a colour emoji by default, or the light monochrome
+  glyphs of the original clickable widget (tinted with the text colour),
+  selectable in the Home settings;
 - two-column widget area modelled on the Lomiri Home: alarms, last calls and
   last messages on the left, events on the right; each section has an icon,
   a title and up to **3 items** by default (1–5 in the Home settings); call
@@ -220,9 +227,13 @@ first functional versions:
   named playlists saved in `SharedPreferences` (save, load, delete) work on
   top. There is no media-session/notification controls yet.
 - **Videos** lists MediaStore videos and opens them externally.
-- **Pictures** shows a MediaStore grid; a double tap opens a full-screen
-  viewer where left/right swipes (or the edge arrows) move to the previous or
-  next picture; turning the phone keeps the viewer open on the same picture.
+- **Pictures** shows a MediaStore grid; a tap opens a full-screen viewer with
+  the controls hidden: a first tap on the picture reveals the close and
+  previous/next buttons, a second tap returns to the grid (Back and × do too).
+  Pinch zooms the picture up to 5× and drags follow the fingers; while zoomed
+  a one-finger drag pans the picture instead of changing it, and the zoom
+  resets when another picture is shown. Turning the phone keeps the viewer
+  open on the same picture.
   Grid previews come from a shared in-memory thumbnail cache (LRU, 1/8 of the
   heap): on Android 10+ the system thumbnail is fetched directly instead of
   re-decoding the picture, older versions decode it once with a sample size,

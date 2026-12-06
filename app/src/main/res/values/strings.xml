@@ -29,7 +29,7 @@
     <string name="untitled">Untitled</string>
     <string name="home_search_hint">Search apps, contacts…</string>
     <string name="home_settings">Home settings</string>
-    <string name="web_search">Search the web for</string>
+    <string name="web_search">Search the web</string>
     <string name="contacts">Contacts</string>
     <string name="allow_contacts">Allow contacts access</string>
     <string name="synthesis">Summary</string>
@@ -68,6 +68,9 @@
     <string name="weather_city">City</string>
     <string name="weather_api_key">OpenWeatherMap API key</string>
     <string name="use_fahrenheit">Use Fahrenheit</string>
+    <string name="weather_icons">Weather icons</string>
+    <string name="weather_icons_color">Colour</string>
+    <string name="weather_icons_light">Light (UBports)</string>
     <string name="save_weather">Save the weather settings</string>
     <string name="favorites">Favorites</string>
     <string name="edit_favorite_apps">Edit the favorite applications</string>

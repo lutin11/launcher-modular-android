@@ -78,8 +78,12 @@ sources are `qml/pages/*.qml`, their `Settings.qml`, `qml/widgets/` and
   deleted through WebDAV before the local note is removed. A local-only note
   is removed locally without a network call.
 - The weather block is vertically centred with the clock when its details are
-  collapsed. Its emoji follows the weather-column width: larger with the
-  analog clock, a little smaller with the digital clock.
+  collapsed. Its icon follows the weather-column width: larger with the
+  analog clock, a little smaller with the digital clock. Two styles are
+  offered: colour emoji (default) or the light monochrome glyphs of the
+  original clickable widget (`qml/widgets/weather/assets`, converted to
+  VectorDrawable by `tools/svg_to_vectordrawable.py` and tinted with the
+  text colour, the equivalent of the QML ColorOverlay).
 - Settings now include a Help action (replays the welcome), What's new, About
   (version, GPL link, GitHub/issues/original project), Contributors
   (historical maintainer and translator credits) and a default launcher
@@ -90,7 +94,9 @@ sources are `qml/pages/*.qml`, their `Settings.qml`, `qml/widgets/` and
   for each release. A fresh installation sees the welcome instead and marks
   the release as seen.
 - Home search for applications, contacts and the web, with arithmetic
-  evaluation.
+  evaluation. The web action uses the original `home/assets/websearch.svg`
+  glyph (converted the same way) inside the bar once text is entered; it
+  opens the browser and clears the bar.
 - Minimal analog clock (simple circle) or digital clock, selectable.
 - Borderless OpenWeatherMap widget, tap to expand details.
 - Two-column Lomiri-style widgets: next alarm, last calls, last messages,
@@ -211,10 +217,13 @@ Home patterns to reuse:
   API 26 emulator with generated MP3, OGG and WAV files, including nested
   un-indexed folders.
 - **Videos** — first version: MediaStore list, search, external player.
-- **Pictures** — first version: MediaStore grid; a double tap opens a
-  full-screen viewer with swipe and arrow navigation; the viewer and its
-  position survive an orientation change. Grid previews use a shared LRU
-  thumbnail cache; system thumbnail on Android 10+, sampled decode below.
+- **Pictures** — MediaStore grid; a tap opens a full-screen viewer where a
+  first tap reveals the controls and a second tap returns to the grid; pinch
+  zoom (1–5×) with pan while zoomed, swipe changes the picture at fit size,
+  zoom resets per picture; the viewer and its position survive an orientation
+  change. Grid previews use a shared LRU thumbnail cache; system thumbnail on
+  Android 10+, sampled decode below. The tap-to-open and the zoom are
+  deliberate changes from the QML page (double click to open, no zoom).
 - **Folders** — first version: SAF tree picker, browse, file sharing. Listings
   are kept in memory while the app runs. No search or font/colour settings
   yet.
