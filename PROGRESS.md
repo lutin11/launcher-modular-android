@@ -2,7 +2,56 @@
 
 Fichier de reprise en cas d'interruption. Mis à jour à chaque étape.
 
-## Demande en cours (audit de sécurité de l'app Android + corrections)
+## Demande en cours (préparation publication F-Droid)
+
+Objectif : rendre l'app disponible sur F-Droid. Google Play est traité à part
+(migration API 36 et politique SMS/appels non faites ici — le `targetSdk 35`
+actuel suffit pour F-Droid).
+
+### Fait (commités sur `main`, non poussés)
+
+- [x] Builds reproductibles : dans `app/build.gradle.kts`, `vcsInfo.include =
+      false` (release) et désactivation des tâches `ArtProfile` (baseline
+      prof/mprof non déterministes). Vérifié : deux `clean assembleRelease`
+      hors ligne + un build depuis un clone dans un autre chemin
+      (`/tmp/opencode/rbr-clone`) donnent le même SHA-256
+      `7dcc56738c075c1b22d561f59fbd8ef28666ce93cf4150f19a9860240edc69d3`
+      (`app-release-unsigned.apk`, 0 baseline / 0 version-control-info).
+- [x] Métadonnées Fastlane `fr-FR` + `en-US` (titre, description courte et
+      longue) et 5 captures d'écran 1080×1920 (accueil, tâches, horloge,
+      gestion des pages, polices DSEG) sous
+      `fastlane/metadata/android/<locale>/images/phoneScreenshots/`.
+- [x] Recette fdroiddata `fdroid/io.github.lutin11.launchermodular.yml`
+      (gradle `assembleRelease`, `AutoUpdateMode: Version`, `UpdateCheckMode:
+      Tags`, `MaintainerNotes` justifiant READ_SMS/READ_CALL_LOG et
+      `usesCleartextTraffic`).
+- [x] README : section « Publishing to F-Droid » (workflow tag → RFP → MR).
+- [x] `settings.gradle.kts` : `rootProject.name = LauncherModularAndroid`.
+
+### Reste à faire (actions sur le dépôt distant / GitLab — accord requis)
+
+- [ ] Pousser les commits et créer le tag `v0.15.2` (attendu par la recette
+      fdroiddata : `commit: v0.15.2`).
+- [ ] Ouvrir un RFP sur gitlab.com/fdroid/rfp, forker fdroiddata, copier le yml
+      dans `metadata/` sur une branche `io.github.lutin11.launchermodular`,
+      pousser, vérifier le pipeline, ouvrir la MR. Les relecteurs demanderont
+      probablement une entrée `AllowedPermissions:` pour READ_SMS/READ_CALL_LOG.
+- [ ] (Facultatif, plus tard pour Google Play) migration targetSdk 36, flavor
+      sans SMS/appels, AAB, politique de confidentialité, formulaire sécurité
+      des données.
+
+### Notes
+
+- `targetSdk 35` fonctionne sur Android 8 (API 26) à Android 16 ; le Pixel 3 /
+  Android 12 de l'utilisateur reste compatible (c'est `minSdk`, pas `targetSdk`,
+  qui borne l'installation).
+- Fichier parasite `ANGENTS.md` à la racine (copie du AGENTS.md du dépôt parent,
+  coquille sur le nom) — non commité, à supprimer ou renommer par l'utilisateur.
+- Vérifications faites : builds reproductibles (3×, même SHA), `assembleRelease`
+  et `assembleDebug` OK, capture écran sur émulateur API 26. Non testé : le
+  pipeline fdroiddata lui-même (nécessite un compte GitLab).
+
+## Demande terminée (audit de sécurité de l'app Android + corrections)
 
 ### Constat jugé sain (revue de code, aucune modification nécessaire)
 
