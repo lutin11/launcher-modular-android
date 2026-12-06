@@ -19,6 +19,9 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
+            // Builds reproductibles (F-Droid) : ne pas embarquer le chemin
+            // local du depot git dans META-INF/version-control-info.textproto.
+            vcsInfo.include = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -69,4 +72,13 @@ dependencies {
     implementation(libs.okhttp)
 
     debugImplementation(libs.androidx.ui.tooling)
+}
+
+// Builds reproductibles (F-Droid) : la generation de baseline.prof/.profm
+// (taches ArtProfile) n'est pas deterministe selon la machine et le nombre
+// de coeurs. Desactivee, comme recommande dans la doc F-Droid.
+tasks.whenTaskAdded {
+    if (name.contains("ArtProfile")) {
+        enabled = false
+    }
 }
