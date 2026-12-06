@@ -1,0 +1,51 @@
+name: Android build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Assemble et lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Gradle (avec cache)
+        uses: gradle/actions/setup-gradle@v4
+
+      # assembleRelease produit un APK non signe (aucune config de signature
+      # dans le projet) ; lintDebug ne bloque pas sur les erreurs existantes,
+      # le rapport est de toute facon téléchargeable en artefact.
+      - name: Build debug, release (non signe) et lint
+        run: ./gradlew assembleDebug assembleRelease lintDebug
+
+      - name: Artefact APK debug
+        uses: actions/upload-artifact@v4
+        with:
+          name: launchermodular-android-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Artefact APK release (non signe)
+        uses: actions/upload-artifact@v4
+        with:
+          name: launchermodular-android-release-unsigned
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+
+      - name: Artefact rapport lint
+        uses: actions/upload-artifact@v4
+        with:
+          name: lint-report
+          path: app/build/reports/lint-results-debug.*
+          if-no-files-found: warn

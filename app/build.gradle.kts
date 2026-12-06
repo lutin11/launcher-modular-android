@@ -31,6 +31,12 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    lint {
+        // Signalements preexistants enregistres dans le baseline : lint ne
+        // bloque la construction que sur les nouveaux problemes.
+        baseline = file("lint-baseline.xml")
+    }
+
     kotlinOptions {
         jvmTarget = "17"
     }
