@@ -20,5 +20,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "LauncherModular"
+rootProject.name = "LauncherModularAndroid"
 include(":app")
