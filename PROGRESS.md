@@ -30,8 +30,9 @@ actuel suffit pour F-Droid).
 
 ### Reste à faire (actions sur le dépôt distant / GitLab — accord requis)
 
-- [ ] Pousser les commits et créer le tag `v0.15.2` (attendu par la recette
-      fdroiddata : `commit: v0.15.2`).
+- [x] Pousser les commits et créer le tag `v0.15.2` — fait le 2026-12-07 sur
+      `github.com/lutin11/launcher-modular-android` (CI verte sur `fea5650`,
+      tag `v0.15.2` pointant sur la recette fdroiddata).
 - [ ] Ouvrir un RFP sur gitlab.com/fdroid/rfp, forker fdroiddata, copier le yml
       dans `metadata/` sur une branche `io.github.lutin11.launchermodular`,
       pousser, vérifier le pipeline, ouvrir la MR. Les relecteurs demanderont
@@ -135,10 +136,11 @@ actuel suffit pour F-Droid).
   APK distribué en **debug** (`debuggable`, clé de debug) — prévoir un
   build signé release pour une diffusion.
 - App QML d'origine : inchangée ; sa posture (unconfined, `Terminalaccess`,
-  etc.) est documentée dans `SECU.md` et `docs/KNOWN_ISSUES.md` comme
-  décisions acceptées — `AGENTS.md` interdit d'y toucher sans demande
-  explicite. Aucun nouveau point hors documents n'a été trouvé au passage
-  rapide (`openUrlExternally` gardé par `UrlGuard`, pas d'`eval`).
+  etc.) est documentée dans `SECU.md` et `docs/KNOWN_ISSUES.md` du dépôt
+  parent comme décisions acceptées — `AGENTS.md` interdit d'y toucher sans
+  demande explicite. Aucun nouveau point hors documents n'a été trouvé au
+  passage rapide (`openUrlExternally` gardé par `UrlGuard`, pas d'`eval`).
+  Pour cette app Android, voir `docs/ARCHITECTURE.md` §9.
 - APK publié : `out/launchermodular-android-0.15.2-debug.apk`,
   SHA-256 `62890e6763a4f90f9b25a5785f284ad8657b011c6867317f046a6fbaf18e75b1`
   (remplace le build du lot Photos, `985c13c1…`).
@@ -698,3 +700,98 @@ première frame vide).
 - SHA-256 publié à l'époque :
   `d6aa7f8e8610118613a0a69778c6e2a6d495e200ffb0dc8dd8fd5e985f15274d`
   (remplacé par l'APK du lot Photos / Kodi / RSS, voir plus haut).
+
+---
+
+## Documentation (2026-12-07)
+
+### Objectif
+
+Reprise complète de la documentation du dépôt autonome : rafraîchir les
+`*.md`, créer `docs/` (dont `docs/ARCHITECTURE.md`), supprimer tout ce qui
+relève de la migration Ubports → Android (terminée) et compléter le README
+(description + captures, sur le modèle du dépôt d'origine).
+
+### Faits vérifiés avant rédaction
+
+- Contrairement au résumé de session dont je partais : `docs/ARCHITECTURE.md`
+  et les captures Android n'ont jamais existé dans ce dépôt (la scission a
+  gardé le contenu réel de `android/`). Le seul `docs/` de l'histoire était
+  des plans de développement hérités du dépôt parent, supprimés par le
+  commit importé `05a105b` ; `assets/samples/` (captures QML héritées) avait
+  été supprimé par `1517b29`. Les captures Android existent sous
+  `fastlane/.../phoneScreenshots/` (5 images, sans donnée personnelle).
+- Les changelogs Fastlane `28.txt` FR/EN n'existaient ni sur le disque ni
+  dans l'historique (mentionnés à tort comme faits par le résumé de session) ;
+  ils sont créés ici à partir de `RELEASE_NOTES` de `InfoPages.kt`.
+- Polices réelles : `ClockFont` = police système + six variantes DSEG7
+  (`res/font/`). Aucun fichier Lato/Bitcount n'existe dans le dépôt ; la
+  mention « Lato, Bitcount » du résumé de session est infondée (correspondances
+  grep en réalité dans « Calcu**lato**r » et « trans**lato**r »).
+- `SameHostRedirectGuard` est bien posé sur les 5 clients OkHttp
+  authentifiés (Notes, dossiers Nextcloud, calendrier Nextcloud, Kodi,
+  Tvheadend) ; `backup_rules.xml` + `data_extraction_rules.xml` excluent
+  bien les 5 fichiers de préférences à secrets ou données privées ; les deux
+  règles sont bien branchées dans le manifeste.
+- Tous les `.md` et `strings.xml` sont en UTF-8 valide, sans aucun mojibake
+  (vérification octet par octet).
+
+### Changements
+
+- **Créé `docs/ARCHITECTURE.md`** : stack, carte des 43 fichiers Kotlin
+  (rôles), contrat shell/pages (`PageType`, barre de pages, réglages par
+  instance), persistance, intégration Nextcloud (WebDAV/CalDAV, caches),
+  média/TV/Kodi, sécurité (permissions optionnelles, garde de redirection,
+  règles de sauvegarde, HTTP en clair justifié, secrets en clair assumés),
+  ressources et polices, i18n, procédure de release et reproductibilité,
+  conventions réutilisables, écarts connus avec le QML (§14).
+- **Créé `docs/README.md`** : index des documents avec statuts.
+- **Supprimé `MIGRATION.md`** (`git rm`) : la migration est finie ; les
+  règles encore valables (patterns Compose, états de chargement, qualité
+  magasin) sont reprises dans `docs/ARCHITECTURE.md` §13, et les statuts de
+  pages dans l'architecture + ci-dessus. Faits uniques conservés ici :
+  le rendu du flou n'a jamais été testé avec une vraie photo ; l'authentification
+  Tvheadend a été validée contre un serveur externe (défi reçu, pas
+  d'identifiants — URL retirée des fichiers publics).
+- **Réécrit `README.md`** sur le modèle du dépôt d'origine : description,
+  rangée de 5 captures d'écran Android (celles de Fastlane, sans donnée
+  personnelle), « Quickly view », concept pages/widgets, différences avec la
+  version Ubuntu Touch, en-cours (F-Droid, Google Play), build, publication
+  F-Droid, contribution, provenance/licence. Retirés : le journal de
+  développement par jalons et les trois paragraphes de rapports de test
+  (déjà couverts par les sections de lots du présent fichier), la note
+  obsolète « M0 fond sombre placeholder », l'URL du serveur Tvheadend
+  personnel.
+- **Recréé `fastlane/.../changelogs/28.txt`** FR et EN (contenu de
+  `RELEASE_NOTES` 0.15.2).
+- **Ajouté deux captures** `6-tvheadend.png` et `7-notes.png` (FR+EN,
+  émulateur lm26, interface anglaise comme les cinq autres) : page Tvheadend
+  avec la grille du jour servie par un faux serveur local (`/api/serverinfo`,
+  `/api/epg/events/grid`, grilles DVR vides — quatre chaînes fictives
+  « Demo Uno/Deux, News Demo, Ciné Demo », programmes inventés) ; page
+  Notes avec la seule note de démonstration Markdown (`createMarkdownDemoNote`)
+  et « Nextcloud is not configured ». Aucune donnée personnelle.
+- **README d'après retours utilisateur** : « Quickly view » liste désormais
+  les quinze pages disponibles ; sections « Differences from the Ubuntu
+  Touch launcher », « In progress » et « Publishing to F-Droid » retirées
+  (la procédure de publication reste `docs/ARCHITECTURE.md` §12, indexée
+  dans `docs/README.md`) ; deux nouvelles captures ajoutées à la rangée.
+
+### Corrections de cohérence
+
+- Note de sécurité du lot F-Droid (plus haut) : précision ajoutée que
+  `SECU.md` et `docs/KNOWN_ISSUES.md` désignent le dépôt parent ; pour cette
+  app, la posture sécurité est `docs/ARCHITECTURE.md` §9.
+- Les cases « README / MIGRATION à jour » des lots passés restent telles
+  quelles (journal historique) ; MIGRATION.md n'existe plus.
+
+### Vérifications de ce lot
+
+- Markdown : tous les liens internes des nouveaux fichiers pointent vers des
+  fichiers existants (README, docs/, fastlane, fdroid/).
+- Contenu factuel d'ARCHITECTURE.md vérifié contre le code : liste des
+  fichiers, `PageType` (15 types), fichiers d'accueil, stores, gardes
+  réseau, règles de sauvegarde, manifest debug, polices, CI.
+- Aucune modification de code Kotlin/XML de ressource : pas de rebuild
+  nécessaire pour ce lot (le dernier `assembleDebug`/`assembleRelease`
+  vert est celui du commit `bda3d4a`+captures).

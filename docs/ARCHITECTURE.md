@@ -1,0 +1,251 @@
+# Architecture — Launcher Modular (Android)
+
+Reference document on the structure of the Android application: modules,
+pages, persistence, security and release procedure. The user-facing
+description is in the [README](../README.md); the working state and the
+validation history are in [PROGRESS](../PROGRESS.md).
+
+This application is the native Android (Kotlin + Jetpack Compose) version of
+[Launcher Modular for Ubuntu Touch](https://github.com/lutin11/launcher-modular).
+The QML original remains the functional reference; this repository builds
+standalone and contains no QML code. Where the two diverge, the code here is
+the source of truth for the Android app.
+
+## 1. Stack
+
+- Kotlin 2.0, Jetpack Compose (Material 2), single Gradle module `:app`.
+- `minSdk 26` (Android 8.0), `targetSdk`/`compileSdk 35`, AGP 8.7, Gradle 8.10, JDK 17.
+- No NDK, no native code; R8 is disabled (the release APK is unminimized).
+- UI text is French and English only (§11).
+- Network access with OkHttp (WebDAV needs `MKCOL`/`PROPFIND`, which Android's
+  `HttpURLConnection` rejects).
+
+## 2. Module map
+
+All Kotlin code lives in `app/src/main/java/io/github/lutin11/launchermodular/`.
+
+**Shell and lifecycle**
+
+| File | Role |
+| --- | --- |
+| `MainActivity.kt` | Entry point: theme, wallpaper, chooses Onboarding or the pager. |
+| `LauncherApp.kt` | Horizontal pager, page bar, page-management dialog, settings screen, application drawer. |
+| `LauncherPage.kt` | `PageType` enum (the persisted page keys) and page dispatch. |
+| `LauncherViewModel.kt` | Ordered page list, add/reorder/remove, persisted. |
+| `LauncherTheme.kt` | Compose theme, Lomiri orange accent. |
+| `Onboarding.kt` | Three-step welcome (concepts, Home features, page selection + optional Nextcloud account); `OnboardingStore` keeps the completed flag. |
+| `InfoPages.kt` | Help, What's new (`RELEASE_NOTES`, `ReleaseNotesStore`), About, Contributors. |
+| `DefaultLauncher.kt` | "Set as default launcher": `RoleManager` on API 29+, system Home settings below. |
+
+**Home**
+
+| File | Role |
+| --- | --- |
+| `HomePage.kt` | Search bar (apps, contacts, web, inline calculator), clock, weather, two-column widgets, favourites, all-applications grid. |
+| `HomeViewModel.kt` | Home data: apps, contacts, calls, messages, events, notifications, weather fetch. |
+| `HomeSettings.kt` | Home settings screen: background, search engine, widgets, clock style, item counts, weather, favourites, permission status. |
+| `Wallpaper.kt` | Background for every screen: photo (document picker, full-bleed with EXIF rotation), colour or default, dimming overlay and downscale/upscale blur (works below API 31, no RenderScript). |
+| `Calculator.kt` | Single-line arithmetic for the search bar. |
+| `NotificationListener.kt` | `NotificationListenerService` feeding the notifications widget. |
+| `Alarms.kt` | Shared system alarm intents (`SET_ALARM`, alarm list). |
+| `CalendarIntents.kt` | Open an event in the system calendar application. |
+
+**Persistence and stores** (all `SharedPreferences` unless stated)
+
+| File | Store / key prefix |
+| --- | --- |
+| `PageCache.kt` | Disk cache used by the Nextcloud calendar and RSS pages. |
+| `NotesStore.kt` / `NotesSync.kt` | Notes content; WebDAV sync of `.md` files. |
+| `TodoStore.kt` | Todo list. |
+| `NextcloudAccountStore.kt` | Shared Nextcloud account (URL, user, app password) used by Notes, Nextcloud folders and Nextcloud calendar. |
+
+**Pages** (one screen per `PageType`)
+
+| Page key | File(s) | Backend |
+| --- | --- | --- |
+| `home` | `HomePage.kt` | system providers, OpenWeatherMap |
+| `clock` | `ClockPage.kt`, `ClockSettings.kt` | DSEG7 fonts (§10), system alarms |
+| `notes` | Notes page in `LauncherApp.kt` | local + Nextcloud WebDAV |
+| `nextcloud_folders` | `NextcloudFoldersPage.kt`, `NextcloudFolders.kt` | WebDAV |
+| `nextcloud_calendar` | `NextcloudCalendarPage.kt`, `NextcloudCalendarViews.kt` | CalDAV |
+| `calendar` | `CalendarPage.kt` | `CalendarContract.Instances` |
+| `todo` | `TodoPage.kt` | local |
+| `rss` | `RssPage.kt` | RSS/Atom fetch + disk cache |
+| `music` | `MusicPage.kt`, `Music.kt` | `Music` directory scan, `MediaPlayer` |
+| `videos` | `MediaPages.kt` | MediaStore, external player |
+| `picture` | `MediaPages.kt`, `Thumbnails.kt` | MediaStore, LRU thumbnail cache |
+| `folders` | `FoldersPage.kt` | Storage Access Framework |
+| `tv_guide` | `TvGuidePage.kt`, `TvGuide.kt` | XMLTV (XML/GZIP/ZIP) |
+| `kodi` | `KodiPage.kt`, `Kodi.kt` | Kodi JSON-RPC |
+| `tvheadend` | `TvheadendPage.kt`, `Tvheadend.kt` | Tvheadend HTTP API (Digest) |
+
+**Shared utilities**
+
+| File | Role |
+| --- | --- |
+| `Markdown.kt` | Markdown subset renderer (headings, lists, task lists, bold, italic, strikethrough, inline/fenced code, tables, quotes, rules, links; no images or nested lists) and the syntax tutorial. |
+| `NetworkGuard.kt` | `SameHostRedirectGuard` (§9). |
+| `Thumbnails.kt` | Shared in-memory LRU thumbnail cache (1/8 of the heap, system thumbnail on API 29+, sampled decode below, at most four concurrent decodes). |
+
+## 3. Shell and page contract
+
+- The app declares the `HOME` + `DEFAULT` intent filter, so Android can use it
+  as a launcher; `DefaultLauncher` asks the user through the role prompt
+  (API 29+) or the Home settings screen.
+- Pages are an ordered `List<PageId>` (type + per-instance id) kept by
+  `LauncherViewModel` in `SharedPreferences`. The management dialog adds,
+  reorders and removes pages; a second Home is refused. Removing a page also
+  removes its page-keyed caches.
+- The page bar is a 48 dp row with the original page icons
+  (`ic_page_*` drawables), the current page in Lomiri orange, and the
+  management action.
+- Each page is a Composable receiving its page id; its own settings (for
+  example the Nextcloud calendar endpoint, user, password and calendar
+  selection) are stored per page id, so two pages of the same type can point
+  at different servers.
+
+## 4. Home
+
+Modelled on the Lomiri Home: search bar (applications, contacts with runtime
+permission, web search with the original globe glyph, live arithmetic),
+analog or digital clock with weather (OpenWeatherMap, emoji or original
+monochrome glyphs), then a two-column widget area — alarms, last calls and
+last messages on the left, events and (optionally) notifications on the right
+— followed by favourite contacts (starred contacts with a flip action panel),
+favourite applications and the full application grid. Calls, SMS, calendar
+and notifications are read from the **system** providers; there is no Lomiri
+service involved.
+
+## 5. Nextcloud integration
+
+One shared account (`NextcloudAccountStore`) is used by three features:
+
+- **Notes**: manual WebDAV sync of `.md` files (list, upload, download,
+  delete over WebDAV), connection test before saving, persistent sync status.
+- **Nextcloud folders**: WebDAV browser with multi-selection, download into
+  the cache, ZIP for folders, share sheet through a `FileProvider`; the last
+  listing of each visited folder is cached on disk and only the refresh
+  action re-queries the server.
+- **Nextcloud calendar**: read-only CalDAV (day/week/month views), 60 days
+  back / 180 forward, selected calendars fetched in parallel with a direct
+  REPORT (no calendar-home PROPFIND on refresh), last result cached in memory
+  and in `filesDir/nextcloud_calendar_cache`, keyed by page/endpoint/user/
+  calendars; one-off events can be created with a CalDAV PUT from the week
+  view. Editing, deletion, recurrence expansion and full time-zone handling
+  are **not** implemented.
+
+## 6. Media
+
+- **Music** browses the shared `Music` directory like the QML page (no
+  MediaStore dependency, so un-indexed files remain visible); audio files are
+  recognised by extension, tags read with `MediaMetadataRetriever`, playback
+  through an activity-scoped `MediaPlayer` (queue, shuffle, repeat, named
+  playlists in `SharedPreferences`). There is no media session or notification
+  control yet.
+- **Videos** and **Pictures** use MediaStore; pictures open in a full-screen
+  viewer (tap for controls, pinch zoom 1–5×, pan while zoomed).
+
+## 7. TV
+
+- **TV guide** parses XMLTV sources (plain/GZIP/ZIP) with country presets
+  (FR: XMLTV.fr, GB: Freeview, US: Kanya) or a custom URL; the download is
+  cached and trimmed to the selected channels; the grid renders only the
+  blocks around the visible time window.
+- **Tvheadend** talks to the Tvheadend HTTP API (HTTP Digest with Basic
+  fallback), two-day EPG through server-side filters, one-off recordings
+  (cancel), recordings in three sections, red dot on a programme being
+  recorded.
+
+## 8. Kodi
+
+Kodi JSON-RPC remote: named instances stored in `SharedPreferences`
+(a former single configuration is migrated automatically); the page opens on
+the instance list and connects only on tap; play/pause/seek/volume/direction
+pad; connection test in settings.
+
+## 9. Security
+
+- All runtime permissions are **optional** and requested by the feature that
+  needs them: `READ_CONTACTS`, `READ_CALL_LOG`, `READ_SMS`, `READ_CALENDAR`
+  (plus `READ_EXTERNAL_STORAGE` on API ≤ 32, `READ_MEDIA_*` above) for the
+  corresponding widgets/pages. The notifications widget needs
+  `NotificationListenerService` access, granted in the system settings.
+  The launcher reads the application list through `PackageManager` without
+  `QUERY_ALL_PACKAGES`.
+- **Credential leak guard**: every OkHttp client that attaches credentials
+  (Nextcloud WebDAV ×2, CalDAV, Kodi, Tvheadend) installs
+  `NetworkGuard.SameHostRedirectGuard`, which refuses redirects to another
+  host — OkHttp would otherwise resend the `Authorization` header to the
+  redirect target. Non-authenticated fetchers (RSS, XMLTV, weather, OpenStreet
+  Nominatim) keep the default behaviour.
+- **Backups**: `res/xml/backup_rules.xml` (and its data-extraction
+  equivalent) exclude the preference files holding secrets or private content:
+  Nextcloud, Kodi and Tvheadend credentials, the weather API key and
+  notification texts.
+- **Cleartext HTTP** is permitted by the base network security policy: Kodi,
+  Tvheadend and some XMLTV sources are commonly served over plain HTTP on a
+  LAN. Debug builds additionally trust only `10.0.2.2` (emulator mock
+  servers). Prefer HTTPS in user configuration.
+- Passwords (Nextcloud app password, Kodi, Tvheadend) are stored in
+  `SharedPreferences` in clear text — a documented trade-off inherited from
+  the desktop version; the backup exclusions above keep them on the device.
+  No other secret is persisted, and no credential is logged.
+- There is no WebView anywhere in the app; Markdown is rendered natively and
+  links open in the browser.
+
+## 10. Assets and fonts
+
+- Launcher icon from the parent project's `assets/logo.svg` (adaptive icon
+  API 26+ plus legacy mipmaps).
+- Page icons `ic_page_*` and the web-search globe come from the QML sources;
+  `tools/svg_to_vectordrawable.py` regenerates them from the parent
+  repository's assets (the generated VectorDrawables are committed here).
+- Clock fonts: the six DSEG7 Classic variants in `res/font/` plus "current
+  font" (system). Nothing else is bundled.
+
+## 11. Internationalisation
+
+`res/values/strings.xml` is the English default, `res/values-fr/` the French
+translation. All user-visible strings go through `stringResource`; the app
+offers no other language. Fastlane metadata exists for `en-US` and `fr-FR`.
+
+## 12. Build and release
+
+- `./gradlew assembleDebug` / `assembleRelease`; lint with `lintDebug`
+  (baseline in `app/lint-baseline.xml`). CI
+  (`.github/workflows/android-build.yml`) builds debug+release and runs lint
+  on pushes to `main`.
+- Debug builds add `READ_EXTERNAL_STORAGE` (debug manifest) and the
+  `10.0.2.2` trust. The release APK is unsigned by default; a real signing
+  config is required for any store or OTA.
+- **Reproducible builds** (F-Droid requirement): `archivesBaseName` fixed,
+  `vcsInfo` off, baseline-profile tasks disabled; three builds from clean
+  trees produce identical unsigned APKs (verified in December 2026).
+- A release bumps, together: `versionName`/`versionCode`
+  (`app/build.gradle.kts`), a `RELEASE_NOTES` entry + strings (`InfoPages.kt`
+  and `strings.xml`), the `fdroid/` recipe, and the Fastlane
+  `changelogs/<versionCode>.txt`.
+
+## 13. Conventions (inherited from the migration rules)
+
+- `remember { Store(context) }` for preferences, `mutableStateOf` for screen
+  state, `LaunchedEffect`/`produceState` for async work (images decoded off
+  the main thread).
+- 48 dp touch targets; `clip` before `clickable`; page icons tinted with
+  `Icon(painterResource(...), tint = ...)`.
+- Every network or provider page provides loading, empty, error and success
+  states; caches are shown on reopen, the server is re-queried only through
+  the explicit refresh action.
+- Pages must stay readable over the wallpaper: transparent containers,
+  existing scrim, cards on `surface`.
+- Validation on the API 26 and API 30 emulators against local mocks
+  (`10.0.2.2`); no test data, credential or debug endpoint in release.
+
+## 14. Known gaps versus the QML original
+
+Not implemented: Android home-screen widgets (`AppWidgetHost`), dock,
+system-level theming (light/dark follows the original dark design), custom
+user pages/plugins, background services (media session, RSS/TV auto
+refresh), Nextcloud calendar edit/delete/recurrence/time zones, Folders
+search and font settings, Markdown images and nested lists, music playback
+controls outside the app. See [PROGRESS](../PROGRESS.md) for details.
