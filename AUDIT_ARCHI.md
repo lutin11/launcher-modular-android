@@ -190,6 +190,21 @@ langue par appli) le jour où plus de 2 langues existent.
 
 ### P2-4 — Fichiers « dieu » : HomePage.kt, LauncherApp.kt — effort M
 
+**Statut (lot 4, 2026-12-08)** : fait pour les deux fichiers nommés.
+`LauncherApp.kt` est descendu à 616 lignes (coquille, barre de pages,
+`launchApp`/`openAppInfo`) — Notes extraites dans `ui/NotesPage.kt`,
+`ui/NotesSettings.kt`, `ui/NoteEditor.kt`, tiroir dans `ui/AppDrawer.kt`,
+gestion des pages dans `ui/ManagePages.kt`. `HomePage.kt` est descendu à
+644 lignes — recherche dans `ui/HomeSearch.kt`, horloge/météo dans
+`ui/HomeClockWeather.kt`, widgets dans `ui/HomeWidgets.kt`, écran de
+réglages dans `ui/HomeSettingsScreen.kt`. Découpage à blanc : mêmes lignes
+de code, seules des `private` devenus `internal` (portée entre fichiers du
+lot). Restent au-dessus de 800 lignes des pages mono-fonction
+(`NextcloudCalendarPage.kt` 1518, `TvGuidePage.kt` 1075, `KodiPage.kt`
+1047, `TvheadendPage.kt` 1006, `NextcloudFoldersPage.kt` 963,
+`MusicPage.kt` 897, `data/TvGuide.kt` 809) : leur découpage naturel passe
+par la convergence des couches (P1-2), pas par une coupe à l'emporte-pièce.
+
 `HomePage.kt` fait 2 216 lignes, `LauncherApp.kt` 1 720.
 
 `LauncherApp.kt` contient la coquille **et toute la fonctionnalité Notes** :
@@ -209,6 +224,16 @@ indocumentables par fichier.
   d'écran inchangés.
 
 ### P2-5 — Package unique à plat (46 fichiers) — effort S
+
+**Statut (lot 4, 2026-12-08)** : fait. `ui/` (30 écrans et composants,
+dont les ViewModels et `PageCache`), `data/` (17 stores, clients réseau,
+caches et passerelles système), racine réduite à la coquille (5 fichiers :
+`MainActivity.kt`, `LauncherApp.kt`, `LauncherViewModel.kt`,
+`NotificationListener.kt`, `DefaultLauncher.kt`). Tests JVM déplacés dans
+les sous-packages correspondants. Déplacement pur : aucune ligne de
+logique touchée, imports explicites ajoutés, 6 entrées du baseline lint
+repointées. Les deux fichiers référencés par le manifeste restent à la
+racine, seul paquet déclaré dans `build.gradle.kts`.
 
 Réorganiser en sous-packages — minimum `ui/` (écrans), `data/` (stores,
 clients réseau, caches), racine pour la coquille. C'est le prérequis
@@ -307,8 +332,9 @@ affiche bien son état d'erreur existant. Pas besoin de dépendance type Timber.
 Avancement : ordre 1 fait (lot Weblate côté dépôt, projet hosted.weblate.org
 à créer par le mainteneur) ; ordre 2 fait (116 tests JVM — API publiques,
 parseurs XMLTV/RSS/CalDAV/WebDAV, stores JSON — et étape « Tests unitaires JVM »
-en CI) ; ordre 3 (packages et découpage de `HomePage.kt`/`LauncherApp.kt`) à
-venir.
+en CI) ; ordre 3 fait (paquets `ui/`/`data/`, coquille à la racine,
+`HomePage.kt` et `LauncherApp.kt` découpés sous 800 lignes) ; ordre 4 (baseline
+lint et verrou i18n) à venir.
 
 ## 6. Ce que cet audit ne recommande pas
 

@@ -1083,3 +1083,80 @@ tests correspondants. Aucun autre changement de comportement.
 - La section « Limites de production » du lot 3 reste le constat d'origine.
 - Non fait : passation sur appareil (les quatre chemins restent couverts
   seulement sous Robolectric).
+
+## Lot 4 — paquets `ui/` et `data/`, découpage des fichiers « dieu » (2026-12-08)
+
+### Objectif
+
+P2-5 puis P2-4 de l'audit : découper le paquet à plat en `ui/` (écrans),
+`data/` (stores, clients réseau, caches) et racine (coquille), puis
+descendre `HomePage.kt` et `LauncherApp.kt` sous ~800 lignes, sans aucun
+changement de comportement.
+
+### P2-5 — déplacement pur (45 fichiers)
+
+- 21 fichiers d'écrans vers `ui/`, 17 stores/clients vers `data/`, 7
+  classes de test suivent les symboles testés ; 5 fichiers restent à la
+  racine : `MainActivity.kt`, `LauncherApp.kt`, `LauncherViewModel.kt`,
+  `NotificationListener.kt`, `DefaultLauncher.kt`. Les deux seuls nommés
+  par le manifeste (`.MainActivity`, `.LauncherNotificationListener`) ne
+  bougent pas ; aucune chaîne du dépôt ne cite de FQCN (vérifié), pas de
+  réflexion (`Class.forName`) non plus.
+- Le script de déplacement réécrit la ligne `package`, insère les imports
+  explicites déduits des déclarations de niveau supérieur (aucun import
+  joker dans le dépôt), et repointe les 6 entrées du baseline lint qui
+  nomment un fichier déplacé. `git mv` partout : l'historique garde la
+  trace des renoms.
+
+### P2-4 — découpage des deux « dieu » (découpes à blanc)
+
+- `LauncherApp.kt` : 1 778 → 616 lignes (coquille, `PageContent`, barre
+  de pages, `launchApp`/`openAppInfo`). Extraits : `ui/NotesPage.kt` (461,
+  avec `NoteCard` et `syncErrorMessage`), `ui/NotesSettings.kt` (255),
+  `ui/NoteEditor.kt` (247), `ui/AppDrawer.kt` (164, avec `AppTile`),
+  `ui/ManagePages.kt` (223, avec `pageTypeLabel`/`pageIconRes`).
+- `HomePage.kt` : 2 233 → 644 lignes (composition, `HomeContent`,
+  `HomeAppTile`, `SectionTitle`). Extraits : `ui/HomeSearch.kt` (198,
+  avec `openWebSearch`), `ui/HomeClockWeather.kt` (331, avec les aides
+  météo), `ui/HomeWidgets.kt` (489, avec `dial`/`message` et le cache de
+  photos de contact), `ui/HomeSettingsScreen.kt` (738, avec les lignes de
+  réglage et `FavoriteAppsDialog` ; `BACKGROUND_COLORS` n'est utilisé que
+  par l'écran de réglages et suit).
+- Aucun logique modifiée : blocs de déclarations déplacés tels quels,
+  imports triés par ébarbage. 22 `private` de niveau supérieur deviennent
+  `internal` parce qu'un autre fichier du lot les atteint (`NotesPage`,
+  `syncErrorMessage` ×2, `NotesSyncSettingsDialog`, `NoteEditorScreen`,
+  `AppDrawer`, `ManagePagesDialog`, `SectionTitle`, `HomeSearchResults`,
+  `openWebSearch`, `ClockWidget`, `WeatherCard`, `WidgetSection`,
+  `WidgetEntry`, `EventWidgetEntry`, `NotificationWidgetEntry`,
+  `EmptyWidgetText`, `InlinePermission`, `PermissionRow`,
+  `ContactFlipTile`, `ContactAvatar`, `dial`, `message`) — même précédent
+  que les helpers `internal` des lots de tests. Vérification
+  d'exhaustivité : 16 déclarations de niveau supérieur avant / 16 après
+  pour `LauncherApp.kt`, 37 / 37 pour `HomePage.kt`.
+
+### Incidents d'outillage rencontrés (corrigés dans le lot)
+
+- Le script d'imports produisait `launchermodular..Symbole` pour les
+  symboles restés à la racine (double point) ; regex de déclarations qui
+  ignorait `const val` ; l'ébarbage retirait `getValue`/`setValue` que
+  les délégués `by` n'écrivent jamais en clair, et `R` (absent des
+  en-têtes du paquet racine, jamais importé jusque-là). Chaque fois, la
+  compilation a montré la panne ; le dépôt ne contient que le résultat
+  corrigé.
+
+### Vérifications de ce lot
+
+- `./gradlew testDebugUnitTest assembleDebug lintDebug` après P2-5, puis
+  après P2-4 : BUILD SUCCESSFUL ; **116 tests, 0 échec** ; lint « 0
+  errors, 0 warnings » hors baseline (2 erreurs et 59 avertissements
+  filtrés par le baseline, dont les 6 entrées repointées).
+- Aucun fichier des deux « dieu » au-dessus de 800 lignes ; restent plus
+  gros des pages mono-fonction dont la coupe naturelle appartient à P1-2
+  (voir statut P2-4 dans `AUDIT_ARCHI.md`).
+- Docs : `docs/ARCHITECTURE.md` §2 (carte des modules avec chemins
+  `ui/`/`data/`), statuts P2-4 et P2-5 et ligne d'avancement de
+  `AUDIT_ARCHI.md`.
+- Non fait : les captures d'écran de vérif de P2-4 (aucun appareil — le
+  lot est tenu par compilateur, tests JVM et lint) ; découpage des pages
+  mono-fonction > 800 lignes (livré à P1-2).

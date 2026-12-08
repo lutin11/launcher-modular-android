@@ -311,7 +311,7 @@
         errorLine1="    var volume by remember { mutableStateOf(0) }"
         errorLine2="                             ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/io/github/lutin11/launchermodular/KodiPage.kt"
+            file="src/main/java/io/github/lutin11/launchermodular/ui/KodiPage.kt"
             line="99"
             column="30"/>
     </issue>
@@ -333,7 +333,7 @@
         errorLine1="    var scale by remember(item.uri) { mutableStateOf(1f) }"
         errorLine2="                                      ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/io/github/lutin11/launchermodular/MediaPages.kt"
+            file="src/main/java/io/github/lutin11/launchermodular/ui/MediaPages.kt"
             line="632"
             column="39"/>
     </issue>
@@ -344,7 +344,7 @@
         errorLine1="    var currentDayEpoch by rememberSaveable(pageId) { mutableStateOf(LocalDate.now().toEpochDay()) }"
         errorLine2="                                                      ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/io/github/lutin11/launchermodular/NextcloudCalendarPage.kt"
+            file="src/main/java/io/github/lutin11/launchermodular/ui/NextcloudCalendarPage.kt"
             line="652"
             column="55"/>
     </issue>
@@ -355,7 +355,7 @@
         errorLine1="    var loadRequest by remember { mutableStateOf(0) }"
         errorLine2="                                  ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/io/github/lutin11/launchermodular/NextcloudCalendarPage.kt"
+            file="src/main/java/io/github/lutin11/launchermodular/ui/NextcloudCalendarPage.kt"
             line="672"
             column="35"/>
     </issue>
@@ -366,7 +366,7 @@
         errorLine1="    var duration by remember { mutableStateOf(60) }"
         errorLine2="                               ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/io/github/lutin11/launchermodular/NextcloudCalendarPage.kt"
+            file="src/main/java/io/github/lutin11/launchermodular/ui/NextcloudCalendarPage.kt"
             line="1144"
             column="32"/>
     </issue>
@@ -377,7 +377,7 @@
         errorLine1="    var step by rememberSaveable { mutableStateOf(0) }"
         errorLine2="                                   ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/io/github/lutin11/launchermodular/Onboarding.kt"
+            file="src/main/java/io/github/lutin11/launchermodular/ui/Onboarding.kt"
             line="83"
             column="36"/>
     </issue>
@@ -388,7 +388,7 @@
         errorLine1="    var loadRequest by remember { mutableStateOf(0) }"
         errorLine2="                                  ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/io/github/lutin11/launchermodular/RssPage.kt"
+            file="src/main/java/io/github/lutin11/launchermodular/ui/RssPage.kt"
             line="211"
             column="35"/>
     </issue>
@@ -399,7 +399,7 @@
         errorLine1="    var lastFetched by remember { mutableStateOf(store.lastFetchedAt()) }"
         errorLine2="                                  ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/io/github/lutin11/launchermodular/TvGuidePage.kt"
+            file="src/main/java/io/github/lutin11/launchermodular/ui/TvGuidePage.kt"
             line="113"
             column="35"/>
     </issue>
@@ -410,7 +410,7 @@
         errorLine1="    var now by remember { mutableStateOf(System.currentTimeMillis()) }"
         errorLine2="                          ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/io/github/lutin11/launchermodular/TvGuidePage.kt"
+            file="src/main/java/io/github/lutin11/launchermodular/ui/TvGuidePage.kt"
             line="523"
             column="27"/>
     </issue>

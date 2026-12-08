@@ -7,6 +7,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import io.github.lutin11.launchermodular.data.TvGuideStore
+import io.github.lutin11.launchermodular.data.TvProgramme
 
 /**
  * Checks that the Robolectric setup really provides the Android pieces the

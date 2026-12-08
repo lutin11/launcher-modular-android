@@ -23,69 +23,77 @@ the source of truth for the Android app.
 ## 2. Module map
 
 All Kotlin code lives in `app/src/main/java/io/github/lutin11/launchermodular/`.
+The shell sits at the package root, screens and widgets under `ui/`, stores,
+network clients and caches under `data/`.
 
-**Shell and lifecycle**
+**Shell and lifecycle** (package root unless prefixed)
 
 | File | Role |
 | --- | --- |
 | `MainActivity.kt` | Entry point: theme, wallpaper, chooses Onboarding or the pager. |
-| `LauncherApp.kt` | Horizontal pager, page bar, page-management dialog, settings screen, application drawer. |
-| `LauncherPage.kt` | `PageType` enum (the persisted page keys) and page dispatch. |
+| `LauncherApp.kt` | Horizontal pager, page bar, `launchApp`/`openAppInfo`. |
 | `LauncherViewModel.kt` | Ordered page list, add/reorder/remove, persisted. |
-| `LauncherTheme.kt` | Compose theme, Lomiri orange accent. |
-| `Onboarding.kt` | Three-step welcome (concepts, Home features, page selection + optional Nextcloud account); `OnboardingStore` keeps the completed flag. |
-| `InfoPages.kt` | Help, What's new (`RELEASE_NOTES`, `ReleaseNotesStore`), About, Contributors. |
 | `DefaultLauncher.kt` | "Set as default launcher": `RoleManager` on API 29+, system Home settings below. |
+| `NotificationListener.kt` | `NotificationListenerService` feeding the notifications widget. |
+| `ui/LauncherTheme.kt` | Compose theme, Lomiri orange accent. |
+| `ui/AppDrawer.kt` | All-applications drawer and application tile. |
+| `ui/ManagePages.kt` | Page-management dialog, page labels and icons (`pageTypeLabel`, `pageIconRes`). |
+| `ui/Onboarding.kt` | Three-step welcome (concepts, Home features, page selection + optional Nextcloud account); `OnboardingStore` keeps the completed flag. |
+| `ui/InfoPages.kt` | Help, What's new (`RELEASE_NOTES`, `ReleaseNotesStore`), About, Contributors. |
 
 **Home**
 
 | File | Role |
 | --- | --- |
-| `HomePage.kt` | Search bar (apps, contacts, web, inline calculator), clock, weather, two-column widgets, favourites, all-applications grid. |
-| `HomeViewModel.kt` | Home data: apps, contacts, calls, messages, events, notifications, weather fetch. |
-| `HomeSettings.kt` | Home settings screen: background, search engine, widgets, clock style, item counts, weather, favourites, permission status. |
-| `Wallpaper.kt` | Background for every screen: photo (document picker, full-bleed with EXIF rotation), colour or default, dimming overlay and downscale/upscale blur (works below API 31, no RenderScript). |
-| `Calculator.kt` | Single-line arithmetic for the search bar. |
-| `NotificationListener.kt` | `NotificationListenerService` feeding the notifications widget. |
-| `Alarms.kt` | Shared system alarm intents (`SET_ALARM`, alarm list). |
-| `CalendarIntents.kt` | Open an event in the system calendar application. |
+| `ui/HomePage.kt` | Home composition: clock/weather column, two-column widgets, favourites, all-applications grid. |
+| `ui/HomeSearch.kt` | Search results (apps, contacts, web, inline calculator). |
+| `ui/HomeClockWeather.kt` | Clock widget (analog and digital) and weather card. |
+| `ui/HomeWidgets.kt` | Calls, messages, events, notifications and contacts widget entries, permission rows. |
+| `ui/HomeSettingsScreen.kt` | Home settings screen: background, search engine, widgets, clock style, item counts, weather, favourites, permission status. |
+| `ui/HomeViewModel.kt` | Home data: apps, contacts, calls, messages, events, notifications, weather fetch. |
+| `data/HomeSettings.kt` | Persisted Home settings (background, search engine, widgets, clock style, item counts, weather, favourites). |
+| `data/Wallpaper.kt` | Background for every screen: photo (document picker, full-bleed with EXIF rotation), colour or default, dimming overlay and downscale/upscale blur (works below API 31, no RenderScript). |
+| `data/Calculator.kt` | Single-line arithmetic for the search bar. |
+| `data/Alarms.kt` | Shared system alarm intents (`SET_ALARM`, alarm list). |
+| `data/CalendarIntents.kt` | Open an event in the system calendar application. |
 
 **Persistence and stores** (all `SharedPreferences` unless stated)
 
 | File | Store / key prefix |
 | --- | --- |
-| `PageCache.kt` | Disk cache used by the Nextcloud calendar and RSS pages. |
-| `NotesStore.kt` / `NotesSync.kt` | Notes content; WebDAV sync of `.md` files. |
-| `TodoStore.kt` | Todo list. |
-| `NextcloudAccountStore.kt` | Shared Nextcloud account (URL, user, app password) used by Notes, Nextcloud folders and Nextcloud calendar. |
+| `ui/PageCache.kt` | Disk cache used by the Nextcloud calendar and RSS pages, plus the `RefreshableBox` that drives pull-to-refresh. |
+| `data/NotesStore.kt` / `data/NotesSync.kt` | Notes content; WebDAV sync of `.md` files. |
+| `data/TodoStore.kt` | Todo list. |
+| `data/NextcloudAccountStore.kt` | Shared Nextcloud account (URL, user, app password) used by Notes, Nextcloud folders and Nextcloud calendar. |
+| `data/LauncherPage.kt` | `PageType` enum (the persisted page keys), `LauncherPage` and `PageRepository`. |
 
 **Pages** (one screen per `PageType`)
 
 | Page key | File(s) | Backend |
 | --- | --- | --- |
-| `home` | `HomePage.kt` | system providers, OpenWeatherMap |
-| `clock` | `ClockPage.kt`, `ClockSettings.kt` | DSEG7 fonts (§10), system alarms |
-| `notes` | Notes page in `LauncherApp.kt` | local + Nextcloud WebDAV |
-| `nextcloud_folders` | `NextcloudFoldersPage.kt`, `NextcloudFolders.kt` | WebDAV |
-| `nextcloud_calendar` | `NextcloudCalendarPage.kt`, `NextcloudCalendarViews.kt` | CalDAV |
-| `calendar` | `CalendarPage.kt` | `CalendarContract.Instances` |
-| `todo` | `TodoPage.kt` | local |
-| `rss` | `RssPage.kt` | RSS/Atom fetch + disk cache |
-| `music` | `MusicPage.kt`, `Music.kt` | `Music` directory scan, `MediaPlayer` |
-| `videos` | `MediaPages.kt` | MediaStore, external player |
-| `picture` | `MediaPages.kt`, `Thumbnails.kt` | MediaStore, LRU thumbnail cache |
-| `folders` | `FoldersPage.kt` | Storage Access Framework |
-| `tv_guide` | `TvGuidePage.kt`, `TvGuide.kt` | XMLTV (XML/GZIP/ZIP) |
-| `kodi` | `KodiPage.kt`, `Kodi.kt` | Kodi JSON-RPC |
-| `tvheadend` | `TvheadendPage.kt`, `Tvheadend.kt` | Tvheadend HTTP API (Digest) |
+| `home` | `ui/HomePage.kt`, `ui/HomeSearch.kt`, `ui/HomeClockWeather.kt`, `ui/HomeWidgets.kt` | system providers, OpenWeatherMap |
+| `clock` | `ui/ClockPage.kt`, `ui/ClockSettings.kt` | DSEG7 fonts (§10), system alarms |
+| `notes` | `ui/NotesPage.kt`, `ui/NotesSettings.kt`, `ui/NoteEditor.kt` | local + Nextcloud WebDAV |
+| `nextcloud_folders` | `ui/NextcloudFoldersPage.kt`, `data/NextcloudFolders.kt` | WebDAV |
+| `nextcloud_calendar` | `ui/NextcloudCalendarPage.kt`, `ui/NextcloudCalendarViews.kt` | CalDAV |
+| `calendar` | `ui/CalendarPage.kt` | `CalendarContract.Instances` |
+| `todo` | `ui/TodoPage.kt` | local |
+| `rss` | `ui/RssPage.kt` | RSS/Atom fetch + disk cache |
+| `music` | `ui/MusicPage.kt`, `data/Music.kt` | `Music` directory scan, `MediaPlayer` |
+| `videos` | `ui/MediaPages.kt` | MediaStore, external player |
+| `picture` | `ui/MediaPages.kt`, `data/Thumbnails.kt` | MediaStore, LRU thumbnail cache |
+| `folders` | `ui/FoldersPage.kt` | Storage Access Framework |
+| `tv_guide` | `ui/TvGuidePage.kt`, `data/TvGuide.kt` | XMLTV (XML/GZIP/ZIP) |
+| `kodi` | `ui/KodiPage.kt`, `data/Kodi.kt` | Kodi JSON-RPC |
+| `tvheadend` | `ui/TvheadendPage.kt`, `data/Tvheadend.kt` | Tvheadend HTTP API (Digest) |
 
 **Shared utilities**
 
 | File | Role |
 | --- | --- |
-| `Markdown.kt` | Markdown subset renderer (headings, lists, task lists, bold, italic, strikethrough, inline/fenced code, tables, quotes, rules, links; no images or nested lists) and the syntax tutorial. |
-| `NetworkGuard.kt` | `SameHostRedirectGuard` (§9). |
-| `Thumbnails.kt` | Shared in-memory LRU thumbnail cache (1/8 of the heap, system thumbnail on API 29+, sampled decode below, at most four concurrent decodes). |
+| `ui/Markdown.kt` | Markdown subset renderer (headings, lists, task lists, bold, italic, strikethrough, inline/fenced code, tables, quotes, rules, links; no images or nested lists) and the syntax tutorial. |
+| `data/NetworkGuard.kt` | `SameHostRedirectGuard` (§9). |
+| `data/Thumbnails.kt` | Shared in-memory LRU thumbnail cache (1/8 of the heap, system thumbnail on API 29+, sampled decode below, at most four concurrent decodes). |
 
 ## 3. Shell and page contract
 
@@ -249,7 +257,7 @@ key set as the source. Fastlane metadata exists for `en-US` and `fr-FR`.
   `vcsInfo` off, baseline-profile tasks disabled; three builds from clean
   trees produce identical unsigned APKs (verified in December 2026).
 - A release bumps, together: `versionName`/`versionCode`
-  (`app/build.gradle.kts`), a `RELEASE_NOTES` entry + strings (`InfoPages.kt`
+  (`app/build.gradle.kts`), a `RELEASE_NOTES` entry + strings (`ui/InfoPages.kt`
   and `strings.xml`), the `fdroid/` recipe, and the Fastlane
   `changelogs/<versionCode>.txt`.
 
