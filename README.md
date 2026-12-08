@@ -100,10 +100,13 @@ and the release procedure are described in
 
 Issues and merge requests:
 [github.com/lutin11/launcher-modular-android](https://github.com/lutin11/launcher-modular-android).
-Translations: the user interface strings live in
-`app/src/main/res/values/strings.xml` (English default) and
-`app/src/main/res/values-fr/strings.xml` (French); store metadata in
-`fastlane/metadata/android/`. The Ubuntu Touch original is translated on
+Translations: the interface is translated on
+[Weblate](https://hosted.weblate.org) — the project, its components and the
+pull-request workflow are described in
+[docs/WEBLATE.md](docs/WEBLATE.md) (project creation pending). The user
+interface strings live in `app/src/main/res/values/strings.xml` (English
+source) and `app/src/main/res/values-fr/strings.xml` (French); store metadata
+in `fastlane/metadata/android/`. The Ubuntu Touch original is translated on
 [Weblate](https://hosted.weblate.org/projects/ubports/launcher-modular/).
 
 ## Provenance

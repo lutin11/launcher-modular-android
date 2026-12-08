@@ -23,6 +23,25 @@ jobs:
       - name: Gradle (avec cache)
         uses: gradle/actions/setup-gradle@v4
 
+      # Les traductions (Weblate ou dépôts directs) ne doivent jamais casser
+      # la parité des clés avec la source anglaise values/strings.xml.
+      - name: Cohérence des clés de traduction
+        run: |
+          base=app/src/main/res/values/strings.xml
+          keys() {
+            grep -oP '<(string|plurals) name="[^"]+"[^>]*' "$1" |
+              grep -v 'translatable="false"' |
+              grep -oP '(?<=name=")[^"]+' | sort
+          }
+          status=0
+          for f in app/src/main/res/values-*/strings.xml; do
+            if ! diff <(keys "$base") <(keys "$f"); then
+              echo "::error file=$f::clés de traduction différentes de values/strings.xml"
+              status=1
+            fi
+          done
+          exit $status
+
       # assembleRelease produit un APK non signe (aucune config de signature
       # dans le projet) ; lintDebug ne bloque pas sur les erreurs existantes,
       # le rapport est de toute facon téléchargeable en artefact.

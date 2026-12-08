@@ -61,6 +61,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -155,8 +156,9 @@ fun TvGuidePage() {
                 programmes = loaded
                 channels = store.loadChannels()
                 lastFetched = store.lastFetchedAt()
-                message = context.getString(
-                    R.string.tv_programmes_loaded,
+                message = context.resources.getQuantityString(
+                    R.plurals.tv_programmes_loaded,
+                    loaded.size,
                     loaded.size
                 )
                 messageIsError = false
@@ -192,7 +194,8 @@ fun TvGuidePage() {
                 channels = store.loadChannels()
                 programmes = loaded
                 lastFetched = store.lastFetchedAt()
-                message = context.getString(R.string.tv_programmes_loaded, loaded.size)
+                message = context.resources.getQuantityString(
+                    R.plurals.tv_programmes_loaded, loaded.size, loaded.size)
                 messageIsError = false
             }.onFailure {
                 message = context.getString(R.string.tv_load_error)
@@ -809,7 +812,8 @@ private fun TvGuideSettingsDialog(
                 channels = loaded
                 channelsUrl = value
                 selected = selected.intersect(loaded.map { it.id }.toSet())
-                message = context.getString(R.string.tv_channels_found, loaded.size)
+                message = context.resources.getQuantityString(
+                    R.plurals.tv_channels_found, loaded.size, loaded.size)
             }.onFailure {
                 channels = emptyList()
                 channelsUrl = ""
@@ -952,7 +956,11 @@ private fun TvGuideSettingsDialog(
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = stringResource(R.string.tv_channels_selected, selectedCount),
+                            text = pluralStringResource(
+                                R.plurals.tv_channels_selected,
+                                selectedCount,
+                                selectedCount
+                            ),
                             color = MaterialTheme.colorScheme.onBackground,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,

@@ -592,11 +592,22 @@ private fun NotesPage() {
                 syncFailed = false
                 lastSyncAt = System.currentTimeMillis()
                 syncStore.saveLastSync(lastSyncAt)
-                syncMessage = context.getString(
-                    R.string.sync_done,
-                    result.downloaded,
-                    result.uploaded
-                )
+                syncMessage = if (result.downloaded == 0 && result.uploaded == 0) {
+                    context.getString(R.string.sync_up_to_date)
+                } else {
+                    // Joining the two counts with a comma is acceptable for the
+                    // languages shipped (en, fr); a richer layout would need a
+                    // per-count line instead.
+                    val counts = listOfNotNull(
+                        if (result.downloaded > 0) context.resources.getQuantityString(
+                            R.plurals.sync_downloaded, result.downloaded, result.downloaded
+                        ) else null,
+                        if (result.uploaded > 0) context.resources.getQuantityString(
+                            R.plurals.sync_uploaded, result.uploaded, result.uploaded
+                        ) else null
+                    )
+                    context.getString(R.string.sync_done, counts.joinToString(", "))
+                }
             } else {
                 syncFailed = true
                 syncMessage = syncErrorMessage(context, result)

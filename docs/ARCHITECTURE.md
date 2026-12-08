@@ -205,9 +205,14 @@ pad; connection test in settings.
 
 ## 11. Internationalisation
 
-`res/values/strings.xml` is the English default, `res/values-fr/` the French
-translation. All user-visible strings go through `stringResource`; the app
-offers no other language. Fastlane metadata exists for `en-US` and `fr-FR`.
+`res/values/strings.xml` is the English source, `res/values-fr/` the French
+translation; new languages arrive through Weblate as `values-<lang>/` pull
+requests without code changes (§ and setup: [WEBLATE.md](WEBLATE.md)). All
+user-visible strings go through `stringResource`, counts through `<plurals>`,
+technical strings are marked `translatable="false"` and ambiguous strings
+carry a `<!-- Translators: … -->` comment; weather values use per-locale
+format fragments (units). A CI step checks that every locale keeps the same
+key set as the source. Fastlane metadata exists for `en-US` and `fr-FR`.
 
 ## 12. Build and release
 

@@ -1,15 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Launcher Modular</string>
+    <string name="app_name" translatable="false">Launcher Modular</string>
     <string name="applications">Applications</string>
     <string name="search_apps">Search an application</string>
     <string name="no_apps">No application found</string>
     <string name="loading_apps">Loading applications…</string>
     <string name="back">Back</string>
     <string name="app_info">Application info</string>
-    <string name="m0_notice">Launcher Modular — Android</string>
+    <string name="m0_notice" translatable="false">Launcher Modular — Android</string>
     <string name="add_page">Add a page</string>
     <string name="manage_pages">Manage pages</string>
+    <!-- Translators: name of the launcher's main page (the device home screen),
+         not a dwelling. -->
     <string name="page_home">Home</string>
     <string name="page_clock">Clock</string>
     <string name="page_notes">Notes</string>
@@ -17,6 +19,7 @@
     <string name="remove_page_text">The page will be removed from the launcher.</string>
     <string name="remove">Remove</string>
     <string name="close">Close</string>
+    <!-- Translators: the Markdown sticky-notes page of the launcher. -->
     <string name="notes">Notes</string>
     <string name="new_note">New note</string>
     <string name="edit_note">Edit note</string>
@@ -44,6 +47,8 @@
     <string name="incoming_call">Incoming</string>
     <string name="outgoing_call">Outgoing</string>
     <string name="missed_call">Missed</string>
+    <!-- Translators: call-log entry that is neither incoming, outgoing nor
+         missed (for example a rejected call). Noun. -->
     <string name="call">Call</string>
     <string name="contacts_permission">Contacts access is needed for the favorite contacts and the contact search.</string>
     <string name="calendar_permission">Calendar access is needed to show the next event.</string>
@@ -81,6 +86,14 @@
     <string name="configure">Configure</string>
     <string name="weather_unavailable">Weather is unavailable.</string>
     <string name="weather_loading">Loading the weather…</string>
+    <!-- Weather values with their unit, as formatted fragments: each locale
+         controls the spacing and the translated unit (for example "%1$d °C"). -->
+    <string name="weather_temp_c">%1$d°C</string>
+    <string name="weather_temp_f">%1$d°F</string>
+    <string name="weather_wind_ms">%1$d m/s</string>
+    <string name="weather_wind_mph">%1$d mph</string>
+    <string name="weather_pressure">%1$d hPa</string>
+    <string name="weather_humidity">%1$d %%</string>
     <string name="last_calls">Last calls</string>
     <string name="last_messages">Last messages</string>
     <string name="events">Events</string>
@@ -91,6 +104,8 @@
     <string name="no_recent_calls">No recent calls</string>
     <string name="no_recent_messages">No recent messages</string>
     <string name="no_events">No events</string>
+    <!-- Translators: calendar event lasting the whole day, without a precise
+         time. -->
     <string name="all_day">All day</string>
     <string name="items_per_widget">Items per widget</string>
     <string name="feels_like">Feels like</string>
@@ -108,6 +123,7 @@
     <string name="reset_defaults">Reset to defaults</string>
     <string name="choose_wallpaper">Choose an image</string>
     <string name="remove_wallpaper">Remove</string>
+    <!-- Translators: action opening an SMS conversation with this contact. -->
     <string name="message">Message</string>
     <string name="move_up">Move up</string>
     <string name="move_down">Move down</string>
@@ -120,7 +136,19 @@
     <string name="nextcloud_password">App password</string>
     <string name="nextcloud_folder">Notes folder</string>
     <string name="sync_now">Synchronise now</string>
-    <string name="sync_done">Synced: %1$d downloaded, %2$d uploaded.</string>
+    <!-- Translators: %1$s is the summary of the exchange, built from the two
+         plural strings below joined with a comma (for example
+         "3 downloaded, 1 uploaded"). -->
+    <string name="sync_done">Synced: %1$s.</string>
+    <string name="sync_up_to_date">Synced, nothing to exchange.</string>
+    <plurals name="sync_downloaded">
+        <item quantity="one">%1$d downloaded</item>
+        <item quantity="other">%1$d downloaded</item>
+    </plurals>
+    <plurals name="sync_uploaded">
+        <item quantity="one">%1$d uploaded</item>
+        <item quantity="other">%1$d uploaded</item>
+    </plurals>
     <string name="sync_error_auth">Authentication failed. Check the URL, user and app password.</string>
     <string name="sync_error_network">Cannot reach Nextcloud. Check the connection.</string>
     <string name="sync_error_http">Nextcloud error (HTTP %1$d).</string>
@@ -192,6 +220,7 @@
     <string name="no_music">No music found.</string>
     <string name="music_permission">Storage access is needed to list music.</string>
     <string name="play">Play</string>
+    <!-- Translators: verb, pause the music or Kodi playback. -->
     <string name="pause">Pause</string>
     <string name="stop">Stop</string>
     <string name="playlists">Playlists</string>
@@ -212,7 +241,7 @@
     <string name="delete_playlist_title">Delete this playlist?</string>
     <string name="delete_playlist_text">“%1$s” will be removed from this device.</string>
     <string name="music_folder_empty">No music in this folder.</string>
-    <string name="page_rss">RSS</string>
+    <string name="page_rss" translatable="false">RSS</string>
     <string name="feeds">Feeds</string>
     <string name="feed_url">Feed URL</string>
     <string name="add_feed">Add a feed</string>
@@ -239,7 +268,8 @@
     <string name="clock_settings">Clock settings</string>
     <string name="clock_font">Font</string>
     <string name="clock_font_system">Current font</string>
-    <string name="clock_size">Clock size</string>
+    <!-- Slider label above the clock size slider; %1$d is a percentage. -->
+    <string name="clock_size_percent">Clock size %1$d %%</string>
     <string name="clock_color">Clock colour</string>
     <string name="alarms">Alarms</string>
     <string name="add_alarm">Add an alarm</string>
@@ -352,17 +382,19 @@
     <string name="markdown_help_got_it">Got it</string>
     <string name="markdown_example_bold">**Bold**</string>
     <string name="markdown_example_italic">*Italic*</string>
-    <string name="markdown_example_inline_code">`code`</string>
-    <string name="markdown_example_code_block">```\ncode\n```</string>
+    <!-- The Markdown examples below demonstrate literal Markdown syntax: they
+         must not be translated. -->
+    <string name="markdown_example_inline_code" translatable="false">`code`</string>
+    <string name="markdown_example_code_block" translatable="false">```\ncode\n```</string>
     <string name="markdown_example_link">[Link](https://example.com)</string>
     <string name="markdown_example_bullet">- Item</string>
     <string name="markdown_example_numbered">1. Item</string>
     <string name="markdown_example_quote">&gt; Quote</string>
     <string name="release_0152_markdown_help">A Markdown tutorial with a rendered example in each group (including tables) on the first Notes visit, and a Help button to reopen it.</string>
     <string name="markdown_help_table">Table</string>
-    <string name="markdown_example_table">| A | B |\n|---|---|\n| 1 | 2 |</string>
+    <string name="markdown_example_table" translatable="false">| A | B |\n|---|---|\n| 1 | 2 |</string>
     <string name="markdown_help_horizontal_rule">Horizontal rule</string>
-    <string name="markdown_example_horizontal_rule">---</string>
+    <string name="markdown_example_horizontal_rule" translatable="false">---</string>
     <string name="markdown_help_strikethrough">Strikethrough</string>
     <string name="markdown_example_strikethrough">~~Text~~</string>
     <string name="markdown_help_task_list">Task list</string>
@@ -410,7 +442,10 @@
     <string name="tv_no_selection">Select at least one channel in the settings.</string>
     <string name="tv_select_channels">Select channels</string>
     <string name="tv_updated">Updated %1$s</string>
-    <string name="tv_programmes_loaded">%1$d programmes loaded.</string>
+    <plurals name="tv_programmes_loaded">
+        <item quantity="one">%1$d programme loaded.</item>
+        <item quantity="other">%1$d programmes loaded.</item>
+    </plurals>
     <string name="tv_load_error">Could not load the TV guide. Check the source and the connection.</string>
     <string name="tv_no_programmes">No programmes for this day.</string>
     <string name="tv_today">Today</string>
@@ -421,10 +456,16 @@
     <string name="tv_source_invalid">Enter a valid http:// or https:// address.</string>
     <string name="tv_load_channels">Load channels</string>
     <string name="tv_use_default">Use the default source</string>
-    <string name="tv_channels_found">%1$d channels found.</string>
+    <plurals name="tv_channels_found">
+        <item quantity="one">%1$d channel found.</item>
+        <item quantity="other">%1$d channels found.</item>
+    </plurals>
     <string name="tv_source_error">Could not read this XMLTV source. Check the address, the archive and the connection.</string>
     <string name="tv_load_before_save">Load the channels for this source before saving.</string>
-    <string name="tv_channels_selected">%1$d channels selected</string>
+    <plurals name="tv_channels_selected">
+        <item quantity="one">%1$d channel selected</item>
+        <item quantity="other">%1$d channels selected</item>
+    </plurals>
     <string name="tv_select_all">Select all</string>
     <string name="tv_clear_selection">Clear</string>
     <string name="tv_channel_search">Search a channel</string>
@@ -451,6 +492,7 @@
     <string name="kodi_unmute">Unmute</string>
     <string name="kodi_home">Home</string>
     <string name="kodi_info">Info</string>
+    <!-- Translators: button opening the Kodi context menu. -->
     <string name="kodi_context">Menu</string>
     <string name="kodi_up">Up</string>
     <string name="kodi_down">Down</string>

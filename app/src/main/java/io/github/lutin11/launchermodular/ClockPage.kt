@@ -460,7 +460,7 @@ private fun ClockSettingsDialog(
                 }
 
                 Text(
-                    text = stringResource(R.string.clock_size) + " " + settings.sizePercent + " %",
+                    text = stringResource(R.string.clock_size_percent, settings.sizePercent),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp
                 )

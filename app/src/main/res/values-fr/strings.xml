@@ -1,13 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Launcher Modular</string>
     <string name="applications">Applications</string>
     <string name="search_apps">Rechercher une application</string>
     <string name="no_apps">Aucune application trouvée</string>
     <string name="loading_apps">Chargement des applications…</string>
     <string name="back">Retour</string>
     <string name="app_info">Informations sur l’application</string>
-    <string name="m0_notice">Launcher Modular — Android</string>
     <string name="add_page">Ajouter une page</string>
     <string name="manage_pages">Gérer les pages</string>
     <string name="page_home">Accueil</string>
@@ -81,6 +79,12 @@
     <string name="configure">Configurer</string>
     <string name="weather_unavailable">La météo est indisponible.</string>
     <string name="weather_loading">Chargement de la météo…</string>
+    <string name="weather_temp_c">%1$d °C</string>
+    <string name="weather_temp_f">%1$d °F</string>
+    <string name="weather_wind_ms">%1$d m/s</string>
+    <string name="weather_wind_mph">%1$d mph</string>
+    <string name="weather_pressure">%1$d hPa</string>
+    <string name="weather_humidity">%1$d %%</string>
     <string name="last_calls">Derniers appels</string>
     <string name="last_messages">Derniers messages</string>
     <string name="events">Événements</string>
@@ -120,7 +124,18 @@
     <string name="nextcloud_password">Mot de passe d’application</string>
     <string name="nextcloud_folder">Dossier des notes</string>
     <string name="sync_now">Synchroniser maintenant</string>
-    <string name="sync_done">Synchronisé : %1$d téléchargées, %2$d envoyées.</string>
+    <string name="sync_done">Synchronisé : %1$s.</string>
+    <string name="sync_up_to_date">Synchronisé, rien à échanger.</string>
+    <plurals name="sync_downloaded">
+        <item quantity="one">%1$d téléchargée</item>
+        <item quantity="many">%1$d téléchargées</item>
+        <item quantity="other">%1$d téléchargées</item>
+    </plurals>
+    <plurals name="sync_uploaded">
+        <item quantity="one">%1$d envoyée</item>
+        <item quantity="many">%1$d envoyées</item>
+        <item quantity="other">%1$d envoyées</item>
+    </plurals>
     <string name="sync_error_auth">Échec de l’authentification. Vérifiez l’URL, l’utilisateur et le mot de passe d’application.</string>
     <string name="sync_error_network">Nextcloud est injoignable. Vérifiez la connexion.</string>
     <string name="sync_error_http">Erreur Nextcloud (HTTP %1$d).</string>
@@ -213,7 +228,6 @@
     <string name="delete_playlist_title">Supprimer cette playlist ?</string>
     <string name="delete_playlist_text">« %1$s » sera supprimée de cet appareil.</string>
     <string name="music_folder_empty">Aucune musique dans ce dossier.</string>
-    <string name="page_rss">RSS</string>
     <string name="feeds">Flux</string>
     <string name="feed_url">URL du flux</string>
     <string name="add_feed">Ajouter un flux</string>
@@ -240,7 +254,7 @@
     <string name="clock_settings">Réglages de l’horloge</string>
     <string name="clock_font">Police</string>
     <string name="clock_font_system">Police actuelle</string>
-    <string name="clock_size">Taille de l’horloge</string>
+    <string name="clock_size_percent">Taille de l’horloge %1$d %%</string>
     <string name="clock_color">Couleur de l’horloge</string>
     <string name="alarms">Alarmes</string>
     <string name="add_alarm">Ajouter une alarme</string>
@@ -353,17 +367,13 @@
     <string name="markdown_help_got_it">Compris</string>
     <string name="markdown_example_bold">**Gras**</string>
     <string name="markdown_example_italic">*Italique*</string>
-    <string name="markdown_example_inline_code">`code`</string>
-    <string name="markdown_example_code_block">```\ncode\n```</string>
     <string name="markdown_example_link">[Lien](https://exemple.com)</string>
     <string name="markdown_example_bullet">- Élément</string>
     <string name="markdown_example_numbered">1. Élément</string>
     <string name="markdown_example_quote">&gt; Citation</string>
     <string name="release_0152_markdown_help">Un tutoriel Markdown avec un exemple rendu par groupe (tableaux compris) à la première visite des notes, et un bouton d’aide pour le revoir.</string>
     <string name="markdown_help_table">Tableau</string>
-    <string name="markdown_example_table">| A | B |\n|---|---|\n| 1 | 2 |</string>
     <string name="markdown_help_horizontal_rule">Ligne de séparation</string>
-    <string name="markdown_example_horizontal_rule">---</string>
     <string name="markdown_help_strikethrough">Texte barré</string>
     <string name="markdown_example_strikethrough">~~Texte~~</string>
     <string name="markdown_help_task_list">Liste de tâches</string>
@@ -411,7 +421,11 @@
     <string name="tv_no_selection">Sélectionnez au moins une chaîne dans les réglages.</string>
     <string name="tv_select_channels">Sélectionner des chaînes</string>
     <string name="tv_updated">Mis à jour %1$s</string>
-    <string name="tv_programmes_loaded">%1$d programmes chargés.</string>
+    <plurals name="tv_programmes_loaded">
+        <item quantity="one">%1$d programme chargé.</item>
+        <item quantity="many">%1$d programmes chargés.</item>
+        <item quantity="other">%1$d programmes chargés.</item>
+    </plurals>
     <string name="tv_load_error">Impossible de charger la grille TV. Vérifiez la source et la connexion.</string>
     <string name="tv_no_programmes">Aucun programme pour ce jour.</string>
     <string name="tv_today">Aujourd’hui</string>
@@ -422,10 +436,18 @@
     <string name="tv_source_invalid">Saisissez une adresse valide commençant par http:// ou https://.</string>
     <string name="tv_load_channels">Charger les chaînes</string>
     <string name="tv_use_default">Utiliser la source par défaut</string>
-    <string name="tv_channels_found">%1$d chaînes trouvées.</string>
+    <plurals name="tv_channels_found">
+        <item quantity="one">%1$d chaîne trouvée.</item>
+        <item quantity="many">%1$d chaînes trouvées.</item>
+        <item quantity="other">%1$d chaînes trouvées.</item>
+    </plurals>
     <string name="tv_source_error">Impossible de lire cette source XMLTV. Vérifiez l’adresse, l’archive et la connexion.</string>
     <string name="tv_load_before_save">Chargez les chaînes de cette source avant d’enregistrer.</string>
-    <string name="tv_channels_selected">%1$d chaînes sélectionnées</string>
+    <plurals name="tv_channels_selected">
+        <item quantity="one">%1$d chaîne sélectionnée</item>
+        <item quantity="many">%1$d chaînes sélectionnées</item>
+        <item quantity="other">%1$d chaînes sélectionnées</item>
+    </plurals>
     <string name="tv_select_all">Tout sélectionner</string>
     <string name="tv_clear_selection">Effacer</string>
     <string name="tv_channel_search">Rechercher une chaîne</string>

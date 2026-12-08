@@ -176,23 +176,28 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             val main = json.getJSONObject("main")
             val weatherArray = json.getJSONArray("weather")
             val condition = weatherArray.getJSONObject(0)
-            val unit = if (settings.imperialUnits) "F" else "C"
+            val context = getApplication<Application>()
+            val tempUnit =
+                if (settings.imperialUnits) R.string.weather_temp_f else R.string.weather_temp_c
             val temperature = main.getDouble("temp").roundToInt()
             val feelsLike = main.optDouble("feels_like", main.getDouble("temp")).roundToInt()
             val windObject = json.optJSONObject("wind")
             val windSpeed = windObject?.optDouble("speed", Double.NaN) ?: Double.NaN
             WeatherInfo(
                 city = json.optString("name", settings.weatherCity),
-                temperature = "$temperature°$unit",
+                temperature = context.getString(tempUnit, temperature),
                 description = condition.optString("description")
                     .replaceFirstChar { it.uppercase() },
                 iconCode = condition.optString("icon"),
-                feelsLike = "$feelsLike°$unit",
-                humidity = main.optInt("humidity").toString() + " %",
+                feelsLike = context.getString(tempUnit, feelsLike),
+                humidity = context.getString(R.string.weather_humidity, main.optInt("humidity")),
                 wind = if (windSpeed.isNaN()) ""
-                    else windSpeed.roundToInt().toString() +
-                        if (settings.imperialUnits) " mph" else " m/s",
-                pressure = main.optInt("pressure").toString() + " hPa"
+                    else context.getString(
+                        if (settings.imperialUnits) R.string.weather_wind_mph
+                        else R.string.weather_wind_ms,
+                        windSpeed.roundToInt()
+                    ),
+                pressure = context.getString(R.string.weather_pressure, main.optInt("pressure"))
             )
         } catch (error: Exception) {
             null

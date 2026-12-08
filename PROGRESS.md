@@ -795,3 +795,70 @@ relève de la migration Ubports → Android (terminée) et compléter le README
 - Aucune modification de code Kotlin/XML de ressource : pas de rebuild
   nécessaire pour ce lot (le dernier `assembleDebug`/`assembleRelease`
   vert est celui du commit `bda3d4a`+captures).
+
+## Lot revue d'architecture — intégration Weblate (2026-12-08)
+
+### Objectif
+
+Audit architectural complet contre l'« architecture d'application
+recommandée » Android (`AUDIT_ARCHI.md`, recommendations P1→P3), puis
+premier lot P1-3 : couplage Weblate de ce dépôt (l'app doit supporter
+l'internationalisation avec Weblate). Branche `feature/review_archi`.
+
+### Changements
+
+- **Créé `AUDIT_ARCHI.md`** (racine) : synthèse, points forts,
+  recommandations priorisées (P1-1 zéro test, P1-2 absence de couche de
+  données, P1-3 Weblate, P2 découpage/packages/préférences/lint, P3
+  thème/R8/logs/stack) et feuille de route. Indexé dans `docs/README.md`.
+- **Créé `docs/WEBLATE.md`** : procédure d'intégration Hosted Weblate —
+  composant « UI strings » (format *Android string resources*, masque
+  `values-*/strings.xml`, base `values/strings.xml`), composant lié
+  « Store metadata » (`fastlane/metadata/android/`), workflow par branches
+  + pull requests (app GitHub Hosted Weblate ; jamais de push direct,
+  conforme `ANGENTS.md`), conventions de chaînes et vérification CI.
+  ⚠️ Le projet n'est pas encore créé sur hosted.weblate.org (action
+  mainteneur, décrite dans le fichier).
+- **Plurals** : `tv_programmes_loaded`, `tv_channels_found`,
+  `tv_channels_selected` convertis en `<plurals>` (supprime les issues
+  lint `PluralsCandidate`) ; `sync_done` à deux compteurs scindé en
+  `sync_downloaded` + `sync_uploaded` + `sync_up_to_date` — corrige
+  l'accord français fautif (« 1 téléchargée**s** »). FR : quantités
+  one/many/other comme `playlist_track_count`. Calls :
+  `pluralStringResource` (TvGuidePage) et `getQuantityString`
+  (LauncherApp, TvGuidePage hors composition).
+- **`translatable="false"`** sur `app_name`, `m0_notice`, `page_rss` et les
+  4 exemples Markdown littéraux ; copies FR retirées de `values-fr`.
+- **Unités météo et pourcentages** : littéraux en dur de `HomeViewModel`
+  (« °C », « % », « hPa », « m/s », « mph ») et concaténation de
+  `ClockPage` remplacés par des fragments formatés par locale
+  (`weather_temp_c/f`, `weather_wind_ms/mph`, `weather_pressure`,
+  `weather_humidity`, `clock_size_percent` — EN « 20°C », FR « 20 °C »).
+- **Commentaires traducteurs** `<!-- Translators: … -->` sur les chaînes
+  ambiguës (page_home, notes, call, all_day, message, pause,
+  kodi_context, sync_*).
+- **CI** : étape « Cohérence des clés de traduction » dans
+  `.github/workflows/android-build.yml` (chaque `values-<lang>` doit avoir
+  le même jeu de clés `<string>`/`<plurals>` que la source, hors
+  `translatable="false"`).
+- **Baseline lint régénérée** : −4 `PluralsCandidate` (corrigées), −4
+  `ProduceStateDoesNotAssignValue` (entrées obsolètes, non réémises par
+  lint) ; +21 `GradleDependency` et +3 `AndroidGradlePluginVersion`
+  (retard de stack préexistant — audit P3-12). Les 2 erreurs baselinées
+  sont inchangées (HTTP en clair documenté §9, `windowLightNavigationBar`).
+- Docs : `docs/ARCHITECTURE.md` §11 réécrit (workflow Weblate,
+  conventions), README section « Contribute » (lien Weblate à remplacer à
+  la création du projet), index `docs/README.md`.
+
+### Vérifications de ce lot
+
+- `xmllint` OK sur les deux `strings.xml` ; parité de clés EN/FR OK
+  (script de la CI exécuté localement, rc=0) ; zéro écart de placeholders
+  `%N$d`/`%N$s` entre EN et FR (script ad hoc).
+- `./gradlew assembleDebug lintDebug` : BUILD SUCCESSFUL ; rapport lint
+  sans problème hors baseline.
+- `aapt2 dump resources` sur l'APK construit : plurals FR
+  one/many/other présents, formats météo EN/FR corrects, `app_name` sans
+  variante FR (marque `translatable="false"` appliquée).
+- Non fait : exécution sur émulateur/appareil (messages d'UI modifiés non
+  revus à l'écran), création du projet Weblate côté hosted.weblate.org.
