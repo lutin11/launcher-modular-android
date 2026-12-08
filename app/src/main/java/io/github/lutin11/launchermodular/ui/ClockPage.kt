@@ -86,6 +86,10 @@ import java.time.format.FormatStyle
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import io.github.lutin11.launchermodular.R
+import io.github.lutin11.launchermodular.data.ClockFont
+import io.github.lutin11.launchermodular.data.ClockFontStyle
+import io.github.lutin11.launchermodular.data.ClockSettings
+import io.github.lutin11.launchermodular.data.appContainer
 import io.github.lutin11.launchermodular.data.createAlarm
 import io.github.lutin11.launchermodular.data.openAlarmSettings
 
@@ -93,7 +97,7 @@ import io.github.lutin11.launchermodular.data.openAlarmSettings
 @Composable
 fun ClockPage(onEnterFullScreen: (ClockSettings) -> Unit) {
     val context = LocalContext.current
-    val store = remember { ClockSettingsStore(context) }
+    val store = appContainer(context).clockSettingsStore
     val lifecycleOwner = LocalLifecycleOwner.current
     var settings by remember { mutableStateOf(store.load()) }
     var showSettings by remember { mutableStateOf(false) }

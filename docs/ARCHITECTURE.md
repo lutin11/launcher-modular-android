@@ -73,17 +73,17 @@ network clients and caches under `data/`.
 | Page key | File(s) | Backend |
 | --- | --- | --- |
 | `home` | `ui/HomePage.kt`, `ui/HomeSearch.kt`, `ui/HomeClockWeather.kt`, `ui/HomeWidgets.kt` | system providers, OpenWeatherMap |
-| `clock` | `ui/ClockPage.kt`, `ui/ClockSettings.kt` | DSEG7 fonts (§10), system alarms |
+| `clock` | `ui/ClockPage.kt`, `data/ClockSettings.kt` | DSEG7 fonts (§10), system alarms |
 | `notes` | `ui/NotesPage.kt`, `ui/NotesViewModel.kt`, `ui/NotesSettings.kt`, `ui/NoteEditor.kt`, `data/NotesRepository.kt` | local + Nextcloud WebDAV |
 | `nextcloud_folders` | `ui/NextcloudFoldersPage.kt`, `ui/NextcloudFoldersViewModel.kt`, `data/NextcloudFolders.kt`, `data/NextcloudFoldersRepository.kt`, `data/NextcloudFoldersCache.kt` | WebDAV |
 | `nextcloud_calendar` | `ui/NextcloudCalendarPage.kt`, `ui/NextcloudCalendarViews.kt`, `ui/NextcloudCalendarViewModel.kt`, `data/NextcloudCalendarClient.kt`, `data/NextcloudCalendarRepository.kt`, `data/NextcloudCalendarCache.kt` | CalDAV |
-| `calendar` | `ui/CalendarPage.kt` | `CalendarContract.Instances` |
+| `calendar` | `ui/CalendarPage.kt`, `data/CalendarSettings.kt` | `CalendarContract.Instances` |
 | `todo` | `ui/TodoPage.kt`, `ui/TodoViewModel.kt` | local |
 | `rss` | `ui/RssPage.kt`, `ui/RssViewModel.kt`, `data/RssStore.kt`, `data/RssRepository.kt`, `data/RssParsing.kt` | RSS/Atom fetch + disk cache |
 | `music` | `ui/MusicPage.kt`, `data/Music.kt` | `Music` directory scan, `MediaPlayer` |
 | `videos` | `ui/MediaPages.kt` | MediaStore, external player |
 | `picture` | `ui/MediaPages.kt`, `data/Thumbnails.kt` | MediaStore, LRU thumbnail cache |
-| `folders` | `ui/FoldersPage.kt` | Storage Access Framework |
+| `folders` | `ui/FoldersPage.kt`, `data/FoldersStore.kt` | Storage Access Framework |
 | `tv_guide` | `ui/TvGuidePage.kt`, `ui/TvGuideViewModel.kt`, `data/TvGuide.kt` | XMLTV (XML/GZIP/ZIP) |
 | `kodi` | `ui/KodiPage.kt`, `ui/KodiViewModel.kt`, `data/Kodi.kt`, `data/KodiRepository.kt` | Kodi JSON-RPC |
 | `tvheadend` | `ui/TvheadendPage.kt`, `ui/TvheadendViewModel.kt`, `data/Tvheadend.kt`, `data/TvheadendRepository.kt`, `data/TvheadendCache.kt` | Tvheadend HTTP API (Digest) |
@@ -141,9 +141,11 @@ network clients and caches under `data/`.
   `data/NextcloudCalendarCache.kt`, third step of pattern C); XMLTV guide
   (saved source + guide parsed from disk: `ui/TvGuideViewModel.kt` over
   the pre-existing `data/TvGuide.kt`, whose repository is now held by the
-  container and exposes its store to the page).
-  Next, page by page: the remaining local stores, then `PageCache`
-  and `NotificationFeed` lose their global mutable state.
+  container and exposes its store to the page). The three small local
+  stores (folders tree, clock style, calendar filters) moved to `data/`
+  and to the container. Next: the stores `LauncherApp` still builds in
+  its composition, then `PageCache` and `NotificationFeed` lose their
+  global mutable state with it.
   Deviation from the audit, assumed: repositories
   take their dependencies through the constructor instead of sitting behind
   interfaces — one implementation each, and injection, not an interface, is

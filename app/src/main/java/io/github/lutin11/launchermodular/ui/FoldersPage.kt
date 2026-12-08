@@ -51,6 +51,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import io.github.lutin11.launchermodular.R
+import io.github.lutin11.launchermodular.data.appContainer
 
 data class FolderEntry(
     val uri: Uri,
@@ -59,25 +60,10 @@ data class FolderEntry(
     val mimeType: String?
 )
 
-class FoldersStore(context: Context) {
-    private val preferences =
-        context.getSharedPreferences("launcher_folders", Context.MODE_PRIVATE)
-
-    fun treeUri(): String? = preferences.getString("tree_uri", null)
-
-    fun saveTree(uri: String) {
-        preferences.edit().putString("tree_uri", uri).apply()
-    }
-
-    fun clearTree() {
-        preferences.edit().remove("tree_uri").apply()
-    }
-}
-
 @Composable
 fun FoldersPage() {
     val context = LocalContext.current
-    val store = remember { FoldersStore(context) }
+    val store = appContainer(context).foldersStore
     val scope = rememberCoroutineScope()
     var treeUri by remember { mutableStateOf(store.treeUri()?.let(Uri::parse)) }
     var currentUri by remember { mutableStateOf<Uri?>(null) }

@@ -4,6 +4,7 @@ import android.content.Context
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -328,5 +329,72 @@ class StoreMappingTest {
             .apply()
 
         assertTrue(PageConfigStore(context).load("rss").length() == 0)
+    }
+
+    // ----- Folders, clock and calendar settings -------------------------
+
+    @Test
+    fun `the folders tree uri round trips and clears`() {
+        val store = FoldersStore(context)
+        assertNull(store.treeUri())
+
+        store.saveTree("content://tree/1")
+        assertEquals("content://tree/1", FoldersStore(context).treeUri())
+
+        store.clearTree()
+        assertNull(FoldersStore(context).treeUri())
+    }
+
+    @Test
+    fun `the clock settings round trip and the font keeps its default style`() {
+        val store = ClockSettingsStore(context)
+        assertEquals(ClockFont.SYSTEM, store.load().font)
+
+        store.save(
+            ClockSettings(
+                fontKey = ClockFont.DSEG_BOLD.key,
+                sizePercent = 55,
+                fontColor = 0x123456,
+                showDate = false
+            )
+        )
+
+        val loaded = ClockSettingsStore(context).load()
+        assertEquals(ClockFont.DSEG_BOLD, loaded.font)
+        assertEquals(ClockFontStyle.BOLD, loaded.fontStyle)
+        assertEquals(55, loaded.sizePercent)
+        assertEquals(0x123456, loaded.fontColor)
+        assertFalse(loaded.showDate)
+    }
+
+    @Test
+    fun `the clock settings clamp the size and inherit the legacy font family`() {
+        context.getSharedPreferences("launcher_clock", Context.MODE_PRIVATE).edit()
+            .putString("font_family", "dseg7")
+            .putInt("size_percent", 150)
+            .apply()
+
+        val loaded = ClockSettingsStore(context).load()
+        assertEquals(ClockFont.DSEG_REGULAR, loaded.font)
+        assertEquals(100, loaded.sizePercent)
+    }
+
+    @Test
+    fun `the calendar settings round trip the ids and clamp the horizon`() {
+        val store = CalendarSettingsStore(context)
+        assertEquals(31, store.load().limitDays)
+
+        store.save(
+            CalendarSettings(
+                limitDays = 900,
+                allCalendars = false,
+                selectedIds = setOf(7L, 9L)
+            )
+        )
+
+        val loaded = CalendarSettingsStore(context).load()
+        assertEquals(366, loaded.limitDays)
+        assertFalse(loaded.allCalendars)
+        assertEquals(setOf(7L, 9L), loaded.selectedIds)
     }
 }

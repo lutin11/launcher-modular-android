@@ -18,10 +18,10 @@ import java.util.concurrent.TimeUnit
  * still build their store locally cost nothing at startup.
  *
  * Migration state (the `remember { Store(context) }` list must shrink at
- * every lot): Todo, RSS, Notes, Kodi, Tvheadend and both Nextcloud pages
- * are wired here, the guide caches included; the XMLTV guide and the
- * remaining local stores follow page by page, together with `PageCache`
- * and `NotificationFeed` (pattern C of the audit).
+ * every lot): the pages and the small local stores (folders, clock,
+ * calendar) are all wired here now, the guide and Nextcloud caches
+ * included; `LauncherApp` still builds its own stores, and `PageCache`
+ * and `NotificationFeed` (pattern C of the audit) follow with it.
  */
 class AppContainer(val application: Application) {
 
@@ -82,6 +82,16 @@ class AppContainer(val application: Application) {
             nextcloudAccountStore,
             nextcloudCalendarCache
         )
+    }
+
+    val foldersStore: FoldersStore by lazy { FoldersStore(application) }
+
+    val clockSettingsStore: ClockSettingsStore by lazy {
+        ClockSettingsStore(application)
+    }
+
+    val calendarSettingsStore: CalendarSettingsStore by lazy {
+        CalendarSettingsStore(application)
     }
 
     val tvGuideRepository: TvGuideRepository by lazy {

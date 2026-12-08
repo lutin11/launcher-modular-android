@@ -84,7 +84,6 @@ import io.github.lutin11.launchermodular.data.decodeWallpaper
 import io.github.lutin11.launchermodular.ui.CalendarPage
 import io.github.lutin11.launchermodular.ui.ClockFullScreenOverlay
 import io.github.lutin11.launchermodular.ui.ClockPage
-import io.github.lutin11.launchermodular.ui.ClockSettings
 import io.github.lutin11.launchermodular.ui.FoldersPage
 import io.github.lutin11.launchermodular.ui.HomePage
 import io.github.lutin11.launchermodular.ui.HomeSettingsScreen
@@ -104,6 +103,7 @@ import io.github.lutin11.launchermodular.ui.TvGuidePage
 import io.github.lutin11.launchermodular.ui.TvheadendPage
 import io.github.lutin11.launchermodular.ui.VideosPage
 import io.github.lutin11.launchermodular.ui.appVersionName
+import io.github.lutin11.launchermodular.data.ClockSettings
 import io.github.lutin11.launchermodular.data.appContainer
 import io.github.lutin11.launchermodular.ui.AppDrawer
 import io.github.lutin11.launchermodular.ui.ManagePagesDialog

@@ -1655,3 +1655,45 @@ analysé depuis le disque). Le dépôt et le magasin descendaient déjà en
   statut P1-2 dans `AUDIT_ARCHI.md`.
 - Non fait : tests des chemins réseau (`viewModelScope`), vérification
   appareil (aucun appareil).
+
+## Lot 13 — magasins locaux restants dans le container (2026-12-08)
+
+### Objectif
+
+Terminer la remontée des petits magasins de page (`pattern` « stores
+locaux » de P1-2) : `FoldersStore`, `ClockSettingsStore`,
+`CalendarSettingsStore` n'étaient plus que des réglages de préférences
+construits dans la composition, pour deux ou trois appels chacun.
+
+### Changements
+
+- `data/FoldersStore.kt` (18 l.) : descendu de `FoldersPage.kt` tel quel
+  (URI de l'arbre SAF, sauvegarde et effacement).
+- `data/CalendarSettings.kt` (31 l.) : `CalendarSettings` et son magasin
+  descendent de `CalendarPage.kt` tels quels (horizon borné à la lecture,
+  identifiants de calendriers en chaînes).
+- `data/ClockSettings.kt` (121 l.) : tout le fichier `ui/ClockSettings.kt`
+  descend (polices DSEG7, style par défaut de la police, héritage de
+  l'ancienne clé `font_family`, taille bornée à la lecture).
+- Entrées `foldersStore`, `clockSettingsStore` et
+  `calendarSettingsStore` du container ; les trois pages lisent
+  `appContainer(context).…` au lieu de construire leur magasin.
+- Pas de ViewModel pour ces trois pages : l'état y est purement visuel et
+  les magasins, accessibles au test JVM, n'ont qu'un aller-retour à
+  garantir. L'étape est celle que l'audit prescrivait pour eux
+  (« remontés dans le container »).
+
+### Vérifications de ce lot
+
+- `./gradlew clean testDebugUnitTest assembleDebug lintDebug` : BUILD
+  SUCCESSFUL ; **195 tests, 0 échec** (4 nouveaux dans `StoreMappingTest` :
+  aller-retour et effacement de l'URI des dossiers, aller-retour des réglages
+  d'horloge avec style hérité de la police, bornage de la taille et héritage
+  de l'ancienne clé `font_family`, aller-retour des identifiants du calendrier
+  avec horizon borné) ; lint « 0 errors, 0 warnings » hors baseline.
+- Sites `remember { Store(context) }` : 7 → 4 (18 au départ de P1-2) — les
+  quatre restants sont dans `LauncherApp`.
+- Docs : §2 (lignes clock, calendar, folders) et §3 de
+  `docs/ARCHITECTURE.md`, statut P1-2 dans `AUDIT_ARCHI.md`.
+- Non fait : le dernier morceau de P1-2 (`LauncherApp` : magasins
+  ReleaseNotes/Onboarding/Wallpaper/compte + `PageCache`/`NotificationFeed`).

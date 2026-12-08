@@ -65,34 +65,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import io.github.lutin11.launchermodular.R
-
-data class CalendarSettings(
-    val limitDays: Int = 31,
-    val allCalendars: Boolean = true,
-    val selectedIds: Set<Long> = emptySet()
-)
-
-class CalendarSettingsStore(context: Context) {
-    private val preferences =
-        context.getSharedPreferences("launcher_calendar", Context.MODE_PRIVATE)
-
-    fun load(): CalendarSettings = CalendarSettings(
-        limitDays = preferences.getInt("limit_days", 31).coerceIn(1, 366),
-        allCalendars = preferences.getBoolean("all_calendars", true),
-        selectedIds = preferences.getStringSet("selected_ids", emptySet())
-            .orEmpty()
-            .mapNotNull { it.toLongOrNull() }
-            .toSet()
-    )
-
-    fun save(settings: CalendarSettings) {
-        preferences.edit()
-            .putInt("limit_days", settings.limitDays)
-            .putBoolean("all_calendars", settings.allCalendars)
-            .putStringSet("selected_ids", settings.selectedIds.map { it.toString() }.toSet())
-            .apply()
-    }
-}
+import io.github.lutin11.launchermodular.data.CalendarSettings
+import io.github.lutin11.launchermodular.data.appContainer
 
 private data class DeviceCalendar(
     val id: Long,
@@ -119,7 +93,7 @@ private data class DeviceCalendarData(
 @Composable
 fun CalendarPage(onRequestPermissions: (Array<String>) -> Unit) {
     val context = LocalContext.current
-    val store = remember { CalendarSettingsStore(context) }
+    val store = appContainer(context).calendarSettingsStore
     val scope = rememberCoroutineScope()
     var settings by remember { mutableStateOf(store.load()) }
     var granted by remember { mutableStateOf(context.hasPermission(Manifest.permission.READ_CALENDAR)) }

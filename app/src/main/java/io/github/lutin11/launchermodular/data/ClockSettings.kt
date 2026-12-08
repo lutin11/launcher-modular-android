@@ -1,4 +1,4 @@
-package io.github.lutin11.launchermodular.ui
+package io.github.lutin11.launchermodular.data
 
 import android.content.Context
 import io.github.lutin11.launchermodular.R
