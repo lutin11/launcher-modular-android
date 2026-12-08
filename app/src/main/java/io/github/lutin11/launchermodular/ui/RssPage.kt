@@ -1,10 +1,8 @@
 package io.github.lutin11.launchermodular.ui
 
 import android.content.ActivityNotFoundException
-import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.util.Xml
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,7 +16,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -38,12 +35,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,214 +51,25 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import org.json.JSONArray
-import org.json.JSONObject
-import org.xmlpull.v1.XmlPullParser
-import java.io.File
-import java.io.StringReader
-import java.net.URI
+import androidx.lifecycle.viewmodel.compose.viewModel
 import java.util.UUID
-import java.util.concurrent.TimeUnit
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import io.github.lutin11.launchermodular.R
-
-data class RssFeed(
-    val id: String,
-    val url: String,
-    val title: String = ""
-)
-
-data class RssArticle(
-    val title: String,
-    val link: String,
-    val feedTitle: String,
-    val date: Long
-)
-
-class RssStore(context: Context) {
-    private val appContext = context.applicationContext
-    private val preferences =
-        context.getSharedPreferences("launcher_rss", Context.MODE_PRIVATE)
-
-    fun load(): List<RssFeed> {
-        val raw = preferences.getString("feeds", null) ?: return emptyList()
-        return try {
-            val array = JSONArray(raw)
-            buildList {
-                for (index in 0 until array.length()) {
-                    val item = array.getJSONObject(index)
-                    add(
-                        RssFeed(
-                            id = item.getString("id"),
-                            url = item.getString("url"),
-                            title = item.optString("title")
-                        )
-                    )
-                }
-            }
-        } catch (error: Exception) {
-            emptyList()
-        }
-    }
-
-    fun save(feeds: List<RssFeed>) {
-        val array = JSONArray()
-        feeds.forEach {
-            array.put(
-                JSONObject()
-                    .put("id", it.id)
-                    .put("url", it.url)
-                    .put("title", it.title)
-            )
-        }
-        preferences.edit().putString("feeds", array.toString()).apply()
-    }
-
-    /**
-     * Last fetched articles, or null when the cache does not exist yet or
-     * belongs to another list of feeds.
-     */
-    fun loadArticles(feedUrls: Set<String>): List<RssArticle>? = runCatching<List<RssArticle>?> {
-        val file = articlesFile()
-        if (!file.exists())
-            return@runCatching null
-        val root = JSONObject(file.readText(Charsets.UTF_8))
-        if (root.optInt("version", 0) != 1)
-            return@runCatching null
-        val storedFeeds = root.optJSONArray("feeds") ?: return@runCatching null
-        val urls = buildSet {
-            for (index in 0 until storedFeeds.length())
-                add(storedFeeds.optString(index))
-        }
-        if (urls != feedUrls)
-            return@runCatching null
-        val array = root.optJSONArray("articles") ?: return@runCatching null
-        buildList<RssArticle> {
-            for (index in 0 until array.length()) {
-                val item = array.optJSONObject(index) ?: continue
-                add(
-                    RssArticle(
-                        title = item.optString("title"),
-                        link = item.optString("link"),
-                        feedTitle = item.optString("feedTitle"),
-                        date = item.optLong("date")
-                    )
-                )
-            }
-        }
-    }.getOrNull()
-
-    fun saveArticles(feedUrls: Set<String>, articles: List<RssArticle>) {
-        runCatching {
-            val array = JSONArray()
-            articles.forEach {
-                array.put(
-                    JSONObject()
-                        .put("title", it.title)
-                        .put("link", it.link)
-                        .put("feedTitle", it.feedTitle)
-                        .put("date", it.date)
-                )
-            }
-            val root = JSONObject()
-                .put("version", 1)
-                .put("feeds", JSONArray(feedUrls.toList()))
-                .put("articles", array)
-            val file = articlesFile()
-            val temp = File(file.parentFile ?: appContext.filesDir, "${file.name}.tmp")
-            temp.writeText(root.toString(), Charsets.UTF_8)
-            if (!temp.renameTo(file)) {
-                file.writeText(root.toString(), Charsets.UTF_8)
-                temp.delete()
-            }
-        }
-    }
-
-    fun clearArticles() {
-        runCatching { articlesFile().delete() }
-    }
-
-    private fun articlesFile(): File = File(appContext.filesDir, "rss_articles.json")
-}
+import io.github.lutin11.launchermodular.data.RssFeed
+import io.github.lutin11.launchermodular.data.appContainer
+import io.github.lutin11.launchermodular.data.domainOf
 
 @Composable
 fun RssPage() {
     val context = LocalContext.current
-    val store = remember { RssStore(context) }
-    val scope = rememberCoroutineScope()
-    var feeds by remember { mutableStateOf(store.load()) }
-    val cachedArticles = remember(feeds) {
-        store.loadArticles(feeds.map { it.url }.toSet())
-    }
-    var articles by remember { mutableStateOf(cachedArticles ?: emptyList()) }
-    // Only wait for a fetch when there is no cached result to show.
-    var loading by remember {
-        mutableStateOf(feeds.isNotEmpty() && cachedArticles == null)
-    }
-    var error by remember { mutableStateOf<String?>(null) }
+    val viewModel: RssViewModel =
+        viewModel(factory = RssViewModel.factory(appContainer(context)))
+    val state by viewModel.state.collectAsState()
+    val feeds = state.feeds
+    val articles = state.articles
+    val loading = state.loading
+    val error = state.error
+    val message = state.message
     var showSettings by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf<String?>(null) }
-    var loadRequest by remember { mutableIntStateOf(0) }
-
-    fun load() {
-        if (feeds.isEmpty())
-            return
-        val requestedFeeds = feeds
-        val request = ++loadRequest
-        loading = true
-        error = null
-        message = null
-        scope.launch {
-            val results = withContext(Dispatchers.IO) {
-                val client = OkHttpClient.Builder()
-                    .connectTimeout(15, TimeUnit.SECONDS)
-                    .readTimeout(20, TimeUnit.SECONDS)
-                    .build()
-                coroutineScope {
-                    requestedFeeds.map { feed ->
-                        async { runCatching { fetchArticles(client, feed) } }
-                    }.awaitAll()
-                }
-            }
-            if (request != loadRequest)
-                return@launch
-            loading = false
-            val failures = results.count { it.isFailure }
-            if (failures < results.size) {
-                val loaded = results
-                    .flatMap { it.getOrDefault(emptyList()) }
-                    .sortedWith(
-                        compareByDescending<RssArticle> { it.date }
-                            .thenByDescending { it.title }
-                    )
-                articles = loaded
-                withContext(Dispatchers.IO) {
-                    store.saveArticles(
-                        requestedFeeds.map { it.url }.toSet(),
-                        loaded
-                    )
-                }
-            }
-            when {
-                results.isNotEmpty() && failures == results.size ->
-                    error = context.getString(R.string.rss_error)
-                failures > 0 ->
-                    message = context.getString(R.string.rss_partial_error)
-            }
-        }
-    }
-
-    LaunchedEffect(Unit) {
-        if (feeds.isNotEmpty() && cachedArticles == null)
-            load()
-    }
 
     Column(
         modifier = Modifier
@@ -277,7 +83,7 @@ fun RssPage() {
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.weight(1f)
             )
-            IconButton(onClick = { load() }) {
+            IconButton(onClick = { viewModel.load() }) {
                 Icon(
                     imageVector = Icons.Default.Refresh,
                     contentDescription = stringResource(R.string.sync_now),
@@ -317,7 +123,7 @@ fun RssPage() {
         }
         RefreshableBox(
             refreshing = loading && articles.isNotEmpty(),
-            onRefresh = { load() },
+            onRefresh = { viewModel.load() },
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
@@ -350,7 +156,7 @@ fun RssPage() {
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(error!!, color = MaterialTheme.colorScheme.error)
-                        TextButton(onClick = { load() }) {
+                        TextButton(onClick = { viewModel.load() }) {
                             Text(stringResource(R.string.retry))
                         }
                     }
@@ -380,7 +186,7 @@ fun RssPage() {
                                         try {
                                             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)))
                                         } catch (error: ActivityNotFoundException) {
-                                            message = context.getString(R.string.open_link_failed)
+                                            viewModel.reportOpenLinkFailed()
                                         }
                                     }
                                 }
@@ -412,24 +218,8 @@ fun RssPage() {
         RssSettingsDialog(
             feeds = feeds,
             onSave = { updated ->
-                feeds = updated
-                store.save(updated)
+                viewModel.saveFeeds(updated)
                 showSettings = false
-                message = null
-                error = null
-                if (updated.isEmpty()) {
-                    // Discard any fetch still in flight so its articles
-                    // cannot repopulate the page of an emptied list.
-                    loadRequest++
-                    articles = emptyList()
-                    loading = false
-                    store.clearArticles()
-                } else {
-                    // Reload even when the content did not change: pressing
-                    // Save would otherwise leave the list cleared and the
-                    // "no articles" message up (LaunchedEffect not re-fired).
-                    load()
-                }
             },
             onDismiss = { showSettings = false }
         )
@@ -597,153 +387,4 @@ private fun RssSettingsDialog(
             }
         }
     )
-}
-
-// Parsing helpers of the feed page. They are internal (not private) so the
-// XMLTV/RSS contract can be tested without a device; nothing outside this
-// module sees them.
-internal fun fetchArticles(client: OkHttpClient, feed: RssFeed): List<RssArticle> {
-    val request = Request.Builder()
-        .url(feed.url)
-        .header("User-Agent", "LauncherModular-Android")
-        .build()
-    client.newCall(request).execute().use { response ->
-        if (!response.isSuccessful)
-            throw IllegalStateException("HTTP ${response.code}")
-        val body = response.body?.string().orEmpty()
-        if (body.length > 2_000_000)
-            throw IllegalStateException("Feed too large")
-        // An address that points at a web site rather than at a feed answers
-        // with a page. Reading it would give no item and the page would say
-        // "no articles" instead of reporting a broken feed.
-        if (looksLikeHtml(body))
-            throw IllegalStateException("Not a feed")
-        return parseFeed(body, feed)
-    }
-}
-
-/** Whether the answer starts like a web page (the shape a wrong URL gives). */
-private fun looksLikeHtml(body: String): Boolean {
-    val start = body.trimStart().take(512).lowercase(java.util.Locale.ROOT)
-    return start.startsWith("<!doctype html") || start.startsWith("<html")
-}
-
-internal fun parseFeed(xml: String, feed: RssFeed): List<RssArticle> {
-    val parser = Xml.newPullParser()
-    parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false)
-    parser.setInput(StringReader(xml))
-    var event = parser.eventType
-    var channelTitle = feed.title.ifBlank { domainOf(feed.url) }
-    var currentTitle: String? = null
-    // An item can carry several links: the one the reader opens is the item
-    // address (no rel, or rel="alternate"); other relations (self, hub, via,
-    // enclosure) only stand in when the item offers nothing better.
-    var currentLink: String? = null
-    var otherLink: String? = null
-    var currentDate: Long = 0L
-    var inItem = false
-    var channelDepth = -1
-    var itemDepth = -1
-    val result = mutableListOf<RssArticle>()
-
-    while (event != XmlPullParser.END_DOCUMENT) {
-        val name = parser.name?.substringAfter(':').orEmpty()
-        val depth = parser.depth
-        when (event) {
-            XmlPullParser.START_TAG -> when (name) {
-                "channel", "feed" -> if (!inItem && channelDepth < 0)
-                    channelDepth = depth
-                "item", "entry" -> {
-                    inItem = true
-                    itemDepth = depth
-                    currentTitle = null
-                    currentLink = null
-                    otherLink = null
-                    currentDate = 0L
-                }
-                "title" -> {
-                    if (inItem && depth == itemDepth + 1) {
-                        val value = parser.nextText()
-                        if (value.isNotBlank())
-                            currentTitle = value
-                    } else if (!inItem && depth == channelDepth + 1) {
-                        val value = parser.nextText()
-                        if (value.isNotBlank())
-                            channelTitle = value
-                    }
-                }
-                "link" -> if (inItem) {
-                    val relation = parser.getAttributeValue(null, "rel")
-                    val href = parser.getAttributeValue(null, "href")
-                    val target = if (!href.isNullOrBlank()) href else parser.nextText()
-                    if (relation.isNullOrBlank() ||
-                        relation.equals("alternate", ignoreCase = true)
-                    ) {
-                        if (currentLink.isNullOrBlank())
-                            currentLink = target
-                    } else if (otherLink.isNullOrBlank()) {
-                        otherLink = target
-                    }
-                }
-                "pubDate", "updated", "published", "date" -> if (inItem && depth == itemDepth + 1)
-                    currentDate = parseFeedDate(parser.nextText())
-            }
-            XmlPullParser.END_TAG -> when (name) {
-                "item", "entry" -> {
-                    if (inItem) {
-                        val title = currentTitle.orEmpty()
-                        val link = resolveLink(currentLink ?: otherLink, feed.url)
-                        if (title.isNotBlank() || link.isNotBlank()) {
-                            result.add(
-                                RssArticle(
-                                    title = title,
-                                    link = link,
-                                    feedTitle = channelTitle,
-                                    date = currentDate
-                                )
-                            )
-                        }
-                    }
-                    inItem = false
-                    itemDepth = -1
-                }
-            }
-        }
-        event = parser.next()
-    }
-    return result
-}
-
-internal fun resolveLink(link: String?, base: String): String {
-    if (link.isNullOrBlank())
-        return ""
-    return if (link.startsWith("http://") || link.startsWith("https://"))
-        link
-    else
-        runCatching { URI(base).resolve(link).toString() }.getOrDefault(link)
-}
-
-internal fun domainOf(url: String): String =
-    runCatching { URI(url).host.orEmpty() }.getOrDefault(url)
-
-internal fun parseFeedDate(value: String): Long {
-    // A feed written by an editor puts the value on its own line: the
-    // whitespace around it is not part of the date.
-    val text = value.trim()
-    val formats = listOf(
-        "EEE, dd MMM yyyy HH:mm:ss zzz",
-        "EEE, dd MMM yyyy HH:mm:ss Z",
-        "yyyy-MM-dd'T'HH:mm:ssXXX",
-        "yyyy-MM-dd'T'HH:mm:ss.SSSXXX"
-    )
-    formats.forEach { pattern ->
-        val parsed = runCatching {
-            java.text.SimpleDateFormat(pattern, java.util.Locale.US)
-                .apply { isLenient = true }
-                .parse(text)?.time
-        }.getOrNull()
-        if (parsed != null)
-            return parsed
-    }
-    return 0L
 }

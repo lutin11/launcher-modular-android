@@ -23,9 +23,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -38,37 +38,22 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.lutin11.launchermodular.R
 import io.github.lutin11.launchermodular.data.Todo
-import io.github.lutin11.launchermodular.data.TodoStore
-
-/** Long enough for a full sentence, while keeping the list readable. */
-private const val MAX_TODO_LENGTH = 120
+import io.github.lutin11.launchermodular.data.appContainer
 
 @Composable
 fun TodoPage() {
     val context = LocalContext.current
-    val store = remember { TodoStore(context) }
-    var todos by remember { mutableStateOf(store.load()) }
+    val viewModel: TodoViewModel =
+        viewModel(factory = TodoViewModel.factory(appContainer(context)))
+    val todos by viewModel.todos.collectAsState()
     var draft by rememberSaveable { mutableStateOf("") }
 
     fun addTodo() {
-        val name = draft.trim()
-        if (name.isEmpty())
-            return
-        todos = listOf(store.create(name.take(MAX_TODO_LENGTH))) + todos
-        store.save(todos)
-        draft = ""
-    }
-
-    fun toggle(todo: Todo) {
-        todos = todos.map { if (it.id == todo.id) it.copy(done = !it.done) else it }
-        store.save(todos)
-    }
-
-    fun remove(todo: Todo) {
-        todos = todos.filterNot { it.id == todo.id }
-        store.save(todos)
+        if (viewModel.add(draft))
+            draft = ""
     }
 
     Column(
@@ -90,7 +75,7 @@ fun TodoPage() {
             OutlinedTextField(
                 value = draft,
                 onValueChange = { value ->
-                    if (value.length <= MAX_TODO_LENGTH)
+                    if (value.length <= TodoViewModel.MAX_TITLE_LENGTH)
                         draft = value
                 },
                 modifier = Modifier.weight(1f),
@@ -132,7 +117,7 @@ fun TodoPage() {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { toggle(todo) }
+                            .clickable { viewModel.toggle(todo) }
                             .padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -153,7 +138,7 @@ fun TodoPage() {
                             maxLines = 4,
                             overflow = TextOverflow.Ellipsis
                         )
-                        IconButton(onClick = { remove(todo) }) {
+                        IconButton(onClick = { viewModel.remove(todo) }) {
                             Icon(
                                 imageVector = Icons.Default.Delete,
                                 contentDescription = stringResource(R.string.delete),

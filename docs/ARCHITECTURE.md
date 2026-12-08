@@ -61,7 +61,8 @@ network clients and caches under `data/`.
 
 | File | Store / key prefix |
 | --- | --- |
-| `ui/PageCache.kt` | Disk cache used by the Nextcloud calendar and RSS pages, plus the `RefreshableBox` that drives pull-to-refresh. |
+| `ui/PageCache.kt` | Disk cache used by the calendar, folders and media pages, plus the `RefreshableBox` that drives pull-to-refresh. |
+| `data/RssStore.kt` | RSS feed list and article cache file. |
 | `data/NotesStore.kt` / `data/NotesSync.kt` | Notes content; WebDAV sync of `.md` files. |
 | `data/TodoStore.kt` | Todo list. |
 | `data/NextcloudAccountStore.kt` | Shared Nextcloud account (URL, user, app password) used by Notes, Nextcloud folders and Nextcloud calendar. |
@@ -77,8 +78,8 @@ network clients and caches under `data/`.
 | `nextcloud_folders` | `ui/NextcloudFoldersPage.kt`, `data/NextcloudFolders.kt` | WebDAV |
 | `nextcloud_calendar` | `ui/NextcloudCalendarPage.kt`, `ui/NextcloudCalendarViews.kt` | CalDAV |
 | `calendar` | `ui/CalendarPage.kt` | `CalendarContract.Instances` |
-| `todo` | `ui/TodoPage.kt` | local |
-| `rss` | `ui/RssPage.kt` | RSS/Atom fetch + disk cache |
+| `todo` | `ui/TodoPage.kt`, `ui/TodoViewModel.kt` | local |
+| `rss` | `ui/RssPage.kt`, `ui/RssViewModel.kt`, `data/RssStore.kt`, `data/RssRepository.kt`, `data/RssParsing.kt` | RSS/Atom fetch + disk cache |
 | `music` | `ui/MusicPage.kt`, `data/Music.kt` | `Music` directory scan, `MediaPlayer` |
 | `videos` | `ui/MediaPages.kt` | MediaStore, external player |
 | `picture` | `ui/MediaPages.kt`, `data/Thumbnails.kt` | MediaStore, LRU thumbnail cache |
@@ -111,6 +112,23 @@ network clients and caches under `data/`.
   example the Nextcloud calendar endpoint, user, password and calendar
   selection) are stored per page id, so two pages of the same type can point
   at different servers.
+- **State and the container** (audit P1-2, converging). `LauncherApplication`
+  owns a lazy `AppContainer` (`data/AppContainer.kt`): stores, OkHttp clients
+  and repositories, one instance each, no Hilt (a HOME must stay light at
+  cold start, no KSP in the build). A migrated page resolves the container
+  with `appContainer(context)`, obtains its ViewModel through the container
+  factory, and renders `StateFlow<UiState>`; only purely visual state (scroll
+  position, open dialogs, text drafts) stays in `remember`. A migrated page
+  = ViewModel + `StateFlow` + a repository a JVM test can build. Done: Todo
+  (local pattern, `ui/TodoViewModel.kt`) and RSS (network pattern:
+  `data/RssRepository.kt` + `ui/RssViewModel.kt`, store and parsing in
+  `data/RssStore.kt` and `data/RssParsing.kt`). Next, page by page: Notes,
+  the Nextcloud pages, Kodi, Tvheadend, the XMLTV guide, the remaining local
+  stores, then `PageCache` and `NotificationFeed` lose their global mutable
+  state. Deviation from the audit, assumed: repositories take their
+  dependencies through the constructor instead of sitting behind interfaces —
+  one implementation each, and injection, not an interface, is what makes
+  them testable.
 
 ## 4. Home
 
@@ -241,15 +259,19 @@ key set as the source. Fastlane metadata exists for `en-US` and `fr-FR`.
   sources, the five-day window, cache pruning and its read-back), RSS and
   Atom (`RssParsingTest` — links, dates, answer guards, article cache), the
   Nextcloud conversations (`NextcloudWebDavTest` — WebDAV multistatus,
-  calendar home and REPORT, ICS reader, Notes verbs and failure kinds) and
-  the local stores (`StoreMappingTest`). `AndroidEnvironmentSmokeTest` checks
-  the Robolectric setup itself: if it fails, the other Android tests mean
-  nothing. Parsing and request helpers reached only from tests are `internal`
+  calendar home and REPORT, ICS reader, Notes verbs and failure kinds), the
+  RSS fetch orchestration (`RssRepositoryTest` — concurrent merge, partial
+  and total failure, the article cache), the Todo ViewModel
+  (`TodoViewModelTest`) and the local stores (`StoreMappingTest`).
+  `AndroidEnvironmentSmokeTest` checks the Robolectric setup itself: if it
+  fails, the other Android tests mean nothing. Parsing and request helpers
+  reached only from tests are `internal`
   rather than `private`; no production behaviour was changed to make them
   reachable. Each test class carries a KDoc block stating what is tested, how
   and why; test data stays inside the class and credentials are fictional.
   The first Robolectric run downloads the simulated SDK (cached on CI).
-  ViewModels and Compose UI are not covered yet.
+  Compose UI is not covered; migrated ViewModels are covered through their
+  repositories, not the ViewModel class itself, except `TodoViewModel`.
 - Debug builds add `READ_EXTERNAL_STORAGE` (debug manifest) and the
   `10.0.2.2` trust. The release APK is unsigned by default; a real signing
   config is required for any store or OTA.

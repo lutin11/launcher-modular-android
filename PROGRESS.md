@@ -1234,3 +1234,82 @@ la baseline « après » compte 32 entrées et non 31.
   `AUDIT_ARCHI.md`, règle de release dans `docs/ARCHITECTURE.md` §12.
 - Non fait : rien de plus sur ce périmètre ; P3-11 (montée de stack)
   assumée comme lot séparé par les commentaires du baseline.
+
+## Lot 6 — container manuel, pages Todo et RSS migrées (2026-12-08)
+
+### Objectif
+
+Ordre 5 de la feuille de route, P1-2 (option 1 validée : convergence par
+écran, container manuel, aucun Hilt). Effort L étalé : ce lot pose les
+fondations et migre deux pages modèles — une locale, une réseau — que les
+pages restantes suivront lot après lot.
+
+### Fondations
+
+- `LauncherApplication` (déclaré par `android:name` dans le manifeste) crée
+  un `AppContainer` (`data/AppContainer.kt`) ; helper `appContainer(context)`
+  pour les écrans. Toutes les dépendances du container sont `lazy` : le
+  démarrage du HOME ne paie qu'un petit objet (même argument que le refus de
+  Hilt). Le service d'écoutes et les pages non migrées ignorent le
+  container.
+- Entrées de ce lot : `todoStore`, `rssStore`, `rssClient` (le builder est
+  celui que le Composable construisait, timeouts déplacés tels quel) et
+  `rssRepository`. On n'ajoute une entrée que quand une page la consomme
+  (YAGNI) ; les stores des pages non migrées restent construits localement.
+
+### Pages migrées
+
+- **Todo (modèle local)** — `ui/TodoViewModel.kt` : la liste est l'état
+  d'interface (`StateFlow<List<Todo>>`), `add` dérive du code de la page (trim,
+  troncature à `MAX_TITLE_LENGTH`, en tête, persistance ; renvoie si ajouté
+  pour que la page ne vide le champ que si ça a pris), `toggle`/`remove`
+  idem. `draft` et la limite de saisie restent côté UI ; la constante
+  unique vit dans le ViewModel (source unique). Gain visible : la liste ne
+  se relit plus à chaque remontage de page dans le pager.
+- **RSS (modèle réseau)** — découpage en trois : `data/RssStore.kt`
+  (`RssFeed`, `RssArticle`, `RssStore`, déplacés tels quels de
+  `RssPage.kt`), `data/RssParsing.kt` (`fetchArticles`, `parseFeed`,
+  `resolveLink`, `parseFeedDate`, `domainOf`, garde « Not a feed »,
+  déplacés tels quels ; `RssParsingTest` suit dans le paquet `data`),
+  `data/RssRepository.kt` (fusion concurrente des flux, tri par date,
+  persistance conditionnelle, comptage des échecs) et
+  `ui/RssViewModel.kt` (`UiState` feeds/articles/loading/error/message,
+  messages résolus par `AndroidViewModel` comme `HomeViewModel`, job de
+  fetch qui remplace le compteur anti-course, `saveFeeds` reproduit les
+  deux branches du dialogue : liste vidée ⇒ annulation + purge, sinon
+  rechargement même si rien n'a changé). La page garde `showSettings`
+  (état purement visuel) et le lancement d'intention ; l'échec
+  d'ouverture remonte par `reportOpenLinkFailed`. `RssPage.kt` :
+  749 → 390 lignes.
+
+### Déviations assumées (signalées, pas cachées)
+
+- Pas d'interface par dépôt contrairement au texte de l'audit : un seul
+  implémenté chacun, l'injection par constructeur donne la même
+  testabilité sans cérémonie. Acté dans le statut P1-2.
+- La garde anti-course par compteur devenait annulation de job : un fetch
+  annulé à l'instant de l'écriture peut laisser le fichier de cache (le
+  compteur sautait la sauvegarde après coup). Aucune donnée fausse
+  affichable — `loadArticles` rejette un cache écrit pour un autre jeu de
+  flux —, plafond commenté dans `RssRepository.fetch`.
+
+### Vérifications de ce lot
+
+- `./gradlew clean testDebugUnitTest assembleDebug lintDebug` : BUILD
+  SUCCESSFUL ; **124 tests, 0 échec** (116 + 5 `TodoViewModelTest` +
+  3 `RssRepositoryTest` : fusion la plus récente d'abord + cache, échec
+  partiel, échec total sans cache — dispatcher MockWebServer par chemin
+  parce que le dépôt fetch ses flux en parallèle) ; lint « 0 errors,
+  0 warnings » hors baseline (solde identique au lot 5).
+- Sites `remember { Store(context) }` : 18 → 16 (l'audit demande qu'ils
+  décroissent à chaque lot).
+- Docs : patron d'état et table de migration dans `docs/ARCHITECTURE.md`
+  §3, lignes §2 (todo/rss, `data/RssStore.kt`, rôle réel de `PageCache`
+  corrigé au passage — le RSS ne l'utilise pas), couverture §12 ; statut
+  P1-2 et ligne d'avancement dans `AUDIT_ARCHI.md`.
+- Non fait : la suite de la convergence (Notes, Nextcloud, Kodi,
+  Tvheadend, XMLTV, stores locaux restants, `PageCache`/`NotificationFeed`)
+  ; tests des ViewModel réseau (le scope `viewModelScope` demanderait
+  `kotlinx-coroutines-test`, nouvelle dépendance non prise — les règles
+  sont verrouillées au niveau du dépôt) ; vérification appareil (aucun
+  appareil).

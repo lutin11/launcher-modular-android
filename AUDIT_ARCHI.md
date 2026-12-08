@@ -98,6 +98,26 @@ Plan par ordre de rentabilité :
 
 ### P1-2 — Pas de couche de données : trois patterns d'état coexistent
 
+**Statut (lot 6, 2026-12-08)** : engagé selon l'option 1 (container manuel,
+aucun Hilt). Fondations : `LauncherApplication` (déclaré dans le manifeste)
+expose un `AppContainer` paresseux (`data/AppContainer.kt`) ; helper
+`appContainer(context)` ; chaque dépendance ajoutée au container est lazy,
+le démarrage du HOME ne paie rien. Deux pages migrées en modèle :
+**Todo** (pattern local — `ui/TodoViewModel.kt`, la liste est l'état,
+persistance à chaque action) et **RSS** (pattern réseau — le store et les
+parseurs sortent de `RssPage.kt` vers `data/RssStore.kt` et
+`data/RssParsing.kt`, l'orchestration du fetch vers
+`data/RssRepository.kt`, état `StateFlow<RssViewModel.UiState>` ; la
+garde anti-course par compteur devient une annulation de job, plafond
+documenté dans `fetch`). Sites `remember { Store(context) }` : 18 → 16.
+Déviation assumée : pas d'interface par dépôt — l'injection par
+constructeur suffit à la testabilité (testée : `RssRepositoryTest` avec
+MockWebServer sur dispatcher par chemin, `TodoViewModelTest`). Reste :
+Notes, Nextcloud (dossiers et calendrier), Kodi, Tvheadend, guide XMLTV,
+stores locaux restants, puis `PageCache` et `NotificationFeed` (pattern C)
+remontés dans le container au fil des pages. Voir §3 de
+`docs/ARCHITECTURE.md` pour le patron et l'état de migration.
+
 Effort L, à faire converger progressivement.
 
 Constat :
@@ -371,7 +391,8 @@ parseurs XMLTV/RSS/CalDAV/WebDAV, stores JSON — et étape « Tests unitaires J
 en CI) ; ordre 3 fait (paquets `ui/`/`data/`, coquille à la racine,
 `HomePage.kt` et `LauncherApp.kt` découpés sous 800 lignes) ; ordre 4 fait
 (baseline lint réduite à 32 entrées commentées, étapes 4–5 de P1-3
-bouclées) ; ordre 5 (convergence des couches P1-2) à venir.
+bouclées) ; ordre 5 engagé (fondations du container + pages Todo et RSS
+migrées, la convergence continue page par page).
 
 ## 6. Ce que cet audit ne recommande pas
 

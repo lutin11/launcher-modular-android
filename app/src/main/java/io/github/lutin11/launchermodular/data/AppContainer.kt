@@ -1,0 +1,44 @@
+package io.github.lutin11.launchermodular.data
+
+import android.app.Application
+import android.content.Context
+import io.github.lutin11.launchermodular.LauncherApplication
+import okhttp3.OkHttpClient
+import java.util.concurrent.TimeUnit
+
+/**
+ * Manual dependency container, reached through
+ * [io.github.lutin11.launchermodular.LauncherApplication].
+ *
+ * Screens used to build their own stores and OkHttp clients inside the
+ * composition (audit P1-2). A migrated page instead takes a ViewModel wired
+ * from this container: one store instance, one client per service, a
+ * repository a JVM test can construct. Every entry is lazy, so pages that
+ * still build their store locally cost nothing at startup.
+ *
+ * Migration state (the `remember { Store(context) }` list must shrink at
+ * every lot): Todo and RSS are wired here; Notes, Nextcloud folders and
+ * calendar, Kodi, Tvheadend, the XMLTV guide and the remaining local stores
+ * follow page by page, together with `PageCache` and `NotificationFeed`
+ * (pattern C of the audit).
+ */
+class AppContainer(val application: Application) {
+
+    val todoStore: TodoStore by lazy { TodoStore(application) }
+
+    val rssStore: RssStore by lazy { RssStore(application) }
+
+    /** Client of the feed page; the builder is the one the composable used. */
+    val rssClient: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(20, TimeUnit.SECONDS)
+            .build()
+    }
+
+    val rssRepository: RssRepository by lazy { RssRepository(rssStore, rssClient) }
+}
+
+/** Container of the running application, from any [Context]. */
+fun appContainer(context: Context): AppContainer =
+    (context.applicationContext as LauncherApplication).container

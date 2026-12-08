@@ -1,4 +1,4 @@
-package io.github.lutin11.launchermodular.ui
+package io.github.lutin11.launchermodular.data
 
 import java.io.File
 import okhttp3.OkHttpClient
