@@ -1,25 +1,18 @@
 package io.github.lutin11.launchermodular.ui
 
 import android.content.Context
-import android.net.Uri
-import android.util.Xml
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -44,6 +37,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -65,12 +59,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import java.io.File
-import java.net.URI
-import java.net.URLEncoder
 import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.LocalDateTime
 import java.time.temporal.TemporalAdjusters
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -78,41 +68,19 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Date
 import java.util.Locale
-import java.util.UUID
-import java.util.concurrent.TimeUnit
 import kotlin.math.max
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import okhttp3.Credentials
-import okhttp3.MediaType.Companion.toMediaTypeOrNull
-import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
-import org.json.JSONArray
-import org.json.JSONObject
-import org.xmlpull.v1.XmlPullParser
+import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.lutin11.launchermodular.R
-import io.github.lutin11.launchermodular.data.NextcloudAccountStore
-import io.github.lutin11.launchermodular.data.PageConfigStore
-import io.github.lutin11.launchermodular.data.SameHostRedirectGuard
-
-data class NcCalendar(val href: String, val name: String)
-
-data class NcEvent(
-    val summary: String,
-    val description: String,
-    val location: String,
-    val start: Long,
-    val end: Long,
-    val allDay: Boolean,
-    val calendarName: String
-)
-
-private data class CalendarSlot(val day: LocalDate, val startMinutes: Int)
+import io.github.lutin11.launchermodular.data.CalendarEndpoint
+import io.github.lutin11.launchermodular.data.NcCalendar
+import io.github.lutin11.launchermodular.data.NcEvent
+import io.github.lutin11.launchermodular.data.NextcloudCalendarClient
+import io.github.lutin11.launchermodular.data.appContainer
+import io.github.lutin11.launchermodular.data.calendarNameFromHref
 
 private enum class CalendarViewMode(val labelRes: Int) {
     DAY(R.string.calendar_view_day),
@@ -161,612 +129,37 @@ private fun formatPeriodLabel(
     )
 }
 
-// Internal (not private) so the CalDAV conversation and the ICS reader can be
-// tested against a fake server; nothing outside this module sees it.
-internal class NextcloudCalendarClient(
-    calendarHomeUrl: String,
-    private val user: String,
-    private val password: String
-) {
-    private val client = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(20, TimeUnit.SECONDS)
-        .followRedirects(false)
-        .addInterceptor(SameHostRedirectGuard())
-        .build()
-
-    private val calendarHome = calendarHomeUrl.trim().trimEnd('/') + "/"
-
-    fun listCalendars(): List<NcCalendar> {
-        val (code, body) = request(
-            "PROPFIND",
-            calendarHome,
-            PROPFIND_BODY,
-            mapOf("Depth" to "1", "Content-Type" to "application/xml; charset=utf-8")
-        )
-        if (code != 207 && code != 200)
-            throw IllegalStateException("HTTP $code")
-        val calendars = parseCalendars(body)
-        if (calendars.isNotEmpty())
-            return calendars
-        // A direct calendar address rather than a calendar home.
-        val (directCode, directBody) = request(
-            "PROPFIND",
-            calendarHome,
-            PROPFIND_BODY,
-            mapOf("Depth" to "0", "Content-Type" to "application/xml; charset=utf-8")
-        )
-        if (directCode != 207 && directCode != 200)
-            throw IllegalStateException("HTTP $directCode")
-        return parseCalendars(directBody)
-    }
-
-    fun createEvent(
-        calendar: NcCalendar,
-        summary: String,
-        description: String,
-        location: String,
-        start: Long,
-        end: Long
-    ): Boolean {
-        if (summary.isBlank())
-            return false
-        val uid = UUID.randomUUID().toString()
-        val base = resolveHref(calendar.href).trimEnd('/') + "/"
-        val url = base + uid + ".ics"
-        val body = buildString {
-            append("BEGIN:VCALENDAR\r\n")
-            append("VERSION:2.0\r\n")
-            append("PRODID:-//Launcher Modular//Android//EN\r\n")
-            append("BEGIN:VEVENT\r\n")
-            append("UID:").append(uid).append("\r\n")
-            append("DTSTAMP:").append(utcStamp(System.currentTimeMillis())).append("\r\n")
-            append("DTSTART:").append(utcStamp(start)).append("\r\n")
-            append("DTEND:").append(utcStamp(end)).append("\r\n")
-            append("SUMMARY:").append(escapeIcs(summary)).append("\r\n")
-            if (location.isNotBlank())
-                append("LOCATION:").append(escapeIcs(location)).append("\r\n")
-            if (description.isNotBlank())
-                append("DESCRIPTION:").append(escapeIcs(description)).append("\r\n")
-            append("END:VEVENT\r\n")
-            append("END:VCALENDAR\r\n")
-        }
-        val (code, _) = request(
-            "PUT",
-            url,
-            body,
-            mapOf(
-                "Content-Type" to "text/calendar; charset=utf-8",
-                "If-None-Match" to "*"
-            )
-        )
-        return code in 200..299
-    }
-
-    fun queryEvents(calendars: List<NcCalendar>, start: Long, end: Long): List<NcEvent> {
-        val result = mutableListOf<NcEvent>()
-        calendars.forEach { calendar ->
-            val url = resolveHref(calendar.href)
-            val (code, body) = request(
-                "REPORT",
-                url,
-                REPORT_BODY.format(utcStamp(start), utcStamp(end)),
-                mapOf("Depth" to "1", "Content-Type" to "application/xml; charset=utf-8")
-            )
-            if (code != 207 && code != 200)
-                throw IllegalStateException("HTTP $code")
-            parseCalendarData(body, calendar.name, result)
-        }
-        return result.sortedBy { it.start }
-    }
-
-    private fun parseCalendars(xml: String): List<NcCalendar> {
-        val result = mutableListOf<NcCalendar>()
-        val parser = Xml.newPullParser()
-        parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false)
-        parser.setInput(java.io.StringReader(xml))
-        var event = parser.eventType
-        var inResponse = false
-        var href = ""
-        var displayName = ""
-        var isCalendar = false
-        while (event != XmlPullParser.END_DOCUMENT) {
-            val name = parser.name?.substringAfter(':').orEmpty()
-            when (event) {
-                XmlPullParser.START_TAG -> when (name) {
-                    "response" -> {
-                        inResponse = true
-                        href = ""
-                        displayName = ""
-                        isCalendar = false
-                    }
-                    "href" -> if (inResponse) href = parser.nextText()
-                    "displayname" -> if (inResponse) displayName = parser.nextText()
-                    "calendar" -> if (inResponse) isCalendar = true
-                }
-                XmlPullParser.END_TAG -> if (name == "response") {
-                    if (inResponse && isCalendar && href.isNotBlank()) {
-                        val decoded = Uri.decode(href)
-                        result.add(
-                            NcCalendar(
-                                href = decoded,
-                                name = displayName.ifBlank {
-                                    decoded.trimEnd('/').substringAfterLast('/')
-                                }
-                            )
-                        )
-                    }
-                    inResponse = false
-                }
-            }
-            event = parser.next()
-        }
-        return result
-    }
-
-    private fun parseCalendarData(xml: String, calendarName: String, output: MutableList<NcEvent>) {
-        val parser = Xml.newPullParser()
-        parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false)
-        parser.setInput(java.io.StringReader(xml))
-        var event = parser.eventType
-        var inData = false
-        while (event != XmlPullParser.END_DOCUMENT) {
-            val name = parser.name?.substringAfter(':').orEmpty()
-            when (event) {
-                XmlPullParser.START_TAG -> if (name == "calendar-data") {
-                    inData = true
-                    val data = parser.nextText()
-                    output.addAll(parseIcs(data, calendarName))
-                }
-                XmlPullParser.END_TAG -> if (name == "calendar-data") inData = false
-            }
-            event = parser.next()
-        }
-    }
-
-    private fun parseIcs(data: String, calendarName: String): List<NcEvent> {
-        val result = mutableListOf<NcEvent>()
-        var inEvent = false
-        var summary = ""
-        var description = ""
-        var location = ""
-        var startValue = ""
-        var endValue = ""
-        data.replace("\r\n ", "").replace("\r\n\t", "")
-            .replace("\n ", "").replace("\n\t", "")
-            .lines()
-            .forEach { line ->
-                when {
-                    line == "BEGIN:VEVENT" -> {
-                        inEvent = true
-                        summary = ""
-                        description = ""
-                        location = ""
-                        startValue = ""
-                        endValue = ""
-                    }
-                    line == "END:VEVENT" -> {
-                        if (inEvent && startValue.isNotBlank()) {
-                            val start = parseIcsDate(startValue)
-                            val allDay = !startValue.contains('T')
-                            val end = if (endValue.isNotBlank())
-                                parseIcsDate(endValue)
-                            else if (allDay)
-                                start + 24L * 60 * 60 * 1000
-                            else
-                                start + 60L * 60 * 1000
-                            if (start > 0)
-                                result.add(
-                                    NcEvent(
-                                        summary = unescape(summary),
-                                        description = unescape(description),
-                                        location = unescape(location),
-                                        start = start,
-                                        end = end,
-                                        allDay = allDay,
-                                        calendarName = calendarName
-                                    )
-                                )
-                        }
-                        inEvent = false
-                    }
-                    inEvent -> {
-                        val key = line.substringBefore(':').substringBefore(';')
-                        val value = line.substringAfter(':', "")
-                        when (key) {
-                            "SUMMARY" -> summary = value
-                            "DESCRIPTION" -> description = value
-                            "LOCATION" -> location = value
-                            "DTSTART" -> startValue = value
-                            "DTEND" -> endValue = value
-                        }
-                    }
-                }
-            }
-        return result
-    }
-
-    private fun request(
-        method: String,
-        url: String,
-        body: String,
-        headers: Map<String, String>
-    ): Pair<Int, String> {
-        val builder = Request.Builder()
-            .url(url)
-            .header("Authorization", Credentials.basic(user, password))
-            .header("User-Agent", "LauncherModular-Android")
-        headers.forEach { (key, value) ->
-            if (!key.equals("Content-Type", true)) builder.header(key, value)
-        }
-        val contentType = headers["Content-Type"]?.toMediaTypeOrNull()
-        val request = builder.method(method, body.toRequestBody(contentType)).build()
-        client.newCall(request).execute().use { response ->
-            return response.code to response.body?.string().orEmpty()
-        }
-    }
-
-    private fun resolveHref(href: String): String {
-        if (href.startsWith("http://") || href.startsWith("https://"))
-            return href
-        return runCatching { URI(calendarHome).resolve(href).toString() }.getOrDefault(href)
-    }
-
-    private fun encode(value: String): String =
-        URLEncoder.encode(value, "UTF-8").replace("+", "%20")
-
-    private fun utcStamp(millis: Long): String =
-        DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'")
-            .withZone(ZoneOffset.UTC)
-            .format(java.time.Instant.ofEpochMilli(millis))
-
-    private fun parseIcsDate(value: String): Long {
-        val formats = listOf(
-            "yyyyMMdd'T'HHmmss'Z'" to ZoneOffset.UTC,
-            "yyyyMMdd'T'HHmmss" to ZoneId.systemDefault(),
-            "yyyyMMdd" to ZoneOffset.UTC
-        )
-        formats.forEach { (pattern, zone) ->
-            val parsed = runCatching {
-                LocalDateTime.parse(value, DateTimeFormatter.ofPattern(pattern))
-                    .atZone(zone).toInstant().toEpochMilli()
-            }.getOrNull()
-            if (parsed != null) return parsed
-            if (pattern == "yyyyMMdd") {
-                val date = runCatching {
-                    LocalDate.parse(value, DateTimeFormatter.ofPattern(pattern))
-                        .atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-                }.getOrNull()
-                if (date != null) return date
-            }
-        }
-        return 0L
-    }
-
-    private fun escapeIcs(value: String): String = value
-        .replace("\\", "\\\\")
-        .replace(";", "\\;")
-        .replace(",", "\\,")
-        .replace("\r\n", "\\n")
-        .replace("\n", "\\n")
-
-    private fun unescape(value: String): String = value
-        .replace("\\n", "\n")
-        .replace("\\N", "\n")
-        .replace("\\,", ",")
-        .replace("\\;", ";")
-        .replace("\\\\", "\\")
-
-    private companion object {
-        const val PROPFIND_BODY = """<?xml version="1.0" encoding="utf-8" ?>
-<d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav">
-  <d:prop><d:displayname/><d:resourcetype/></d:prop>
-</d:propfind>"""
-
-        const val REPORT_BODY = """<?xml version="1.0" encoding="utf-8" ?>
-<c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav">
-  <d:prop><d:getetag/><c:calendar-data/></d:prop>
-  <c:filter>
-    <c:comp-filter name="VCALENDAR">
-      <c:comp-filter name="VEVENT">
-        <c:time-range start="%s" end="%s"/>
-      </c:comp-filter>
-    </c:comp-filter>
-  </c:filter>
-</c:calendar-query>"""
-    }
-}
-
-private data class CalendarEndpoint(
-    val url: String,
-    val user: String,
-    val password: String
-) {
-    val configured: Boolean
-        get() = url.isNotBlank() && user.isNotBlank() && password.isNotBlank()
-}
-
-private data class CalendarCacheKey(
-    val pageId: String,
-    val endpoint: CalendarEndpoint,
-    val selected: Set<String>
-)
-
-/**
- * Keeps the last events in memory and on disk so returning to the page shows
- * them immediately instead of querying the server again. The explicit refresh
- * action bypasses the cache.
- */
-private object NextcloudCalendarCache {
-
-    private const val VERSION = 1
-    private val entries = mutableMapOf<String, Pair<CalendarCacheKey, List<NcEvent>>>()
-
-    fun get(context: Context, key: CalendarCacheKey): List<NcEvent>? {
-        entries[key.pageId]?.takeIf { it.first == key }?.let { return it.second }
-        val cached = read(context, key) ?: return null
-        entries[key.pageId] = key to cached
-        return cached
-    }
-
-    fun put(context: Context, key: CalendarCacheKey, events: List<NcEvent>) {
-        entries[key.pageId] = key to events
-        write(context, key, events)
-    }
-
-    fun clear(context: Context, pageId: String) {
-        entries.remove(pageId)
-        runCatching { cacheFile(context, pageId).delete() }
-    }
-
-    private fun cacheFile(context: Context, pageId: String): File {
-        val safeName = pageId
-            .map { if (it.isLetterOrDigit() || it == '-' || it == '_') it else '_' }
-            .joinToString("")
-        val directory = File(context.filesDir, "nextcloud_calendar_cache")
-        if (!directory.exists())
-            directory.mkdirs()
-        return File(directory, "$safeName.json")
-    }
-
-    private fun write(context: Context, key: CalendarCacheKey, events: List<NcEvent>) {
-        runCatching {
-            val eventArray = JSONArray()
-            events.forEach { event ->
-                eventArray.put(
-                    JSONObject()
-                        .put("summary", event.summary)
-                        .put("description", event.description)
-                        .put("location", event.location)
-                        .put("start", event.start)
-                        .put("end", event.end)
-                        .put("allDay", event.allDay)
-                        .put("calendarName", event.calendarName)
-                )
-            }
-            val root = JSONObject()
-                .put("version", VERSION)
-                .put("url", key.endpoint.url)
-                .put("user", key.endpoint.user)
-                .put("selected", JSONArray(key.selected.toList()))
-                .put("events", eventArray)
-            val file = cacheFile(context, key.pageId)
-            val temp = File(file.parentFile ?: context.filesDir, "${file.name}.tmp")
-            temp.writeText(root.toString(), Charsets.UTF_8)
-            if (!temp.renameTo(file)) {
-                file.writeText(root.toString(), Charsets.UTF_8)
-                temp.delete()
-            }
-        }
-    }
-
-    private fun read(context: Context, key: CalendarCacheKey): List<NcEvent>? = runCatching {
-        val file = cacheFile(context, key.pageId)
-        if (!file.exists())
-            return@runCatching null
-        val root = JSONObject(file.readText(Charsets.UTF_8))
-        if (root.optInt("version", 0) != VERSION)
-            return@runCatching null
-        if (root.optString("url") != key.endpoint.url)
-            return@runCatching null
-        if (root.optString("user") != key.endpoint.user)
-            return@runCatching null
-        val selectedArray = root.optJSONArray("selected") ?: JSONArray()
-        val storedSelected = buildSet<String> {
-            for (index in 0 until selectedArray.length())
-                add(selectedArray.optString(index))
-        }
-        if (storedSelected != key.selected)
-            return@runCatching null
-        val eventArray = root.optJSONArray("events") ?: return@runCatching null
-        buildList<NcEvent> {
-            for (index in 0 until eventArray.length()) {
-                val value = eventArray.optJSONObject(index) ?: continue
-                add(
-                    NcEvent(
-                        summary = value.optString("summary"),
-                        description = value.optString("description"),
-                        location = value.optString("location"),
-                        start = value.optLong("start"),
-                        end = value.optLong("end"),
-                        allDay = value.optBoolean("allDay"),
-                        calendarName = value.optString("calendarName")
-                    )
-                )
-            }
-        }
-    }.getOrNull()
-}
-
-internal fun clearNextcloudCalendarCache(context: Context, pageId: String) {
-    NextcloudCalendarCache.clear(context.applicationContext, pageId)
-}
-
-private fun calendarNameFromHref(href: String): String =
-    href.trimEnd('/').substringAfterLast('/').ifBlank { href }
-
-private fun calendarNamesFromConfig(config: org.json.JSONObject): Map<String, String> {
-    val names = config.optJSONObject("calendar_names") ?: return emptyMap()
-    val result = mutableMapOf<String, String>()
-    names.keys().forEach { href ->
-        val name = names.optString(href)
-        if (name.isNotBlank())
-            result[href] = name
-    }
-    return result
-}
-
-private fun defaultCalendarEndpoint(context: Context): CalendarEndpoint {
-    val shared = NextcloudAccountStore(context).load()
-    if (!shared.configured)
-        return CalendarEndpoint("", "", "")
-    val base = shared.url.trim().trimEnd('/').substringBefore("/remote.php/")
-    val encodedUser = URLEncoder.encode(shared.user, "UTF-8").replace("+", "%20")
-    val url = if (shared.url.contains("/remote.php/dav/calendars/"))
-        shared.url.trim().trimEnd('/') + "/"
-    else
-        "$base/remote.php/dav/calendars/$encodedUser/"
-    return CalendarEndpoint(url, shared.user, shared.password)
-}
-
 @Composable
 fun NextcloudCalendarPage(pageId: String) {
     val context = LocalContext.current
-    val configStore = remember { PageConfigStore(context) }
-    val scope = rememberCoroutineScope()
-    val storedConfig = remember(pageId) { configStore.load(pageId) }
-    val fallback = remember { defaultCalendarEndpoint(context) }
-    var endpoint by remember(pageId) {
-        mutableStateOf(
-            CalendarEndpoint(
-                url = storedConfig.optString("caldav_url", fallback.url),
-                user = storedConfig.optString("caldav_user", fallback.user),
-                password = storedConfig.optString("caldav_password", fallback.password)
-            )
-        )
-    }
-    var selected by remember(pageId) {
-        mutableStateOf(
-            buildSet {
-                val array = storedConfig.optJSONArray("calendars")
-                if (array != null) {
-                    for (index in 0 until array.length())
-                        add(array.optString(index))
-                }
-            }
-        )
-    }
+    val viewModel: NextcloudCalendarViewModel =
+        viewModel(factory = NextcloudCalendarViewModel.factory(appContainer(context), pageId))
+    val state by viewModel.state.collectAsState()
+    val endpoint = state.endpoint
+    val selected = state.selected
+    val calendars = state.calendars
+    val events = state.events
+    val loading = state.loading
+    val error = state.error
     var viewMode by rememberSaveable(pageId) { mutableStateOf(CalendarViewMode.MONTH) }
     var currentDayEpoch by rememberSaveable(pageId) { mutableLongStateOf(LocalDate.now().toEpochDay()) }
     val currentDate = LocalDate.ofEpochDay(currentDayEpoch)
-
-    val initialCalendarNames = remember(pageId) { calendarNamesFromConfig(storedConfig) }
-    var calendarNames by remember(pageId) { mutableStateOf(initialCalendarNames) }
-    var calendars by remember(pageId) {
-        mutableStateOf(
-            selected.map { href ->
-                NcCalendar(href, initialCalendarNames[href] ?: calendarNameFromHref(href))
-            }
-        )
-    }
-    val initialCache = remember(pageId) {
-        NextcloudCalendarCache.get(
-            context.applicationContext,
-            CalendarCacheKey(pageId, endpoint, selected)
-        )
-    }
-    var events by remember(pageId) { mutableStateOf(initialCache ?: emptyList()) }
-    var loading by remember { mutableStateOf(false) }
-    var loadRequest by remember { mutableIntStateOf(0) }
-    var error by remember { mutableStateOf<String?>(null) }
     var showSettings by remember { mutableStateOf(false) }
     var selectedEvent by remember { mutableStateOf<NcEvent?>(null) }
-    var newEventSlot by remember { mutableStateOf<CalendarSlot?>(null) }
-    var creatingEvent by remember { mutableStateOf(false) }
-    var createEventError by remember { mutableStateOf<String?>(null) }
 
     fun load() {
         if (!endpoint.configured || selected.isEmpty()) {
             showSettings = true
             return
         }
-        val currentEndpoint = endpoint
-        val currentSelected = selected
-        val request = ++loadRequest
-        val chosen = currentSelected.map { href ->
-            NcCalendar(href, calendarNames[href] ?: calendarNameFromHref(href))
-        }
-        val zone = ZoneId.systemDefault()
-        val start = LocalDate.now(zone).minusDays(60).atStartOfDay(zone)
-            .toInstant().toEpochMilli()
-        val end = LocalDate.now(zone).plusDays(180).atStartOfDay(zone)
-            .toInstant().toEpochMilli()
-
-        loading = true
-        error = null
-        scope.launch {
-            // The REPORT requests are independent: fetch the selected
-            // calendars concurrently instead of one after the other.
-            val result = withContext(Dispatchers.IO) {
-                runCatching {
-                    val client = NextcloudCalendarClient(
-                        currentEndpoint.url,
-                        currentEndpoint.user,
-                        currentEndpoint.password
-                    )
-                    coroutineScope {
-                        chosen.map { calendar ->
-                            async {
-                                client.queryEvents(listOf(calendar), start, end)
-                            }
-                        }.awaitAll()
-                            .flatten()
-                            .sortedBy { it.start }
-                    }
-                }
-            }
-            if (request != loadRequest)
-                return@launch
-            loading = false
-            result.onSuccess { remoteEvents ->
-                events = remoteEvents
-                val cacheKey = CalendarCacheKey(
-                    pageId,
-                    currentEndpoint,
-                    currentSelected
-                )
-                scope.launch(Dispatchers.IO) {
-                    NextcloudCalendarCache.put(
-                        context.applicationContext,
-                        cacheKey,
-                        remoteEvents
-                    )
-                }
-            }.onFailure {
-                error = context.getString(R.string.nextcloud_calendar_error)
-            }
-        }
+        viewModel.load()
     }
 
     LaunchedEffect(endpoint, selected) {
-        if (endpoint.configured && selected.isNotEmpty()) {
-            val cached = NextcloudCalendarCache.get(
-                context.applicationContext,
-                CalendarCacheKey(pageId, endpoint, selected)
-            )
-            if (cached != null) {
-                events = cached
-                error = null
-            } else {
-                load()
-            }
-        }
+        if (endpoint.configured && selected.isNotEmpty())
+            viewModel.loadFromCacheOrQuery()
     }
 
-    LaunchedEffect(Unit) {
-        if (selected.isEmpty())
-            showSettings = true
-    }
 
     fun movePeriod(direction: Int) {
         val target = when (viewMode) {
@@ -784,91 +177,13 @@ fun NextcloudCalendarPage(pageId: String) {
         viewMode = CalendarViewMode.DAY
     }
 
-    fun createEvent(
-        calendar: NcCalendar,
-        title: String,
-        location: String,
-        description: String,
-        slot: CalendarSlot,
-        durationMinutes: Int
-    ) {
-        val zone = ZoneId.systemDefault()
-        val start = slot.day.atStartOfDay(zone)
-            .plusMinutes(slot.startMinutes.toLong())
-            .toInstant()
-            .toEpochMilli()
-        val end = start + durationMinutes * 60_000L
-        val currentEndpoint = endpoint
-        scope.launch {
-            creatingEvent = true
-            createEventError = null
-            val result = withContext(Dispatchers.IO) {
-                runCatching {
-                    NextcloudCalendarClient(
-                        currentEndpoint.url,
-                        currentEndpoint.user,
-                        currentEndpoint.password
-                    ).createEvent(
-                        calendar = calendar,
-                        summary = title,
-                        description = description,
-                        location = location,
-                        start = start,
-                        end = end
-                    )
-                }
-            }
-            creatingEvent = false
-            result.onSuccess { success ->
-                if (success) {
-                    events = (events + NcEvent(
-                        summary = title,
-                        description = description,
-                        location = location,
-                        start = start,
-                        end = end,
-                        allDay = false,
-                        calendarName = calendar.name
-                    )).sortedBy { it.start }
-                    newEventSlot = null
-                    load()
-                } else {
-                    createEventError = context.getString(R.string.calendar_event_error)
-                }
-            }.onFailure {
-                createEventError = context.getString(R.string.calendar_event_error)
-            }
-        }
-    }
-
     if (showSettings) {
         NextcloudCalendarSettingsDialog(
             initialEndpoint = endpoint,
             calendars = calendars,
             selected = selected,
             onSave = { newEndpoint, chosen, available ->
-                val changed = newEndpoint != endpoint || chosen != selected
-                endpoint = newEndpoint
-                selected = chosen
-                calendarNames = available
-                    .filter { it.href in chosen }
-                    .associate { it.href to it.name }
-                calendars = available
-                if (changed)
-                    events = emptyList()
-                val names = org.json.JSONObject()
-                available
-                    .filter { it.href in chosen }
-                    .forEach { names.put(it.href, it.name) }
-                configStore.save(
-                    pageId,
-                    org.json.JSONObject()
-                        .put("caldav_url", newEndpoint.url)
-                        .put("caldav_user", newEndpoint.user)
-                        .put("caldav_password", newEndpoint.password)
-                        .put("calendars", JSONArray(chosen.toList()))
-                        .put("calendar_names", names)
-                )
+                viewModel.saveSettings(newEndpoint, chosen, available)
                 showSettings = false
             },
             onDismiss = { showSettings = false }
@@ -899,7 +214,7 @@ fun NextcloudCalendarPage(pageId: String) {
         )
     }
 
-    newEventSlot?.let { slot ->
+    state.newEventSlot?.let { slot ->
         val writable = selected.map { href ->
             calendars.firstOrNull { it.href == href }
                 ?: NcCalendar(href, calendarNameFromHref(href))
@@ -908,14 +223,11 @@ fun NextcloudCalendarPage(pageId: String) {
             slot = slot,
             zone = ZoneId.systemDefault(),
             calendars = writable,
-            saving = creatingEvent,
-            error = createEventError,
-            onDismiss = {
-                newEventSlot = null
-                createEventError = null
-            },
+            saving = state.creatingEvent,
+            error = state.createEventError,
+            onDismiss = { viewModel.dismissNewEvent() },
             onCreate = { calendar, title, location, description, duration ->
-                createEvent(calendar, title, location, description, slot, duration)
+                viewModel.createEvent(calendar, title, location, description, slot, duration)
             }
         )
     }
@@ -1115,8 +427,7 @@ fun NextcloudCalendarPage(pageId: String) {
                     onEventClick = { selectedEvent = it },
                     onDayClick = { selectDate(it) },
                     onSlotClick = { day, minutes ->
-                        newEventSlot = CalendarSlot(day, minutes)
-                        createEventError = null
+                        viewModel.requestNewEvent(CalendarSlot(day, minutes))
                     },
                     modifier = Modifier
                         .fillMaxSize()

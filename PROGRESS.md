@@ -1550,3 +1550,66 @@ second cache global descendu dans le container (pattern C).
   dans `AUDIT_ARCHI.md`.
 - Non fait : tests des chemins réseau (`viewModelScope`), vérification
   appareil (aucun appareil).
+
+## Lot 11 — migration de la page calendrier Nextcloud (2026-12-08)
+
+### Objectif
+
+Continuer P1-2 : migrer `NextcloudCalendarPage` (compte Nextcloud partagé,
+CalDAV, cache d'événements mémoire + disque), troisième cache global
+descendu dans le container (pattern C).
+
+### Changements
+
+- `data/NextcloudCalendarClient.kt` : le client CalDAV (PROPFIND des
+  calendriers, REPORT des événements, PUT d'un événement, lecture ICS)
+  descend du fichier de page tel quel, avec `NcCalendar` et `NcEvent` ;
+  les 27 tests `NextcloudWebDavTest` le suivent sans changement
+  d'assertions.
+- `data/NextcloudCalendarCache.kt` (133 l.) : le cache d'événements
+  (mémoire + disque sous `filesDir/nextcloud_calendar_cache`, clé =
+  page + endpoint + sélection) devient une classe tenue par le container ;
+  format et clé d'invalidation inchangés ; l'effacement au suppression de
+  page (`LauncherApp`) passe par le container au lieu du `object` global.
+- `data/NextcloudCalendarRepository.kt` (163 l.) : config de page
+  (endpoint CalDAV avec repli sur le compte partagé, sélection, noms
+  affichés), cache, REPORT par calendrier sélectionné menés **en
+  concurrent** comme avant, PUT d'un événement — client construit par
+  opération, comme avant ; chaque appel renvoie un `Result`.
+- `ui/NextcloudCalendarViewModel.kt` (215 l.) : `UiState` (endpoint,
+  sélection, noms, calendriers, événements, chargement, erreur, slot du
+  nouvel événement, drapeau et message de création) ; règles reproduites —
+  lecture initiale de la config et du cache, garde compte incomplet ou
+  sélection vide ⇒ aucune requête, fenêtre de 60 jours passés à 180 jours
+  futurs, compteur anti-réponse-tardive (l'ancien `loadRequest`), écriture
+  du cache après succès, échec ⇒ message seul et événements conservés,
+  création réussie ⇒ événement ajouté localement puis relecture,
+  sauvegarde des réglages ⇒ cache d'état vidé seulement si l'endpoint ou la
+  sélection a réellement changé. `viewMode`, `currentDayEpoch` (tous deux
+  `rememberSaveable`), le dialogue de réglages et le détail de l'événement
+  restent visuels ; l'effet de démarrage (`LaunchedEffect` sur endpoint et
+  sélection, cache d'abord) reste dans la page.
+- Le dialogue de réglages garde sa prospection PROPFIND propre (client
+  importé de `data`, `scope` local) : elle n'appartient pas à l'état de la
+  page et son cycle de vie est celui du dialogue.
+- `NextcloudCalendarPage.kt` : 1520 → 831 lignes ; plus de magasin construit
+  dans la composition.
+
+### Vérifications de ce lot
+
+- `./gradlew clean testDebugUnitTest assembleDebug lintDebug` : BUILD
+  SUCCESSFUL ; **183 tests, 0 échec** (7 `NextcloudCalendarRepositoryTest` :
+  repli du compte partagé avec URL de calendrier direct et nom
+  d'utilisateur encodé, va-et-vient de la config sans le compte, cache servi
+  entre instances par le disque et jamais sous un autre endpoint, une autre
+  sélection ou une autre page, effacement mémoire + disque ; 7
+  `NextcloudCalendarViewModelTest` : lecture initiale config + cache +
+  noms, garde compte incomplet, service du cache trouvé par l'observateur,
+  sauvegarde persistée avec effacement des événements seulement au vrai
+  changement, ouverture et fermeture du slot d'événement) ; lint « 0
+  errors, 0 warnings » hors baseline.
+- Sites `remember { Store(context) }` : 9 → 8 (18 au départ de P1-2).
+- Docs : §2 (ligne nextcloud_calendar), §3 (Done + troisième pas pattern C)
+  et §12 de `docs/ARCHITECTURE.md`, statut P1-2 dans `AUDIT_ARCHI.md`.
+- Non fait : tests des chemins réseau (`viewModelScope`, `coroutines-test`
+  toujours non prise) ; vérification appareil (aucun appareil).

@@ -16,9 +16,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
-import io.github.lutin11.launchermodular.ui.NcCalendar
-import io.github.lutin11.launchermodular.ui.NextcloudCalendarClient
-import io.github.lutin11.launchermodular.ui.message
 
 /**
  * Tests the Nextcloud conversations: the WebDAV file listing, the CalDAV

@@ -76,7 +76,7 @@ network clients and caches under `data/`.
 | `clock` | `ui/ClockPage.kt`, `ui/ClockSettings.kt` | DSEG7 fonts (§10), system alarms |
 | `notes` | `ui/NotesPage.kt`, `ui/NotesViewModel.kt`, `ui/NotesSettings.kt`, `ui/NoteEditor.kt`, `data/NotesRepository.kt` | local + Nextcloud WebDAV |
 | `nextcloud_folders` | `ui/NextcloudFoldersPage.kt`, `ui/NextcloudFoldersViewModel.kt`, `data/NextcloudFolders.kt`, `data/NextcloudFoldersRepository.kt`, `data/NextcloudFoldersCache.kt` | WebDAV |
-| `nextcloud_calendar` | `ui/NextcloudCalendarPage.kt`, `ui/NextcloudCalendarViews.kt` | CalDAV |
+| `nextcloud_calendar` | `ui/NextcloudCalendarPage.kt`, `ui/NextcloudCalendarViews.kt`, `ui/NextcloudCalendarViewModel.kt`, `data/NextcloudCalendarClient.kt`, `data/NextcloudCalendarRepository.kt`, `data/NextcloudCalendarCache.kt` | CalDAV |
 | `calendar` | `ui/CalendarPage.kt` | `CalendarContract.Instances` |
 | `todo` | `ui/TodoPage.kt`, `ui/TodoViewModel.kt` | local |
 | `rss` | `ui/RssPage.kt`, `ui/RssViewModel.kt`, `data/RssStore.kt`, `data/RssRepository.kt`, `data/RssParsing.kt` | RSS/Atom fetch + disk cache |
@@ -133,11 +133,15 @@ network clients and caches under `data/`.
   instance `data/NextcloudFoldersCache.kt`, the first step of the audit's
   pattern C); Tvheadend (saved server + HTTP: `data/TvheadendRepository.kt`
   + `ui/TvheadendViewModel.kt`, the guide cache likewise moved from a
-  global `object` to the container instance `data/TvheadendCache.kt`).
-  Next, page by page: the Nextcloud calendar, the
-  XMLTV guide, the remaining local stores, then `PageCache`
-  and `NotificationFeed` lose their global mutable state. Deviation from
-  the audit, assumed: repositories
+  global `object` to the container instance `data/TvheadendCache.kt`);
+  Nextcloud calendar (shared account + events cache:
+  `data/NextcloudCalendarRepository.kt` +
+  `ui/NextcloudCalendarViewModel.kt`, the CalDAV client and the cache
+  moved to `data/` and the cache became the container instance
+  `data/NextcloudCalendarCache.kt`, third step of pattern C).
+  Next, page by page: the XMLTV guide, the remaining local stores, then
+  `PageCache` and `NotificationFeed` lose their global mutable state.
+  Deviation from the audit, assumed: repositories
   take their dependencies through the constructor instead of sitting behind
   interfaces — one implementation each, and injection, not an interface, is
   what makes them testable.
@@ -281,7 +285,9 @@ key set as the source. Fastlane metadata exists for `en-US` and `fr-FR`.
   ViewModel (`NextcloudFoldersRepositoryTest`,
   `NextcloudFoldersViewModelTest`, synchronous half only), the Tvheadend
   data layer and its ViewModel (`TvheadendRepositoryTest`,
-  `TvheadendViewModelTest`, synchronous half only) and the local
+  `TvheadendViewModelTest`, synchronous half only), the Nextcloud calendar
+  data layer and its ViewModel (`NextcloudCalendarRepositoryTest`,
+  `NextcloudCalendarViewModelTest`, synchronous half only) and the local
   stores (`StoreMappingTest`). One test invariant was corrected in lot 10:
   `TodoViewModelTest` compared the store's read-back list with the
   ViewModel's memory order, but `TodoStore.load` re-sorts by creation date
@@ -296,8 +302,8 @@ key set as the source. Fastlane metadata exists for `en-US` and `fr-FR`.
   The first Robolectric run downloads the simulated SDK (cached on CI).
   Compose UI is not covered; migrated ViewModels are covered through their
   repositories, and the synchronous half of `TodoViewModel`,
-  `NotesViewModel`, `KodiViewModel`, `NextcloudFoldersViewModel` and
-  `TvheadendViewModel`
+  `NotesViewModel`, `KodiViewModel`, `NextcloudFoldersViewModel`,
+  `TvheadendViewModel` and `NextcloudCalendarViewModel`
   directly — the `viewModelScope`
   paths would need `kotlinx-coroutines-test`, a dependency not taken.
 - Debug builds add `READ_EXTERNAL_STORAGE` (debug manifest) and the

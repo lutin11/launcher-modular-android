@@ -98,7 +98,7 @@ Plan par ordre de rentabilité :
 
 ### P1-2 — Pas de couche de données : trois patterns d'état coexistent
 
-**Statut (lots 6 à 10, 2026-12-08)** : engagé selon l'option 1 (container
+**Statut (lots 6 à 11, 2026-12-08)** : engagé selon l'option 1 (container
 manuel, aucun Hilt). Fondations : `LauncherApplication` (déclaré dans le
 manifeste)
 expose un `AppContainer` paresseux (`data/AppContainer.kt`) ; helper
@@ -145,20 +145,33 @@ enregistrements, autre `object` global du fichier de page, devient la classe
 le dialogue du programme et les deux confirmations d'enregistrement passent
 dans l'état car une action réussie les ferme ; l'effet de démarrage
 (`LaunchedEffect` sur réglages et onglet) reste observateur de l'état, comme
-pour les dossiers. Au passage, correction d'un test faux depuis le lot 6 :
+pour les dossiers. Septième page, **calendrier Nextcloud** (lot 11 — compte
+partagé + cache d'événements : `data/NextcloudCalendarRepository.kt` et
+`ui/NextcloudCalendarViewModel.kt`) ; le client CalDAV descend tel quel en
+`data/NextcloudCalendarClient.kt` (les 27 tests
+`NextcloudWebDavTest` le suivent), le cache mémoire+disque du fichier de
+page devient la classe `data/NextcloudCalendarCache.kt` tenue par le
+container (troisième pas du pattern C) et l'effacement au suppression de
+page passe par lui ; le compteur anti-réponse-tardive de la page devient un
+champ du ViewModel ; le dialogue de création d'événement passe dans l'état
+(une création réussie le ferme), le mode jour/semaine/mois, le jour courant
+et le dialogue de réglages restent visuels ; la sauvegarde des réglages
+n'efface les événements que si l'endpoint ou la sélection a réellement
+changé, comme avant. Au passage, correction d'un test faux depuis le lot 6 :
 `TodoViewModelTest` comparait la relecture du magasin à l'ordre mémoire alors
 que `TodoStore.load` re-trie par date avec l'id pour départage — deux ajouts
 dans la même milliseconde rendaient l'assertion aléatoire ; elle pingle
 désormais l'ordre mémoire et le contenu persisté. Sites
-`remember { Store(context) }` : 18 → 9.
+`remember { Store(context) }` : 18 → 8.
 Déviation assumée : pas d'interface par dépôt — l'injection par
 constructeur suffit à la testabilité (testée : `RssRepositoryTest` avec
 MockWebServer sur dispatcher par chemin, `TodoViewModelTest`,
 `NotesRepositoryTest`, `NotesViewModelTest`, `KodiViewModelTest` et
-`NextcloudFoldersViewModelTest` pour leur moitié synchrone,
+`NextcloudFoldersViewModelTest`, `TvheadendViewModelTest` et
+`NextcloudCalendarViewModelTest` pour leur moitié synchrone,
 `KodiRepositoryTest`, `NextcloudFoldersRepositoryTest`,
-`TvheadendRepositoryTest`, `TvheadendViewModelTest`).
-Reste : calendrier Nextcloud (les dossiers sont faits), guide
+`TvheadendRepositoryTest`, `NextcloudCalendarRepositoryTest`).
+Reste : guide
 XMLTV,
 stores locaux restants, puis `PageCache` et `NotificationFeed` (pattern C)
 remontés dans le container au fil des pages. Voir §3 de
@@ -438,8 +451,8 @@ en CI) ; ordre 3 fait (paquets `ui/`/`data/`, coquille à la racine,
 `HomePage.kt` et `LauncherApp.kt` découpés sous 800 lignes) ; ordre 4 fait
 (baseline lint réduite à 32 entrées commentées, étapes 4–5 de P1-3
 bouclées) ; ordre 5 engagé (fondations du container + pages Todo, RSS,
-Notes, Kodi, Nextcloud dossiers et Tvheadend migrés, la convergence
-continue page par page).
+Notes, Kodi, Nextcloud dossiers, Tvheadend et calendrier Nextcloud migrés,
+la convergence continue page par page).
 
 ## 6. Ce que cet audit ne recommande pas
 

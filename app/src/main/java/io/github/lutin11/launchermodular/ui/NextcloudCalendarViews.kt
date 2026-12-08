@@ -47,6 +47,7 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.max
 import io.github.lutin11.launchermodular.R
+import io.github.lutin11.launchermodular.data.NcEvent
 
 @Composable
 internal fun DayCalendarView(

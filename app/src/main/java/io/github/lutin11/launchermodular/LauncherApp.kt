@@ -104,7 +104,7 @@ import io.github.lutin11.launchermodular.ui.TvGuidePage
 import io.github.lutin11.launchermodular.ui.TvheadendPage
 import io.github.lutin11.launchermodular.ui.VideosPage
 import io.github.lutin11.launchermodular.ui.appVersionName
-import io.github.lutin11.launchermodular.ui.clearNextcloudCalendarCache
+import io.github.lutin11.launchermodular.data.appContainer
 import io.github.lutin11.launchermodular.ui.AppDrawer
 import io.github.lutin11.launchermodular.ui.ManagePagesDialog
 import io.github.lutin11.launchermodular.ui.NotesPage
@@ -139,7 +139,7 @@ fun LauncherApp() {
                     .filter { it.type != PageType.HOME && it.type !in selected }
                     .forEach {
                         pageConfigs.remove(it.id)
-                        clearNextcloudCalendarCache(context, it.id)
+                        appContainer(context).nextcloudCalendarCache.clear(it.id)
                     }
 
                 val home = pages.firstOrNull { it.type == PageType.HOME }
@@ -312,7 +312,7 @@ fun LauncherApp() {
         val index = pages.indexOf(page)
         pages.remove(page)
         PageConfigStore(context).remove(page.id)
-        clearNextcloudCalendarCache(context, page.id)
+        appContainer(context).nextcloudCalendarCache.clear(page.id)
         if (pages.isEmpty())
             pages.add(LauncherPage(UUID.randomUUID().toString(), PageType.HOME))
         repository.savePages(pages)
