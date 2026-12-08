@@ -47,6 +47,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
@@ -655,7 +657,7 @@ fun NextcloudCalendarPage(pageId: String) {
         )
     }
     var viewMode by rememberSaveable(pageId) { mutableStateOf(CalendarViewMode.MONTH) }
-    var currentDayEpoch by rememberSaveable(pageId) { mutableStateOf(LocalDate.now().toEpochDay()) }
+    var currentDayEpoch by rememberSaveable(pageId) { mutableLongStateOf(LocalDate.now().toEpochDay()) }
     val currentDate = LocalDate.ofEpochDay(currentDayEpoch)
 
     val initialCalendarNames = remember(pageId) { calendarNamesFromConfig(storedConfig) }
@@ -675,7 +677,7 @@ fun NextcloudCalendarPage(pageId: String) {
     }
     var events by remember(pageId) { mutableStateOf(initialCache ?: emptyList()) }
     var loading by remember { mutableStateOf(false) }
-    var loadRequest by remember { mutableStateOf(0) }
+    var loadRequest by remember { mutableIntStateOf(0) }
     var error by remember { mutableStateOf<String?>(null) }
     var showSettings by remember { mutableStateOf(false) }
     var selectedEvent by remember { mutableStateOf<NcEvent?>(null) }
@@ -1147,7 +1149,7 @@ private fun NewCalendarEventDialog(
     var title by remember { mutableStateOf("") }
     var location by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
-    var duration by remember { mutableStateOf(60) }
+    var duration by remember { mutableIntStateOf(60) }
     var selectedHref by remember(calendars) {
         mutableStateOf(calendars.firstOrNull()?.href.orEmpty())
     }

@@ -105,7 +105,7 @@ fun KodiPage() {
     var nowPlaying by remember { mutableStateOf<KodiNowPlaying?>(null) }
     var playback by remember { mutableStateOf<KodiPlayback?>(null) }
     var playerId by remember { mutableStateOf<Int?>(null) }
-    var volume by remember { mutableStateOf(0) }
+    var volume by remember { mutableIntStateOf(0) }
     var muted by remember { mutableStateOf(false) }
     var draggingVolume by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }

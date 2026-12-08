@@ -32,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -76,7 +77,7 @@ internal fun NotesPage() {
     var syncing by remember { mutableStateOf(false) }
     var syncMessage by remember { mutableStateOf<String?>(null) }
     var syncFailed by remember { mutableStateOf(false) }
-    var lastSyncAt by remember { mutableStateOf(syncStore.loadLastSync()) }
+    var lastSyncAt by remember { mutableLongStateOf(syncStore.loadLastSync()) }
     var noteToDelete by remember { mutableStateOf<Note?>(null) }
     val tutorialStore = remember { MarkdownTutorialStore(context) }
     var showMarkdownHelp by remember { mutableStateOf(!tutorialStore.hasSeen()) }

@@ -40,6 +40,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -83,7 +84,7 @@ fun OnboardingScreen(
     onFinish: (Set<PageType>, NextcloudAccount?) -> Unit,
     onSkip: () -> Unit
 ) {
-    var step by rememberSaveable { mutableStateOf(0) }
+    var step by rememberSaveable { mutableIntStateOf(0) }
     var selected by rememberSaveable(
         stateSaver = listSaver<Set<PageType>, String>(
             save = { pages -> pages.map { it.key } },

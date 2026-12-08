@@ -259,7 +259,10 @@ key set as the source. Fastlane metadata exists for `en-US` and `fr-FR`.
 - A release bumps, together: `versionName`/`versionCode`
   (`app/build.gradle.kts`), a `RELEASE_NOTES` entry + strings (`ui/InfoPages.kt`
   and `strings.xml`), the `fdroid/` recipe, and the Fastlane
-  `changelogs/<versionCode>.txt`.
+  `changelogs/<versionCode>.txt`. Translations pulled back from Weblate and
+  the removal of obsolete strings land in this same release batch; the CI
+  key-parity step (§11) guarantees no locale drifts from
+  `values/strings.xml` in between.
 
 ## 13. Conventions (inherited from the migration rules)
 

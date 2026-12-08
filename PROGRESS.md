@@ -1160,3 +1160,77 @@ changement de comportement.
 - Non fait : les captures d'écran de vérif de P2-4 (aucun appareil — le
   lot est tenu par compilateur, tests JVM et lint) ; découpage des pages
   mono-fonction > 800 lignes (livré à P1-2).
+
+## Lot 5 — baseline lint réduite et verrou i18n (2026-12-08)
+
+### Objectif
+
+Ordre 4 de la feuille de route : P2-7 (baseline lint ramenée aux seuls
+trade-offs commentés) et P1-3 étapes 4–5 (le verrou CI de parité des clés
+existe déjà depuis le lot Weblate, il restait à le vérifier après
+suppression de chaînes et à compléter la règle de release).
+
+### P2-7 — corrections livrées (63 entrées → 32)
+
+- 16 chaînes inutilisées supprimées de `values/strings.xml` et 15 de
+  `values-fr/strings.xml` (`m0_notice` n'existait qu'en anglais) ;
+  vérifié avant suppression : 0 référence dans `app/src`, `fastlane`,
+  `fdroid`.
+- `drawable/ic_launcher_foreground.xml` supprimé (l'icône adaptative
+  utilise `ic_launcher_logo`) et le doublon
+  `drawable-xxxhdpi/ic_page_nextcloud_calendar.png` supprimé — le code
+  ne référence que `ic_page_nextcloudcalendar`.
+- 10 `AutoboxingStateCreation` convertis en `mutableIntStateOf` /
+  `mutableLongStateOf` / `mutableFloatStateOf` (KodiPage, NotesPage —
+  l'état avait suivi le découpage du lot 4 —, MediaPages,
+  NextcloudCalendarPage, Onboarding, RssPage, TvGuidePage). Attention
+  relevée : `rememberSaveable { mutableIntStateOf(0) }` reste saveable
+  (MapSerializer couvre Int), pas de changement de comportement.
+- `NewApi` de `android:windowLightNavigationBar` : `tools:ignore`
+  documenté sur l'attribut dans `values/themes.xml` plutôt que la
+  duplication du thème en `values-v27` proposée par l'audit — l'attribut
+  est un no-op prouvé sous API 27 et un thème unique limite la dérive.
+- Baseline régénérée (AGP régénère avec `-Dlint.baselines.continue=true`
+  quand le fichier est absent ; `-DupdateLintBaseline` ne fait rien ici,
+  vérifié) puis chaque catégorie commentée dans le XML : 21
+  `GradleDependency` + 3 `AndroidGradlePluginVersion` (montée de stack =
+  lot P3-11), 5 `IconLauncherShape` (bitmaps hérités, l'adaptative v26
+  donne la forme moderne), `PermissionImpliesUnsupportedChromeOsHardware`
+  (scan musique/photos sur terminaux anciens), `InsecureBaseConfiguration`
+  (HTTP local Nextcloud/Kodi/Tvheadend), `ObsoleteSdkInt` (voir ci-dessous).
+
+### Incident documenté : le renommage `mipmap-anydpi-v26` → `anydpi`
+
+Supprimer le qualificateur `-v26` (que `ObsoleteSdkInt` juge redondant
+avec minSdk 26) fait apparaître `IconXmlAndPng` : la coexistence icône
+adaptative + bitmaps de densité n'est licite aux yeux de lint qu'avec le
+qualificateur. Le renommage a donc été annulé et l'entrée
+`ObsoleteSdkInt` reste au baseline, commentée. C'est aussi pour cela que
+la baseline « après » compte 32 entrées et non 31.
+
+### P1-3 — étapes 4 et 5
+
+- Étape 4 (déjà posée au lot Weblate, revérifiée ici) : l'étape CI
+  « Cohérence des clés de traduction » compare chaque `values-<lang>` à
+  la source hors `translatable="false"`. Rejouée localement après la
+  suppression des 16 chaînes : parité OK, 495 clés source.
+- Étape 5 : règle ajoutée à `docs/ARCHITECTURE.md` §12 — les retours
+  Weblate et les suppressions de chaînes obsoètes appartiennent au lot de
+  publication, la parité CI garantissant l'absence de dérive entre-temps.
+- La chaîne `translator_credits` de l'étape 1 est remise avec la création
+  du projet hosted.weblate.org (étape 2, côté mainteneur) : la page About
+  pointe déjà vers Weblate (`contributors_weblate`), il n'y a encore
+  personne à créditer.
+
+### Vérifications de ce lot
+
+- `./gradlew clean testDebugUnitTest assembleDebug lintDebug` : BUILD
+  SUCCESSFUL ; 116 tests, 0 échec ; lint « 0 errors, 0 warnings (1 error,
+  31 warnings filtered by baseline) » — le solde filtré est exactement la
+  baseline commentée.
+- Contrôle de parité des clés rejoué localement avec le script de l'étape
+  CI : OK.
+- Docs : statuts P2-7 et P1-3 et ligne d'avancement dans
+  `AUDIT_ARCHI.md`, règle de release dans `docs/ARCHITECTURE.md` §12.
+- Non fait : rien de plus sur ce périmètre ; P3-11 (montée de stack)
+  assumée comme lot séparé par les commentaires du baseline.

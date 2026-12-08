@@ -57,6 +57,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -631,7 +632,7 @@ private fun ViewerImage(
     }
     // Pinch zoom and pan, reset when the page is left so every picture
     // starts fitted to the screen.
-    var scale by remember(item.uri) { mutableStateOf(1f) }
+    var scale by remember(item.uri) { mutableFloatStateOf(1f) }
     var offset by remember(item.uri) { mutableStateOf(Offset.Zero) }
     LaunchedEffect(isActive) {
         if (!isActive) {

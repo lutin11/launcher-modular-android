@@ -4,10 +4,7 @@
     <string name="applications">Applications</string>
     <string name="search_apps">Search an application</string>
     <string name="no_apps">No application found</string>
-    <string name="loading_apps">Loading applications…</string>
     <string name="back">Back</string>
-    <string name="app_info">Application info</string>
-    <string name="m0_notice" translatable="false">Launcher Modular — Android</string>
     <string name="add_page">Add a page</string>
     <string name="manage_pages">Manage pages</string>
     <!-- Translators: name of the launcher's main page (the device home screen),
@@ -22,9 +19,7 @@
     <!-- Translators: the Markdown sticky-notes page of the launcher. -->
     <string name="notes">Notes</string>
     <string name="new_note">New note</string>
-    <string name="edit_note">Edit note</string>
     <string name="note_title">Title</string>
-    <string name="note_body">Content</string>
     <string name="save">Save</string>
     <string name="cancel">Cancel</string>
     <string name="delete">Delete</string>
@@ -35,17 +30,8 @@
     <string name="web_search">Search the web</string>
     <string name="contacts">Contacts</string>
     <string name="allow_contacts">Allow contacts access</string>
-    <string name="synthesis">Summary</string>
     <string name="next_alarm">Next alarm</string>
     <string name="no_alarm">No alarm</string>
-    <string name="last_call">Last call</string>
-    <string name="last_message">Last message</string>
-    <string name="next_event">Next event</string>
-    <string name="no_recent_call">No recent call</string>
-    <string name="no_recent_message">No recent message</string>
-    <string name="no_upcoming_event">No upcoming event</string>
-    <string name="incoming_call">Incoming</string>
-    <string name="outgoing_call">Outgoing</string>
     <string name="missed_call">Missed</string>
     <!-- Translators: call-log entry that is neither incoming, outgoing nor
          missed (for example a rejected call). Noun. -->
@@ -169,7 +155,6 @@
     <string name="hide_password">Hide</string>
     <string name="page_nextcloud_folders">Nextcloud folders</string>
     <string name="page_nextcloud_calendar">Nextcloud calendar</string>
-    <string name="nextcloud_title">Nextcloud</string>
     <string name="folders_settings">Nextcloud folders settings</string>
     <string name="folders_shared_account">The account is shared with Notes and Calendar.</string>
     <string name="folders_base_path">Starting folder</string>
@@ -422,7 +407,6 @@
     <string name="launcher">Launcher</string>
     <string name="default_launcher">Default launcher</string>
     <string name="default_launcher_set">Set Launcher Modular as the default launcher</string>
-    <string name="default_launcher_help">Android will ask you to confirm.</string>
     <string name="default_launcher_active">Launcher Modular is the default launcher.</string>
     <string name="default_launcher_failed">Could not open the default launcher settings.</string>
     <string name="release_0152_clock_fonts">All original DSEG7 font variants, style choices, a date toggle and the original orange as the default clock colour.</string>

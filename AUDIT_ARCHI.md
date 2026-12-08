@@ -140,6 +140,19 @@ Recommandation (à valider, 3 options) :
 
 ### P1-3 — Intégration Weblate absente (exigence du projet) — effort S/M
 
+**Statut (lots 1 et 5, 2026-12-08)** : étapes 1, 4 et 5 faites. Ressources :
+`translatable="false"` sur les chaînes techniques, 6 `<plurals>`, 8
+commentaires « Translators: ». Étape 4 : l'étape CI « Cohérence des clés
+de traduction » compare `values-<lang>/strings.xml` à la source (hors
+non-traduisibles) sur chaque push. Étape 5 : README (section
+Translations), `docs/WEBLATE.md`, `docs/ARCHITECTURE.md` §11 et règle de
+release §12 (les retours Weblate et suppressions de chaînes appartiennent
+au lot de publication). Reste à créer côté mainteneur : le projet
+hosted.weblate.org (étape 2) et l'app GitHub « Hosted Weblate » en mode
+pull requests (étape 3) ; la chaîne dédiée `translator_credits` est
+remise avec le projet — la page About pointe déjà vers Weblate
+(`contributors_weblate`) mais il n'y a encore personne à créditer.
+
 État vérifié : aucune configuration Weblate dans le dépôt (ni `.weblate`, ni
 composant, ni workflow de traduction pour *ce* dépôt — le README ne pointe que
 vers le projet parent Ubuntu Touch). Pas de crédit traducteur, aucun commentaire
@@ -259,6 +272,29 @@ Options :
 
 ### P2-7 — Baseline lint de 47 issues supprimées — effort M
 
+**Statut (lot 5, 2026-12-08)** : fait. La baseline est passée de 63
+entrées (dont 23 devenues obsolètes) à 32, chacune commentée dans le XML
+par sa justification : 21 `GradleDependency` + 3
+`AndroidGradlePluginVersion` (montée de stack = lot dédié P3-11),
+5 `IconLauncherShape` (bitmaps hérités du projet parent ; l'adaptative
+v26 fournit la forme moderne), 1 `PermissionImpliesUnsupportedChromeOsHardware`
+(scan des dossiers sur terminaux anciens, ChromeOS non ciblé),
+1 `InsecureBaseConfiguration` (Nextcloud/Kodi/Tvheadend en HTTP local),
+1 `ObsoleteSdkInt` (le qualificateur `anydpi-v26` est redondant avec
+minSdk 26 mais rend licite la coexistence adaptative + bitmaps : fusionner
+déclenche `IconXmlAndPng`, vérifié en le faisant).
+Corrections livrées : 16 chaînes inutilisées supprimées (source et fr),
+`ic_launcher_foreground.xml` ( remplacé par `ic_launcher_logo`) et le
+doublon `ic_page_nextcloud_calendar.png` supprimés, 10
+`AutoboxingStateCreation` convertis en `mutableIntStateOf` /
+`mutableLongStateOf` / `mutableFloatStateOf`, et `NewApi` de
+`windowLightNavigationBar` traité par `tools:ignore` documenté sur
+l'attribut (no-op prouvé sous API 27) plutôt que par duplication du thème
+en `values-v27` — déviation assumée à l'invitation de l'audit, pour
+garder un thème source unique. `ProduceStateDoesNotAssignValue` et
+`PluralsCandidate` ne remontent plus (les 4 plurals ont été convertis au
+lot Weblate).
+
 `app/lint-baseline.xml` enregistre notamment :
 
 - 4 × `ProduceStateDoesNotAssignValue` : à rouvrir, de faux positifs sont
@@ -333,8 +369,9 @@ Avancement : ordre 1 fait (lot Weblate côté dépôt, projet hosted.weblate.org
 à créer par le mainteneur) ; ordre 2 fait (116 tests JVM — API publiques,
 parseurs XMLTV/RSS/CalDAV/WebDAV, stores JSON — et étape « Tests unitaires JVM »
 en CI) ; ordre 3 fait (paquets `ui/`/`data/`, coquille à la racine,
-`HomePage.kt` et `LauncherApp.kt` découpés sous 800 lignes) ; ordre 4 (baseline
-lint et verrou i18n) à venir.
+`HomePage.kt` et `LauncherApp.kt` découpés sous 800 lignes) ; ordre 4 fait
+(baseline lint réduite à 32 entrées commentées, étapes 4–5 de P1-3
+bouclées) ; ordre 5 (convergence des couches P1-2) à venir.
 
 ## 6. Ce que cet audit ne recommande pas
 

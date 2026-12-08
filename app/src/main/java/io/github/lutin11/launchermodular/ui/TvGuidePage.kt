@@ -50,6 +50,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -117,7 +118,7 @@ fun TvGuidePage() {
         )
     }
     var programmes by remember { mutableStateOf(store.loadProgrammes()) }
-    var lastFetched by remember { mutableStateOf(store.lastFetchedAt()) }
+    var lastFetched by remember { mutableLongStateOf(store.lastFetchedAt()) }
     var loading by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var messageIsError by remember { mutableStateOf(false) }
@@ -527,7 +528,7 @@ internal fun TvGrid(
             from to to
         }
     }
-    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
         while (true) {
             delay(60_000)
