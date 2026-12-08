@@ -84,6 +84,10 @@ class AppContainer(val application: Application) {
         )
     }
 
+    val tvGuideRepository: TvGuideRepository by lazy {
+        TvGuideRepository(application)
+    }
+
     val rssStore: RssStore by lazy { RssStore(application) }
 
     /** Client of the feed page; the builder is the one the composable used. */

@@ -98,7 +98,7 @@ Plan par ordre de rentabilité :
 
 ### P1-2 — Pas de couche de données : trois patterns d'état coexistent
 
-**Statut (lots 6 à 11, 2026-12-08)** : engagé selon l'option 1 (container
+**Statut (lots 6 à 12, 2026-12-08)** : engagé selon l'option 1 (container
 manuel, aucun Hilt). Fondations : `LauncherApplication` (déclaré dans le
 manifeste)
 expose un `AppContainer` paresseux (`data/AppContainer.kt`) ; helper
@@ -157,22 +157,28 @@ champ du ViewModel ; le dialogue de création d'événement passe dans l'état
 (une création réussie le ferme), le mode jour/semaine/mois, le jour courant
 et le dialogue de réglages restent visuels ; la sauvegarde des réglages
 n'efface les événements que si l'endpoint ou la sélection a réellement
-changé, comme avant. Au passage, correction d'un test faux depuis le lot 6 :
+changé, comme avant. Huitième page, **guide XMLTV** (lot 12 — source
+enregistrée + guide analysé depuis le disque : `ui/TvGuideViewModel.kt` ;
+le dépôt et le magasin descendaient déjà en `data/TvGuide.kt`, c'est le
+dépôt que le container tient désormais, son magasin devenant accessible à
+la page ; le dialogue de réglages garde sa prospection de canaux propre,
+avec le dépôt du container).
+Au passage, correction d'un test faux depuis le lot 6 :
 `TodoViewModelTest` comparait la relecture du magasin à l'ordre mémoire alors
 que `TodoStore.load` re-trie par date avec l'id pour départage — deux ajouts
 dans la même milliseconde rendaient l'assertion aléatoire ; elle pingle
 désormais l'ordre mémoire et le contenu persisté. Sites
-`remember { Store(context) }` : 18 → 8.
+`remember { Store(context) }` : 18 → 7.
 Déviation assumée : pas d'interface par dépôt — l'injection par
 constructeur suffit à la testabilité (testée : `RssRepositoryTest` avec
 MockWebServer sur dispatcher par chemin, `TodoViewModelTest`,
 `NotesRepositoryTest`, `NotesViewModelTest`, `KodiViewModelTest` et
-`NextcloudFoldersViewModelTest`, `TvheadendViewModelTest` et
-`NextcloudCalendarViewModelTest` pour leur moitié synchrone,
+`NextcloudFoldersViewModelTest`, `TvheadendViewModelTest`,
+`NextcloudCalendarViewModelTest` et `TvGuideViewModelTest`
+pour leur moitié synchrone,
 `KodiRepositoryTest`, `NextcloudFoldersRepositoryTest`,
 `TvheadendRepositoryTest`, `NextcloudCalendarRepositoryTest`).
-Reste : guide
-XMLTV,
+Reste :
 stores locaux restants, puis `PageCache` et `NotificationFeed` (pattern C)
 remontés dans le container au fil des pages. Voir §3 de
 `docs/ARCHITECTURE.md` pour le patron et l'état de migration.
@@ -451,8 +457,8 @@ en CI) ; ordre 3 fait (paquets `ui/`/`data/`, coquille à la racine,
 `HomePage.kt` et `LauncherApp.kt` découpés sous 800 lignes) ; ordre 4 fait
 (baseline lint réduite à 32 entrées commentées, étapes 4–5 de P1-3
 bouclées) ; ordre 5 engagé (fondations du container + pages Todo, RSS,
-Notes, Kodi, Nextcloud dossiers, Tvheadend et calendrier Nextcloud migrés,
-la convergence continue page par page).
+Notes, Kodi, Nextcloud dossiers, Tvheadend, calendrier Nextcloud et guide
+XMLTV migrés, la convergence continue page par page).
 
 ## 6. Ce que cet audit ne recommande pas
 

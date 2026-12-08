@@ -285,7 +285,8 @@ object TvSources {
  */
 class TvGuideRepository(context: Context) {
 
-    private val store = TvGuideStore(context)
+    /** Kept public: the page reads channels and stamps through it. */
+    val store = TvGuideStore(context)
     private val client = OkHttpClient.Builder()
         .connectTimeout(30, TimeUnit.SECONDS)
         .readTimeout(120, TimeUnit.SECONDS)

@@ -47,6 +47,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -85,11 +86,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.lutin11.launchermodular.R
+import io.github.lutin11.launchermodular.data.appContainer
 import io.github.lutin11.launchermodular.data.TvChannel
 import io.github.lutin11.launchermodular.data.TvGuideRepository
-import io.github.lutin11.launchermodular.data.TvGuideSettings
-import io.github.lutin11.launchermodular.data.TvGuideStore
 import io.github.lutin11.launchermodular.data.TvProgramme
 import io.github.lutin11.launchermodular.data.TvSources
 
@@ -102,26 +103,21 @@ private const val TvMinutesPerDay = 24 * 60
 @Composable
 fun TvGuidePage() {
     val context = LocalContext.current
-    val store = remember { TvGuideStore(context) }
-    val repository = remember { TvGuideRepository(context) }
-    val scope = rememberCoroutineScope()
+    val viewModel: TvGuideViewModel =
+        viewModel(factory = TvGuideViewModel.factory(appContainer(context)))
+    val repository = appContainer(context).tvGuideRepository
+    val state by viewModel.state.collectAsState()
+    val settings = state.settings
+    val channels = state.channels
+    val programmes = state.programmes
+    val lastFetched = state.lastFetched
+    val loading = state.loading
+    val message = state.message
+    val messageIsError = state.messageIsError
     val zone = remember { ZoneId.systemDefault() }
     val today = remember { LocalDate.now(zone) }
     val firstDate = remember(today) { today.minusDays(1) }
     val lastDate = remember(today) { today.plusDays(3) }
-
-    var settings by remember { mutableStateOf(store.loadSettings()) }
-    var channels by remember {
-        val stored = store.loadChannels()
-        mutableStateOf(
-            if (store.channelsSourceUrl() == settings.sourceUrl) stored else emptyList()
-        )
-    }
-    var programmes by remember { mutableStateOf(store.loadProgrammes()) }
-    var lastFetched by remember { mutableLongStateOf(store.lastFetchedAt()) }
-    var loading by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf<String?>(null) }
-    var messageIsError by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
     var selectedDate by remember { mutableStateOf(today) }
     var detail by remember { mutableStateOf<TvProgramme?>(null) }
@@ -140,92 +136,16 @@ fun TvGuidePage() {
             settings.selectedChannelIds.map { TvChannel(it, it) }
     }
 
-    fun reloadProgrammes(forceDownload: Boolean) {
-        val current = settings
-        if (current.sourceUrl.isBlank() || current.selectedChannelIds.isEmpty()) {
-            loading = false
-            return
-        }
-        scope.launch {
-            loading = true
-            message = null
-            messageIsError = false
-            val result = withContext(Dispatchers.IO) {
-                runCatching {
-                    repository.refresh(
-                        url = current.sourceUrl,
-                        selectedChannelIds = current.selectedChannelIds,
-                        forceDownload = forceDownload
-                    )
-                }
-            }
-            loading = false
-            result.onSuccess { loaded ->
-                programmes = loaded
-                channels = store.loadChannels()
-                lastFetched = store.lastFetchedAt()
-                message = context.resources.getQuantityString(
-                    R.plurals.tv_programmes_loaded,
-                    loaded.size,
-                    loaded.size
-                )
-                messageIsError = false
-            }.onFailure {
-                message = context.getString(R.string.tv_load_error)
-                messageIsError = true
-            }
-        }
-    }
-
     fun refreshSource() {
-        val current = settings
-        if (current.sourceUrl.isBlank()) {
+        if (settings.sourceUrl.isBlank()) {
             showSettings = true
             return
         }
-        scope.launch {
-            loading = true
-            message = null
-            messageIsError = false
-            val result = withContext(Dispatchers.IO) {
-                runCatching {
-                    repository.downloadChannels(current.sourceUrl)
-                    repository.refresh(
-                        url = current.sourceUrl,
-                        selectedChannelIds = current.selectedChannelIds,
-                        forceDownload = false
-                    )
-                }
-            }
-            loading = false
-            result.onSuccess { loaded ->
-                channels = store.loadChannels()
-                programmes = loaded
-                lastFetched = store.lastFetchedAt()
-                message = context.resources.getQuantityString(
-                    R.plurals.tv_programmes_loaded, loaded.size, loaded.size)
-                messageIsError = false
-            }.onFailure {
-                message = context.getString(R.string.tv_load_error)
-                messageIsError = true
-            }
-        }
+        viewModel.refreshSource()
     }
 
     LaunchedEffect(Unit) {
-        val current = settings
-        if (current.sourceUrl.isBlank() || current.selectedChannelIds.isEmpty())
-            return@LaunchedEffect
-        val stale = programmes.isNotEmpty() &&
-            programmes.none { it.channelId in current.selectedChannelIds }
-        if (stale) {
-            programmes = emptyList()
-            lastFetched = 0L
-            store.clearProgrammes()
-        }
-        if (programmes.isEmpty() && store.hasRawSource(current.sourceUrl)) {
-            reloadProgrammes(forceDownload = false)
-        }
+        viewModel.syncOnStart()
     }
 
     val dayStart = remember(selectedDate, zone) {
@@ -260,11 +180,7 @@ fun TvGuidePage() {
                 )
             }
             IconButton(onClick = {
-                val stored = store.loadChannels()
-                channels = if (store.channelsSourceUrl() == settings.sourceUrl)
-                    stored
-                else
-                    emptyList()
+                viewModel.prepareChannelsForSettings()
                 showSettings = true
             }) {
                 Icon(
@@ -305,11 +221,7 @@ fun TvGuidePage() {
                 text = stringResource(R.string.tv_not_configured),
                 action = stringResource(R.string.tv_configure),
                 onAction = {
-                    val stored = store.loadChannels()
-                    channels = if (store.channelsSourceUrl() == settings.sourceUrl)
-                        stored
-                    else
-                        emptyList()
+                    viewModel.prepareChannelsForSettings()
                     showSettings = true
                 },
                 modifier = Modifier.weight(1f)
@@ -372,25 +284,11 @@ fun TvGuidePage() {
             repository = repository,
             onDismiss = {
                 showSettings = false
-                channels = store.loadChannels()
+                viewModel.reloadChannelsFromStore()
             },
             onSave = { url, selected, loadedChannels ->
-                val updated = TvGuideSettings(url, selected)
-                store.saveSettings(updated)
-                settings = updated
-                if (loadedChannels.isNotEmpty()) {
-                    store.saveChannels(url, loadedChannels)
-                    channels = loadedChannels
-                }
+                viewModel.saveSettings(url, selected, loadedChannels)
                 showSettings = false
-                programmes = emptyList()
-                store.clearProgrammes()
-                if (selected.isEmpty()) {
-                    message = context.getString(R.string.tv_no_selection)
-                    messageIsError = true
-                } else {
-                    reloadProgrammes(forceDownload = false)
-                }
             }
         )
     }

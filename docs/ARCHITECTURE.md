@@ -84,7 +84,7 @@ network clients and caches under `data/`.
 | `videos` | `ui/MediaPages.kt` | MediaStore, external player |
 | `picture` | `ui/MediaPages.kt`, `data/Thumbnails.kt` | MediaStore, LRU thumbnail cache |
 | `folders` | `ui/FoldersPage.kt` | Storage Access Framework |
-| `tv_guide` | `ui/TvGuidePage.kt`, `data/TvGuide.kt` | XMLTV (XML/GZIP/ZIP) |
+| `tv_guide` | `ui/TvGuidePage.kt`, `ui/TvGuideViewModel.kt`, `data/TvGuide.kt` | XMLTV (XML/GZIP/ZIP) |
 | `kodi` | `ui/KodiPage.kt`, `ui/KodiViewModel.kt`, `data/Kodi.kt`, `data/KodiRepository.kt` | Kodi JSON-RPC |
 | `tvheadend` | `ui/TvheadendPage.kt`, `ui/TvheadendViewModel.kt`, `data/Tvheadend.kt`, `data/TvheadendRepository.kt`, `data/TvheadendCache.kt` | Tvheadend HTTP API (Digest) |
 
@@ -138,9 +138,12 @@ network clients and caches under `data/`.
   `data/NextcloudCalendarRepository.kt` +
   `ui/NextcloudCalendarViewModel.kt`, the CalDAV client and the cache
   moved to `data/` and the cache became the container instance
-  `data/NextcloudCalendarCache.kt`, third step of pattern C).
-  Next, page by page: the XMLTV guide, the remaining local stores, then
-  `PageCache` and `NotificationFeed` lose their global mutable state.
+  `data/NextcloudCalendarCache.kt`, third step of pattern C); XMLTV guide
+  (saved source + guide parsed from disk: `ui/TvGuideViewModel.kt` over
+  the pre-existing `data/TvGuide.kt`, whose repository is now held by the
+  container and exposes its store to the page).
+  Next, page by page: the remaining local stores, then `PageCache`
+  and `NotificationFeed` lose their global mutable state.
   Deviation from the audit, assumed: repositories
   take their dependencies through the constructor instead of sitting behind
   interfaces — one implementation each, and injection, not an interface, is
@@ -287,7 +290,9 @@ key set as the source. Fastlane metadata exists for `en-US` and `fr-FR`.
   data layer and its ViewModel (`TvheadendRepositoryTest`,
   `TvheadendViewModelTest`, synchronous half only), the Nextcloud calendar
   data layer and its ViewModel (`NextcloudCalendarRepositoryTest`,
-  `NextcloudCalendarViewModelTest`, synchronous half only) and the local
+  `NextcloudCalendarViewModelTest`, synchronous half only), the XMLTV
+  guide ViewModel (`TvGuideViewModelTest`, synchronous half only)
+  and the local
   stores (`StoreMappingTest`). One test invariant was corrected in lot 10:
   `TodoViewModelTest` compared the store's read-back list with the
   ViewModel's memory order, but `TodoStore.load` re-sorts by creation date
@@ -303,7 +308,8 @@ key set as the source. Fastlane metadata exists for `en-US` and `fr-FR`.
   Compose UI is not covered; migrated ViewModels are covered through their
   repositories, and the synchronous half of `TodoViewModel`,
   `NotesViewModel`, `KodiViewModel`, `NextcloudFoldersViewModel`,
-  `TvheadendViewModel` and `NextcloudCalendarViewModel`
+  `TvheadendViewModel`, `NextcloudCalendarViewModel` and
+  `TvGuideViewModel`
   directly — the `viewModelScope`
   paths would need `kotlinx-coroutines-test`, a dependency not taken.
 - Debug builds add `READ_EXTERNAL_STORAGE` (debug manifest) and the

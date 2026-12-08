@@ -1613,3 +1613,45 @@ descendu dans le container (pattern C).
   et §12 de `docs/ARCHITECTURE.md`, statut P1-2 dans `AUDIT_ARCHI.md`.
 - Non fait : tests des chemins réseau (`viewModelScope`, `coroutines-test`
   toujours non prise) ; vérification appareil (aucun appareil).
+
+## Lot 12 — migration de la page guide XMLTV (2026-12-08)
+
+### Objectif
+
+Continuer P1-2 : migrer `TvGuidePage` (source XMLTV enregistrée + guide
+analysé depuis le disque). Le dépôt et le magasin descendaient déjà en
+`data/TvGuide.kt` ; il restait à les sortir de la composition.
+
+### Changements
+
+- `data/TvGuide.kt` : le `store` de `TvGuideRepository` devient accessible
+  (la page lisait canaux et horodatage par-dessus) ; un seul dépôt, tenu
+  par le container, plus de magasin construit dans la page.
+- `ui/TvGuideViewModel.kt` (205 l.) : `UiState` (réglages, canaux,
+  programmes, horodatage, chargement, message + drapeau d'erreur) ; règles
+  reproduites — amorçage depuis le magasin, canaux servis seulement s'ils
+  ont été mis en cache pour la source enregistrée, synchronisation de
+  démarrage (programmes analysés pour une autre sélection ⇒ oubliés en
+  mémoire et en magasin ; vide + source brute présente ⇒ ré-analyse),
+  source ou sélection vide ⇒ aucun téléchargement, sauvegarde ⇒ réglages
+  écrits, canaux conservés si fournis, programmes analysés effacés, message
+  si la sélection est vide sinon rechargement. Le jour sélectionné, le
+  dialogue de réglages (avec sa prospection de canaux propre, qui garde le
+  dépôt du container) et le détail d'émission restent visuels.
+- `TvGuidePage.kt` : 1076 → 974 lignes ; plus de magasins construits dans
+  la composition (2 sites).
+
+### Vérifications de ce lot
+
+- `./gradlew clean testDebugUnitTest assembleDebug lintDebug` : BUILD
+  SUCCESSFUL ; **191 tests, 0 échec** (7 `TvGuideViewModelTest` : amorçage
+  complet, canaux d'une autre source écartés, synchronisation de démarrage
+  avec oubli des programmes périmés et conservation des concordants,
+  préparation du dialogue par la source enregistrée, relecture à la
+  fermeture, sauvegarde à sélection vide persistée sans téléchargement) ;
+  lint « 0 errors, 0 warnings » hors baseline.
+- Sites `remember { Store(context) }` : 8 → 7 (18 au départ de P1-2).
+- Docs : §2 (ligne tv_guide), §3 (Done) et §12 de `docs/ARCHITECTURE.md`,
+  statut P1-2 dans `AUDIT_ARCHI.md`.
+- Non fait : tests des chemins réseau (`viewModelScope`), vérification
+  appareil (aucun appareil).
