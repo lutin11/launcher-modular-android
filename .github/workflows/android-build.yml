@@ -42,8 +42,19 @@ jobs:
           done
           exit $status
 
-      # Tests JVM (aucun appareil necessaire) : evaluateur de la barre de
-      # recherche, apercu Markdown des notes, garde de redirection OkHttp.
+      # Robolectric telecharge le SDK Android simule (~200 Mo) dans ~/.m2, en
+      # dehors du cache Gradle : sans cette etape, chaque execution le
+      # re-telecharge depuis le reseau.
+      - name: Cache SDK simule (Robolectric)
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ runner.os }}-sdk35-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: robolectric-${{ runner.os }}-sdk35-
+
+      # Tests JVM (aucun appareil necessaire) : fonctions pures, parseurs
+      # XMLTV/RSS/CalDAV/WebDAV et stores JSON, avec le framework Android
+      # simule par Robolectric.
       - name: Tests unitaires JVM
         run: ./gradlew testDebugUnitTest
 

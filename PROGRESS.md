@@ -923,3 +923,114 @@ découpage de fichiers, avec un run ne demandant aucun appareil. Branche
 - `takeRequest()` sans délai a été remplacé par un helper à cinq secondes :
   une non-redirection échoue au lieu d'attendre la fin de la CI.
 - Non fait : passation sur appareil (aucune UI couverte par ces tests).
+
+---
+
+## Lot 3 — tests des parseurs et des stores (P1-1, fin de l'étape 1)
+
+Troisième lot de la feuille de route `AUDIT_ARCHI.md` : couvrir les parseurs
+XMLTV / RSS / CalDAV / WebDAV et les stores JSON, c'est-à-dire le code qui
+décide de ce que l'utilisateur voit (une date mal lue fait disparaître un
+programme, un lien mal résolu rend un article ineuvrable). Branche
+`feature/review_archi`.
+
+### Décision prise avant de coder
+
+Ces classes dépendent d'`android.util.Xml`, `Uri.decode`, `SharedPreferences`
+et `filesDir`. Une sonde JVM (dépendances temporaires, fichier de test jetable,
+retirée depuis) a établi les faits : le vrai `org.json` et une factory
+`XmlPullParser` fonctionnent hors appareil, mais `Xml.newPullParser()` et
+`Uri.decode` lèvent « not mocked ». Deux options présentées, **Robolectric
+retenu** : zéro retouche de production, les stores sont testés sur de vraies
+`SharedPreferences` et un vrai `filesDir`, les conversations HTTP et XML
+restent celles du terrain. Coût assumé : 198 Mo de SDK simulé téléchargés au
+premier run dans `~/.m2` (hors cache Gradle) et quelques secondes de démarrage
+par classe.
+
+### Changements
+
+- **Dépendances de test** : `robolectric` 4.18.1 (`gradle/libs.versions.toml`)
+  en `testImplementation` seule, et
+  `testOptions.unitTests.isIncludeAndroidResources = true`
+  (`app/build.gradle.kts`). Aucun effet sur l'APK.
+- **Visibilité seule dans le code production** (aucun comportement changé,
+  commentaire posé sur chaque site) : `fetchArticles`, `parseFeed`,
+  `resolveLink`, `domainOf`, `parseFeedDate` passent de `private` à `internal`
+  (`RssPage.kt`) ; `NextcloudCalendarClient` idem
+  (`NextcloudCalendarPage.kt`).
+- **Créé dans `app/src/test/java/io/github/lutin11/launchermodular/`** :
+  - `AndroidEnvironmentSmokeTest` (3) : vérifie le montage lui-même — vrai
+    parseur XML, vrai `Uri.decode`, `TvGuideStore` qui écrit et relit via
+    `SharedPreferences` et `filesDir`. S'il tombe, les autres tests Android ne
+    veulent plus rien dire ;
+  - `XmltvParsingTest` (15) : liste de canaux (nom nettoyé, doublons, nom =
+    identifiant en repli), fenêtre d'un jour passé et quatre jours futurs,
+    `stop` absent = 30 min, description bornée à 600, source gzip et zip lues
+    telles quelles, réponse HTML refusée, cache réduit à la sélection qui se
+    relit ensuite, sélection absente du cache = re-téléchargement, une source
+    téléchargée sert une fois ;
+  - `RssParsingTest` (25) : RSS 2.0 et Atom, titre du flux et repli sur le
+    domaine, liens relatifs et `//hôte` résolus, quatre formats de date,
+    balises nommées (`dc:date`) comprises, item sans titre ni lien écarté,
+    `User-Agent` envoyé, code HTTP rendu à l'appelante, corps de plus de 2 Mo
+    refusé, cache d'articles (jeu de flux différent, version inconnue, JSON
+    abîmé → pas de cache) ;
+  - `NextcloudWebDavTest` (26) : normalisation de chemin WebDAV (`..` ne sort
+    pas de la racine), multistatus (dossiers d'abord, noms triés sans égard à
+    la casse, `href` percent-décodé, longueur invalide = inconnue), kinds
+    d'échec par statut (401/403 → AUTHENTICATION, 404 → NOT_FOUND, 500 → HTTP,
+    corps illisible → PARSE, serveur fermé → NETWORK, compte incomplet →
+    CONFIGURATION sans requête), fichier écrit seulement si le corps est reçu,
+    `listCalendars` (nom affiché, repli sur l'adresse, second PROPFIND en
+    Depth 0 quand le home n'est pas un agenda), REPORT CalDAV trié par heure,
+    ICS : lignes repliées dé-repliées, échappements `\,` et `\n`, journée
+    complète (`VALUE=DATE`) = 24 h, événement sans `DTSTART` écarté,
+    `createEvent` (PUT avec `If-None-Match`, résumé échappé, 412 refusé, résumé
+    vide = aucune requête), synchronisation Notes (verbes dans l'ordre MKCOL →
+    PROPFIND → GET/PUT, sens du transfert selon `getlastmodified`, nom de
+    fichier unique en « (2) », 401 → notes locales conservées, suppression déjà
+    faite côté serveur = succès) ;
+  - `StoreMappingTest` (22) : allers-retours Todos, Notes, compte Nextcloud,
+    caches TV et configurations de page ; valeurs par défaut quand un champ
+    manque, document abîmé → liste vide, programme en cache inexploitable
+    écarté sans perdre les autres, sélection stockée en JSON, import du compte
+    Notes-only (et non importé s'il est incomplet).
+- **CI** (`.github/workflows/android-build.yml`) : étape « Cache SDK simule
+  (Robolectric) » sur `~/.m2/repository/org/robolectric` avant les tests — sans
+  elle, ~200 Mo sont re-téléchargés à chaque run — et commentaire d'étape mis à
+  jour.
+- Docs : `docs/ARCHITECTURE.md` §12 (Robolectric, périmètre couvert, `internal`
+  de test, ce qui reste ouvert), README (Robolectric simule le framework,
+  toujours sans appareil), statut P1-1 et avancement dans `AUDIT_ARCHI.md`.
+
+### Limites de production relevées (constatées, documentées, non changées)
+
+- RSS : une date écrite sur sa propre ligne (blancs autour de la valeur) n'est
+  pas comprise → article non daté. Verrouillé par
+  `a date written on its own line is not understood`.
+- RSS/Atom : la balise `<link>` gagnante est la dernière, `rel` ignoré.
+- RSS : une réponse HTML ne lève rien et donne zéro article (pas de garde du
+  type « Not XMLTV » comme pour la guide TV) — la page affiche « aucun
+  article ».
+- Notes : une note locale dont le nom entre en collision avec un fichier
+  distant est uploadée sous un nom « (2) » **et** le fichier distant est
+  redescendu → deux notes après synchronisation.
+
+### Vérifications de ce lot
+
+- `./gradlew clean testDebugUnitTest assembleDebug lintDebug` : BUILD
+  SUCCESSFUL (1 m 52 s) ; rapports XML : 3 + 11 + 5 + 26 + 25 + 7 + 22 + 15 =
+  **114 tests, 0 échec**. Lint : 0 problème hors baseline, et les sources de
+  test sont bien analysées (`lintAnalyzeDebugUnitTest` exécutée).
+- Premiers jets passés en rouge puis corrigés **côté test** (le code production
+  était correct) : `trimIndent()` appliqué après une interpolation multi-lignes
+  laissait la déclaration XML indentée — le parseur plateforme la refuse à la
+  position 1:9 ; un espace collait la dernière ligne d'un document ICS (règle
+  de repli RFC 5545) ; ordre de tri et nombre d'uploads mal prévus ; coquille
+  dans une fixture (`%20quipe`).
+- Trois sondes jetables (formes acceptées par le parseur, comportement de
+  `Uri.decode`, dépendances de test) ont servi à établir les faits avant
+  d'écrire les assertions ; aucune n'est restée dans le dépôt.
+- `@Config(sdk = [35])` aligné sur le `targetSdk` ; la compatibilité de
+  Robolectric 4.18.1 avec API 35 est prouvée par le test de fumée exécuté ici.
+- Non fait : passation sur appareil (aucune UI couverte).

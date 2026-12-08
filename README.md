@@ -93,7 +93,8 @@ Then choose **Launcher Modular** when Android asks for the home application,
 or in Settings → Applications → Default applications → Home app.
 
 Checks run on every pull request, locally with
-`./gradlew testDebugUnitTest lintDebug` (JVM tests, no device needed).
+`./gradlew testDebugUnitTest lintDebug` (JVM tests: Robolectric simulates the
+Android framework, so no device or emulator is needed).
 
 The release build is prepared for reproducible builds (F-Droid); the recipe
 and the release procedure are described in

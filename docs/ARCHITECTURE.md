@@ -221,14 +221,27 @@ key set as the source. Fastlane metadata exists for `en-US` and `fr-FR`.
   `testDebugUnitTest`. CI
   (`.github/workflows/android-build.yml`) runs the tests, builds debug+release
   and runs lint on pushes to `main`.
-- **JVM tests** (`app/src/test/java/…`, JUnit 4, no device and no Robolectric):
-  the search-bar `Calculator`, the note preview `markdownToPlainText` and the
-  `SameHostRedirectGuard` interceptor (against OkHttp `MockWebServer`, with
-  the production `followRedirects(false)`). Code that needs a `Context` or
-  `android.util.Xml` (XMLTV/RSS/CalDAV parsers, stores) is not covered yet —
-  extracting a `Context`-free `parse(raw)` is the way in. Each test class
-  carries a KDoc block stating what is tested, how and why; test data stays
-  inside the class.
+- **JVM tests** (`app/src/test/java/…`, JUnit 4, no device): the search-bar
+  `Calculator`, the note preview `markdownToPlainText` and the
+  `SameHostRedirectGuard` interceptor; the parsers and the stores. Network
+  code is driven against OkHttp `MockWebServer`; code that needs a `Context`,
+  `android.util.Xml`, `Uri.decode` or `SharedPreferences` runs under
+  Robolectric (`@RunWith(RobolectricTestRunner::class)` with
+  `@Config(sdk = [35])`, plus `testOptions.unitTests.isIncludeAndroidResources
+  = true`), still inside the JVM. Covered: the XMLTV guide
+  (`XmltvParsingTest` — channel list, dates with their offset, gzip and zip
+  sources, the five-day window, cache pruning and its read-back), RSS and
+  Atom (`RssParsingTest` — links, dates, answer guards, article cache), the
+  Nextcloud conversations (`NextcloudWebDavTest` — WebDAV multistatus,
+  calendar home and REPORT, ICS reader, Notes verbs and failure kinds) and
+  the local stores (`StoreMappingTest`). `AndroidEnvironmentSmokeTest` checks
+  the Robolectric setup itself: if it fails, the other Android tests mean
+  nothing. Parsing and request helpers reached only from tests are `internal`
+  rather than `private`; no production behaviour was changed to make them
+  reachable. Each test class carries a KDoc block stating what is tested, how
+  and why; test data stays inside the class and credentials are fictional.
+  The first Robolectric run downloads the simulated SDK (cached on CI).
+  ViewModels and Compose UI are not covered yet.
 - Debug builds add `READ_EXTERNAL_STORAGE` (debug manifest) and the
   `10.0.2.2` trust. The release APK is unsigned by default; a real signing
   config is required for any store or OTA.
