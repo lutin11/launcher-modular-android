@@ -528,23 +528,25 @@ class NextcloudWebDavTest {
     }
 
     @Test
-    fun `a name already used on the server gets a suffix`() {
+    fun `a different text keeps its own file beside the colliding name`() {
         server.enqueue(MockResponse().setResponseCode(405))
         server.enqueue(
             MockResponse().setResponseCode(207).setBody(
                 notesListing("\n" + noteResponse("Doublon.md", "Tue, 08 Dec 2026 09:00:00 GMT"))
             )
         )
+        // Read once to compare, then read again as a note of its own: the
+        // local text differs, so nothing on the server is overwritten.
+        server.enqueue(MockResponse().setResponseCode(200).setBody("# Contenu different"))
         server.enqueue(MockResponse().setResponseCode(201))
-        // The file on the server belongs to no local note, so it is pulled too.
-        server.enqueue(MockResponse().setResponseCode(200).setBody("# Deja la"))
+        server.enqueue(MockResponse().setResponseCode(200).setBody("# Contenu different"))
 
         val result = NextcloudNotesClient(notesSettings()).sync(
             listOf(
                 Note(
                     id = "1",
                     title = "Doublon",
-                    body = "Texte",
+                    body = "Texte local",
                     updatedAt = baseTime,
                     remoteName = ""
                 )
@@ -556,6 +558,44 @@ class NextcloudWebDavTest {
         assertEquals(1, result.downloaded)
         assertEquals("Doublon (2).md", result.notes.first { it.id == "1" }.remoteName)
         assertEquals("Doublon.md", result.notes.last { it.id != "1" }.remoteName)
+    }
+
+    @Test
+    fun `a note whose remote file still holds its text is adopted`() {
+        server.enqueue(MockResponse().setResponseCode(405))
+        server.enqueue(
+            MockResponse().setResponseCode(207).setBody(
+                notesListing("\n" + noteResponse("Doublon.md", "Tue, 08 Dec 2026 09:00:00 GMT"))
+            )
+        )
+        server.enqueue(MockResponse().setResponseCode(200).setBody("Texte local"))
+
+        // The remote name was lost but the text is identical: the note takes
+        // the file back instead of duplicating it.
+        val result = NextcloudNotesClient(notesSettings()).sync(
+            listOf(
+                Note(
+                    id = "1",
+                    title = "Doublon",
+                    body = "Texte local",
+                    updatedAt = baseTime,
+                    remoteName = ""
+                )
+            )
+        )
+
+        assertNull(result.failure)
+        assertEquals(0, result.uploaded)
+        assertEquals(0, result.downloaded)
+        assertEquals(1, result.notes.size)
+        assertEquals("Doublon.md", result.notes.single().remoteName)
+        assertEquals(
+            Instant.parse("2026-12-08T09:00:00Z").toEpochMilli(),
+            result.notes.single().updatedAt
+        )
+        // Read to compare, never written back.
+        assertEquals(listOf("MKCOL", "PROPFIND", "GET"), (1..3).map { server.takeRequest().method })
+        assertEquals(3, server.requestCount)
     }
 
     @Test

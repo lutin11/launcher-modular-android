@@ -67,15 +67,18 @@ Estimations : S ≈ < ½ journée, M ≈ 1–3 jours, L ≈ > 1 semaine.
 
 **Statut (lot suivant, 2026-12-08)** : étape 1 achevée. API publiques :
 `CalculatorTest`, `MarkdownToPlainTextTest`, `SameHostRedirectGuardTest` ;
-parseurs et stores : `XmltvParsingTest` (15 cas), `RssParsingTest` (25),
-`NextcloudWebDavTest` (26 : WebDAV, CalDAV/ICS, Notes) et `StoreMappingTest`
-(22), plus `AndroidEnvironmentSmokeTest` (3) qui vérifie le montage — 114 tests,
+parseurs et stores : `XmltvParsingTest` (15 cas), `RssParsingTest` (26),
+`NextcloudWebDavTest` (27 : WebDAV, CalDAV/ICS, Notes) et `StoreMappingTest`
+(22), plus `AndroidEnvironmentSmokeTest` (3) qui vérifie le montage — 116 tests,
 0 échec, `testDebugUnitTest` en CI. Les parseurs étant liés à
 `android.util.Xml`, `Uri.decode` et `SharedPreferences`, ils sont couverts sur
 JVM sous Robolectric (SDK simulé 35) plutôt qu'en extrayant un `parse(raw)`
 sans `Context` : les helpers atteints par les tests passent de `private` à
-`internal`, aucun comportement n'est changé. Reste les étapes 2 (ViewModel) et
-3 (UI Compose).
+`internal`, aucun comportement n'est changé. Les quatre limites relevées par
+l'étape 1 ont été corrigées depuis : dates RSS entourées de blancs comprises,
+lien d'article choisi selon `rel`, réponse HTML refusée comme « Not a feed »,
+note locale reprenant son fichier distant au lieu de le dupliquer. Reste les
+étapes 2 (ViewModel) et 3 (UI Compose).
 
 `app/src/` ne contient que `main` et `debug` : pas de `test/`, pas
 d'`androidTest/`. Tout comportement non trivial (calculatrice, parseurs
@@ -302,7 +305,7 @@ affiche bien son état d'erreur existant. Pas besoin de dépendance type Timber.
 | 6 | P2-6 préférences, puis P3 | Optimisations et hygiène |
 
 Avancement : ordre 1 fait (lot Weblate côté dépôt, projet hosted.weblate.org
-à créer par le mainteneur) ; ordre 2 fait (114 tests JVM — API publiques,
+à créer par le mainteneur) ; ordre 2 fait (116 tests JVM — API publiques,
 parseurs XMLTV/RSS/CalDAV/WebDAV, stores JSON — et étape « Tests unitaires JVM »
 en CI) ; ordre 3 (packages et découpage de `HomePage.kt`/`LauncherApp.kt`) à
 venir.

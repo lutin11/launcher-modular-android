@@ -611,8 +611,19 @@ internal fun fetchArticles(client: OkHttpClient, feed: RssFeed): List<RssArticle
         val body = response.body?.string().orEmpty()
         if (body.length > 2_000_000)
             throw IllegalStateException("Feed too large")
+        // An address that points at a web site rather than at a feed answers
+        // with a page. Reading it would give no item and the page would say
+        // "no articles" instead of reporting a broken feed.
+        if (looksLikeHtml(body))
+            throw IllegalStateException("Not a feed")
         return parseFeed(body, feed)
     }
+}
+
+/** Whether the answer starts like a web page (the shape a wrong URL gives). */
+private fun looksLikeHtml(body: String): Boolean {
+    val start = body.trimStart().take(512).lowercase(java.util.Locale.ROOT)
+    return start.startsWith("<!doctype html") || start.startsWith("<html")
 }
 
 internal fun parseFeed(xml: String, feed: RssFeed): List<RssArticle> {
@@ -622,7 +633,11 @@ internal fun parseFeed(xml: String, feed: RssFeed): List<RssArticle> {
     var event = parser.eventType
     var channelTitle = feed.title.ifBlank { domainOf(feed.url) }
     var currentTitle: String? = null
+    // An item can carry several links: the one the reader opens is the item
+    // address (no rel, or rel="alternate"); other relations (self, hub, via,
+    // enclosure) only stand in when the item offers nothing better.
     var currentLink: String? = null
+    var otherLink: String? = null
     var currentDate: Long = 0L
     var inItem = false
     var channelDepth = -1
@@ -641,6 +656,7 @@ internal fun parseFeed(xml: String, feed: RssFeed): List<RssArticle> {
                     itemDepth = depth
                     currentTitle = null
                     currentLink = null
+                    otherLink = null
                     currentDate = 0L
                 }
                 "title" -> {
@@ -655,8 +671,17 @@ internal fun parseFeed(xml: String, feed: RssFeed): List<RssArticle> {
                     }
                 }
                 "link" -> if (inItem) {
+                    val relation = parser.getAttributeValue(null, "rel")
                     val href = parser.getAttributeValue(null, "href")
-                    currentLink = if (!href.isNullOrBlank()) href else parser.nextText()
+                    val target = if (!href.isNullOrBlank()) href else parser.nextText()
+                    if (relation.isNullOrBlank() ||
+                        relation.equals("alternate", ignoreCase = true)
+                    ) {
+                        if (currentLink.isNullOrBlank())
+                            currentLink = target
+                    } else if (otherLink.isNullOrBlank()) {
+                        otherLink = target
+                    }
                 }
                 "pubDate", "updated", "published", "date" -> if (inItem && depth == itemDepth + 1)
                     currentDate = parseFeedDate(parser.nextText())
@@ -665,7 +690,7 @@ internal fun parseFeed(xml: String, feed: RssFeed): List<RssArticle> {
                 "item", "entry" -> {
                     if (inItem) {
                         val title = currentTitle.orEmpty()
-                        val link = resolveLink(currentLink, feed.url)
+                        val link = resolveLink(currentLink ?: otherLink, feed.url)
                         if (title.isNotBlank() || link.isNotBlank()) {
                             result.add(
                                 RssArticle(
@@ -700,6 +725,9 @@ internal fun domainOf(url: String): String =
     runCatching { URI(url).host.orEmpty() }.getOrDefault(url)
 
 internal fun parseFeedDate(value: String): Long {
+    // A feed written by an editor puts the value on its own line: the
+    // whitespace around it is not part of the date.
+    val text = value.trim()
     val formats = listOf(
         "EEE, dd MMM yyyy HH:mm:ss zzz",
         "EEE, dd MMM yyyy HH:mm:ss Z",
@@ -710,7 +738,7 @@ internal fun parseFeedDate(value: String): Long {
         val parsed = runCatching {
             java.text.SimpleDateFormat(pattern, java.util.Locale.US)
                 .apply { isLenient = true }
-                .parse(value)?.time
+                .parse(text)?.time
         }.getOrNull()
         if (parsed != null)
             return parsed

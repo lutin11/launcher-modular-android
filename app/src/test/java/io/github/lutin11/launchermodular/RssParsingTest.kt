@@ -144,9 +144,9 @@ class RssParsingTest {
     }
 
     @Test
-    fun `the last link element of an entry wins whatever its relation`() {
-        // The reader does not look at rel, so the last <link> is the one kept:
-        // feeds that send a self link first would otherwise never be openable.
+    fun `the alternate link of an entry wins over a self link`() {
+        // Feeds often announce themselves first; the address the reader opens
+        // is the alternate one, whatever the order of the two elements.
         val document = xml(
             """
             <feed>
@@ -160,9 +160,42 @@ class RssParsingTest {
             """
         )
 
-        val articles = parseFeed(document, RssFeed(id = "f", url = "https://journal.example.org/atom"))
+        val articles = parseFeed(
+            document,
+            RssFeed(id = "f", url = "https://journal.example.org/atom")
+        )
 
         assertEquals("https://journal.example.org/article/1", articles.first().link)
+    }
+
+    @Test
+    fun `the first alternate link is kept and a self link only stands alone`() {
+        val document = xml(
+            """
+            <feed>
+              <title>Liens en desordre</title>
+              <entry>
+                <title>Deux alternate</title>
+                <link rel="alternate" href="https://journal.example.org/premier"/>
+                <link rel="enclosure" href="https://journal.example.org/fichier.mp3"/>
+                <link rel="alternate" href="https://journal.example.org/second"/>
+              </entry>
+              <entry>
+                <title>Un seul lien self</title>
+                <link rel="self" href="https://journal.example.org/atom/2"/>
+              </entry>
+            </feed>
+            """
+        )
+
+        val articles = parseFeed(
+            document,
+            RssFeed(id = "f", url = "https://journal.example.org/atom")
+        )
+
+        assertEquals("https://journal.example.org/premier", articles.first().link)
+        // Nothing better than the self address: it is better than nothing.
+        assertEquals("https://journal.example.org/atom/2", articles.last().link)
     }
 
     @Test
@@ -290,11 +323,9 @@ class RssParsingTest {
     }
 
     @Test
-    fun `a date written on its own line is not understood`() {
-        // Known limit: the value is handed to the date formats as it stands,
-        // and SimpleDateFormat refuses leading whitespace. Pretty printed
-        // feeds therefore lose their dates. Kept as a record: if the reader
-        // starts trimming, this test must be updated on purpose.
+    fun `a date written on its own line is understood`() {
+        // Editors indent the value; the whitespace around it is dropped before
+        // the formats are tried.
         val articles = parseFeed(
             rss(
                 """
@@ -310,7 +341,10 @@ class RssParsingTest {
             RssFeed(id = "f", url = "https://blog.example.org/feed")
         )
 
-        assertEquals(0L, articles.first().date)
+        assertEquals(
+            java.time.Instant.parse("2026-12-08T10:00:00Z").toEpochMilli(),
+            articles.first().date
+        )
     }
 
     @Test
@@ -356,18 +390,19 @@ class RssParsingTest {
     }
 
     @Test
-    fun `an html answer gives no article rather than a wrong one`() {
+    fun `an html answer is refused as not a feed`() {
         server.enqueue(
             MockResponse().setResponseCode(200)
                 .setBody("<!DOCTYPE html><html><body>Page web</body></html>")
         )
 
-        // Unlike the TV guide, the feed page does not sniff the answer: a web
-        // page has no <item>, so the reader hands back nothing and the page
-        // shows "no articles" instead of an error. Recorded as it behaves.
-        val articles = fetchArticles(OkHttpClient(), feedAt("/page.html"))
+        // A web page has no <item>: reading it would leave the page saying
+        // "no articles" instead of reporting the feed as broken.
+        val failure = assertThrows(IllegalStateException::class.java) {
+            fetchArticles(OkHttpClient(), feedAt("/page.html"))
+        }
 
-        assertTrue(articles.isEmpty())
+        assertEquals("Not a feed", failure.message)
     }
 
     @Test

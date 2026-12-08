@@ -1003,7 +1003,7 @@ par classe.
   de test, ce qui reste ouvert), README (Robolectric simule le framework,
   toujours sans appareil), statut P1-1 et avancement dans `AUDIT_ARCHI.md`.
 
-### Limites de production relevées (constatées, documentées, non changées)
+### Limites de production relevées (constatées ici, corrigées depuis : lot 3 bis)
 
 - RSS : une date écrite sur sa propre ligne (blancs autour de la valeur) n'est
   pas comprise → article non daté. Verrouillé par
@@ -1034,3 +1034,52 @@ par classe.
 - `@Config(sdk = [35])` aligné sur le `targetSdk` ; la compatibilité de
   Robolectric 4.18.1 avec API 35 est prouvée par le test de fumée exécuté ici.
 - Non fait : passation sur appareil (aucune UI couverte).
+
+## Lot 3 bis — correction des quatre limites de production (2026-12-08)
+
+### Objectif
+
+Corriger les quatre limites relevées par le lot 3 et les verrouiller par les
+tests correspondants. Aucun autre changement de comportement.
+
+### Changements
+
+- `RssPage.kt` — `parseFeedDate` écarte d'abord les blancs autour de la valeur
+  (`trim()`) : une date écrite sur sa propre ligne n'est plus un article non
+  daté.
+- `RssPage.kt` — lien d'un élément : le lien retenu est celui sans `rel` ou
+  `rel="alternate"` (le premier rencontré) ; les autres relations (self, hub,
+  via, enclosure) ne servent que de repli quand l'élément n'offre aucune
+  adresse d'article. Le dernier `<link>` ne gagne plus.
+- `RssPage.kt` — `fetchArticles` refuse une réponse qui commence comme une
+  page web (`<!doctype html` ou `<html`) avec `IllegalStateException`
+  « Not a feed », à la manière du « Not XMLTV » du guide TV : la page signale
+  un abonnement cassé au lieu d'afficher « aucun article ».
+- `NotesSync.kt` — une note locale sans nom distant cherche un fichier du
+  serveur qui porte exactement le nom attendu (`expectedFileName`) et
+  n'est la référence d'aucune autre note ; si son texte est identique, la
+  note reprend ce fichier (nom et date distants), sans upload ni download.
+  À texte différent l'ancien comportement reste : upload sous un nom « (2) »
+  et redescente du fichier distant, les deux textes étant conservés.
+  `uniqueFileName` s'appuie sur le nouveau `fileNameStem`, partagé avec
+  `expectedFileName`.
+- Tests : dans `RssParsingTest`, attentes retournées pour
+  `a date written on its own line is understood`,
+  `an html answer is refused as not a feed` et
+  `the alternate link of an entry wins over a self link` ; ajout de
+  `the first alternate link is kept and a self link only stands alone`. Dans
+  `NextcloudWebDavTest`, `a name already used on the server gets a suffix`
+  devient `a different text keeps its own file beside the colliding name`
+  (collision à textes différents : « (2) » + redescente assumés) et ajout de
+  `a note whose remote file still holds its text is adopted` (trois requêtes
+  — MKCOL, PROPFIND, GET —, aucun upload ni download).
+
+### Vérifications de ce lot
+
+- `./gradlew testDebugUnitTest` : BUILD SUCCESSFUL — **116 tests, 0 échec**
+  (`RssParsingTest` 25 → 26, `NextcloudWebDavTest` 26 → 27).
+- `./gradlew assembleDebug lintDebug` : BUILD SUCCESSFUL, 0 problème hors
+  baseline.
+- La section « Limites de production » du lot 3 reste le constat d'origine.
+- Non fait : passation sur appareil (les quatre chemins restent couverts
+  seulement sous Robolectric).

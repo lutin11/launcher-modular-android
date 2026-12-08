@@ -137,6 +137,23 @@ class NextcloudNotesClient(private val settings: NotesSyncSettings) {
                 val note = working[index]
                 if (note.remoteName.isNotEmpty())
                     continue
+                // A note that lost its remote name (reinstalled app, older
+                // release) takes back the file that still holds exactly its
+                // text, rather than adding a copy of that file to the notes.
+                // Any other text keeps its own file: nothing is overwritten.
+                val lost = remoteByName.values.firstOrNull { remote ->
+                    remote.name.equals(expectedFileName(note.title), ignoreCase = true) &&
+                        working.none { it.remoteName == remote.name }
+                }
+                if (lost != null &&
+                    runCatching { download(lost) }.getOrNull() == note.body
+                ) {
+                    working[index] = note.copy(
+                        remoteName = lost.name,
+                        updatedAt = lost.modifiedAt
+                    )
+                    continue
+                }
                 val name = uniqueFileName(note.title, usedNames)
                 upload(note, name)
                 working[index] = note.copy(
@@ -357,7 +374,7 @@ class NextcloudNotesClient(private val settings: NotesSyncSettings) {
         else runCatching { URI("$base/").resolve(href).toString() }.getOrDefault(href)
 
     private fun uniqueFileName(title: String, used: Set<String>): String {
-        val stem = sanitizeName(title).ifBlank { "Note" }
+        val stem = fileNameStem(title)
         var candidate = "$stem.md"
         var index = 2
         while (used.any { it.equals(candidate, ignoreCase = true) }) {
@@ -366,6 +383,11 @@ class NextcloudNotesClient(private val settings: NotesSyncSettings) {
         }
         return candidate
     }
+
+    /** The file name a note title maps to, before any de-duplication. */
+    private fun expectedFileName(title: String): String = "${fileNameStem(title)}.md"
+
+    private fun fileNameStem(title: String): String = sanitizeName(title).ifBlank { "Note" }
 
     private fun sanitizeName(rawValue: String): String {
         var value = rawValue.replace(Regex("[\\\\/:*?\"<>|]"), "-")
