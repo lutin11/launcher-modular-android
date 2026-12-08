@@ -98,7 +98,7 @@ Plan par ordre de rentabilité :
 
 ### P1-2 — Pas de couche de données : trois patterns d'état coexistent
 
-**Statut (lots 6 à 8, 2026-12-08)** : engagé selon l'option 1 (container
+**Statut (lots 6 à 9, 2026-12-08)** : engagé selon l'option 1 (container
 manuel, aucun Hilt). Fondations : `LauncherApplication` (déclaré dans le
 manifeste)
 expose un `AppContainer` paresseux (`data/AppContainer.kt`) ; helper
@@ -128,14 +128,25 @@ garde « aucun lecteur connu ⇒ commande ignorée » passent dans le ViewModel
 ; l'écho du volume et le drapeau de glisser restent à la page pour qu'une
 sonde n'écrase pas un doigt en cours de glisse, et le bouton de test du
 dialogue reste dans le dialogue (il sonde la saisie en cours, pas l'état
-sauvegardé). Sites
-`remember { Store(context) }` : 18 → 12.
+sauvegardé). Cinquième page, **Nextcloud dossiers** (lot 9 — compte
+partagé + cache de listing : `data/NextcloudFoldersRepository.kt` et
+`ui/NextcloudFoldersViewModel.kt`) ; le cache de listing, jusqu'ici
+`object` global du fichier de page (`pattern C` de l'audit), devient une
+classe `data/NextcloudFoldersCache.kt` tenue par le container — premier pas
+de ce pattern ; les téléchargements (archive d'un dossier, fichiers
+sélectionnés) passent par le dépôt sous `Dispatchers.IO`, l'intention de
+partage reste dans la page (sa chooser porte déjà son drapeau de tâche) ;
+la sauvegarde des réglages n'efface le cache que si le compte ou le dossier
+de départ a réellement changé, comme avant. Sites
+`remember { Store(context) }` : 18 → 10.
 Déviation assumée : pas d'interface par dépôt — l'injection par
 constructeur suffit à la testabilité (testée : `RssRepositoryTest` avec
 MockWebServer sur dispatcher par chemin, `TodoViewModelTest`,
-`NotesRepositoryTest`, `NotesViewModelTest` et `KodiViewModelTest` pour
-leur moitié synchrone, `KodiRepositoryTest`).
-Reste : Nextcloud (dossiers et calendrier), Tvheadend, guide XMLTV,
+`NotesRepositoryTest`, `NotesViewModelTest`, `KodiViewModelTest` et
+`NextcloudFoldersViewModelTest` pour leur moitié synchrone,
+`KodiRepositoryTest`, `NextcloudFoldersRepositoryTest`).
+Reste : calendrier Nextcloud (les dossiers sont faits), Tvheadend, guide
+XMLTV,
 stores locaux restants, puis `PageCache` et `NotificationFeed` (pattern C)
 remontés dans le container au fil des pages. Voir §3 de
 `docs/ARCHITECTURE.md` pour le patron et l'état de migration.
@@ -414,7 +425,8 @@ en CI) ; ordre 3 fait (paquets `ui/`/`data/`, coquille à la racine,
 `HomePage.kt` et `LauncherApp.kt` découpés sous 800 lignes) ; ordre 4 fait
 (baseline lint réduite à 32 entrées commentées, étapes 4–5 de P1-3
 bouclées) ; ordre 5 engagé (fondations du container + pages Todo, RSS,
-Notes et Kodi migrées, la convergence continue page par page).
+Notes, Kodi et Nextcloud dossiers migrées, la convergence continue page
+par page).
 
 ## 6. Ce que cet audit ne recommande pas
 

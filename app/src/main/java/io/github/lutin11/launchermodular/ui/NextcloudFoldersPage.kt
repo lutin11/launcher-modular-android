@@ -44,6 +44,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -68,315 +69,52 @@ import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.json.JSONArray
-import org.json.JSONObject
+import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.lutin11.launchermodular.R
+import io.github.lutin11.launchermodular.data.appContainer
 import io.github.lutin11.launchermodular.data.DavEntry
 import io.github.lutin11.launchermodular.data.FoldersFailure
 import io.github.lutin11.launchermodular.data.NextcloudAccount
-import io.github.lutin11.launchermodular.data.NextcloudAccountStore
 import io.github.lutin11.launchermodular.data.NextcloudFoldersClient
-import io.github.lutin11.launchermodular.data.PageConfigStore
 import io.github.lutin11.launchermodular.data.normalizeDavPath
-
-private data class FoldersCacheKey(
-    val accountUrl: String,
-    val accountUser: String,
-    val basePath: String
-)
-
-/**
- * Keeps the last listing of every visited folder, in memory and on disk, so
- * that coming back to the page shows the files immediately instead of asking
- * the server again. The account and the starting folder are part of the key:
- * changing them invalidates the cached listing.
- */
-private object NextcloudFoldersCache {
-
-    private const val VERSION = 1
-    private val pages =
-        mutableMapOf<String, Pair<FoldersCacheKey, MutableMap<String, List<DavEntry>>>>()
-
-    @Synchronized
-    fun get(
-        context: Context,
-        pageId: String,
-        key: FoldersCacheKey,
-        path: String
-    ): List<DavEntry>? = folders(context, pageId, key)[path]
-
-    @Synchronized
-    fun put(
-        context: Context,
-        pageId: String,
-        key: FoldersCacheKey,
-        path: String,
-        entries: List<DavEntry>
-    ) {
-        val folders = folders(context, pageId, key)
-        folders[path] = entries
-        write(context, pageId, key, folders)
-    }
-
-    @Synchronized
-    fun clear(context: Context, pageId: String) {
-        pages.remove(pageId)
-        runCatching { cacheFile(context, pageId).delete() }
-    }
-
-    private fun folders(
-        context: Context,
-        pageId: String,
-        key: FoldersCacheKey
-    ): MutableMap<String, List<DavEntry>> {
-        pages[pageId]?.let { (storedKey, folders) ->
-            if (storedKey == key)
-                return folders
-        }
-        val folders = read(context, pageId, key) ?: mutableMapOf()
-        pages[pageId] = key to folders
-        return folders
-    }
-
-    private fun cacheFile(context: Context, pageId: String): File {
-        val safeName = pageId
-            .map { if (it.isLetterOrDigit() || it == '-' || it == '_') it else '_' }
-            .joinToString("")
-        val directory = File(
-            context.applicationContext.filesDir,
-            "nextcloud_folders_cache"
-        )
-        if (!directory.exists())
-            directory.mkdirs()
-        return File(directory, "$safeName.json")
-    }
-
-    private fun write(
-        context: Context,
-        pageId: String,
-        key: FoldersCacheKey,
-        folders: Map<String, List<DavEntry>>
-    ) {
-        runCatching {
-            val folderObject = JSONObject()
-            folders.forEach { (path, entries) ->
-                val array = JSONArray()
-                entries.forEach { entry ->
-                    array.put(
-                        JSONObject()
-                            .put("name", entry.name)
-                            .put("path", entry.path)
-                            .put("folder", entry.isFolder)
-                            .put("size", entry.size)
-                    )
-                }
-                folderObject.put(path, array)
-            }
-            val root = JSONObject()
-                .put("version", VERSION)
-                .put("url", key.accountUrl)
-                .put("user", key.accountUser)
-                .put("base", key.basePath)
-                .put("folders", folderObject)
-            val file = cacheFile(context, pageId)
-            val temp = File(
-                file.parentFile ?: context.applicationContext.filesDir,
-                "${file.name}.tmp"
-            )
-            temp.writeText(root.toString(), Charsets.UTF_8)
-            if (!temp.renameTo(file)) {
-                file.writeText(root.toString(), Charsets.UTF_8)
-                temp.delete()
-            }
-        }
-    }
-
-    private fun read(
-        context: Context,
-        pageId: String,
-        key: FoldersCacheKey
-    ): MutableMap<String, List<DavEntry>>? = runCatching {
-        val file = cacheFile(context, pageId)
-        if (!file.exists())
-            return@runCatching null
-        val root = JSONObject(file.readText(Charsets.UTF_8))
-        if (root.optInt("version", 0) != VERSION)
-            return@runCatching null
-        if (root.optString("url") != key.accountUrl)
-            return@runCatching null
-        if (root.optString("user") != key.accountUser)
-            return@runCatching null
-        if (root.optString("base") != key.basePath)
-            return@runCatching null
-        val folders = root.optJSONObject("folders") ?: return@runCatching null
-        val result = mutableMapOf<String, List<DavEntry>>()
-        folders.keys().forEach { path ->
-            val array = folders.optJSONArray(path) ?: return@forEach
-            val entries = buildList {
-                for (index in 0 until array.length()) {
-                    val value = array.optJSONObject(index) ?: continue
-                    add(
-                        DavEntry(
-                            name = value.optString("name"),
-                            path = value.optString("path"),
-                            isFolder = value.optBoolean("folder"),
-                            size = value.optLong("size")
-                        )
-                    )
-                }
-            }
-            result[path] = entries
-        }
-        result
-    }.getOrNull()
-}
 
 @Composable
 fun NextcloudFoldersPage(pageId: String) {
     val context = LocalContext.current
-    val accountStore = remember { NextcloudAccountStore(context) }
-    val configStore = remember { PageConfigStore(context) }
-    val scope = rememberCoroutineScope()
-    val storedConfig = remember(pageId) { configStore.load(pageId) }
-    var account by remember { mutableStateOf(accountStore.load()) }
-    var basePath by remember(pageId) {
-        mutableStateOf(normalizeDavPath(storedConfig.optString("basePath", "/")))
-    }
-    val cacheKey = remember(account, basePath) {
-        FoldersCacheKey(account.url, account.user, basePath)
-    }
-    var currentPath by remember(pageId) { mutableStateOf(basePath) }
-    var history by remember { mutableStateOf<List<String>>(emptyList()) }
-    var entries by remember(pageId, cacheKey) {
-        mutableStateOf(
-            NextcloudFoldersCache.get(context, pageId, cacheKey, basePath)
-                ?: emptyList()
+    val viewModel: NextcloudFoldersViewModel =
+        viewModel(
+            factory = NextcloudFoldersViewModel.factory(appContainer(context), pageId)
         )
-    }
-    var selected by remember { mutableStateOf<Set<String>>(emptySet()) }
-    var loading by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var downloadMessage by remember { mutableStateOf<String?>(null) }
-    var downloading by remember { mutableStateOf(false) }
+    val state by viewModel.state.collectAsState()
+    val account = state.account
+    val basePath = state.basePath
+    val currentPath = state.currentPath
+    val history = state.history
+    val entries = state.entries
+    val selected = state.selected
+    val loading = state.loading
+    val error = state.error
+    val downloadMessage = state.downloadMessage
+    val downloading = state.downloading
     var showSettings by remember { mutableStateOf(false) }
-
-    /**
-     * Shows the cached listing when there is one. [force] is used by the
-     * refresh icon and by pull-to-refresh; it always queries the server.
-     */
-    fun load(path: String, force: Boolean = false) {
-        if (!account.configured)
-            return
-        if (!force) {
-            val stored = NextcloudFoldersCache.get(context, pageId, cacheKey, path)
-            if (stored != null) {
-                entries = stored
-                error = null
-                return
-            }
-        }
-        val currentAccount = account
-        val currentKey = cacheKey
-        scope.launch {
-            loading = true
-            error = null
-            val result = withContext(Dispatchers.IO) {
-                val listing = NextcloudFoldersClient(currentAccount, basePath).list(path)
-                if (listing.failure == null)
-                    NextcloudFoldersCache.put(
-                        context,
-                        pageId,
-                        currentKey,
-                        path,
-                        listing.entries
-                    )
-                listing
-            }
-            loading = false
-            if (result.failure == null) {
-                entries = result.entries
-            } else {
-                error = foldersErrorMessage(context, result.failure, result.httpCode)
-            }
-        }
-    }
 
     LaunchedEffect(account, basePath, currentPath) {
         if (account.configured)
-            load(currentPath)
+            viewModel.load(currentPath)
     }
 
-    fun openFolder(entry: DavEntry) {
-        if (!entry.isFolder)
-            return
-        history = history + currentPath
-        entries = emptyList()
-        error = null
-        currentPath = entry.path
-        selected = emptySet()
-    }
-
-    fun goBack() {
-        if (history.isEmpty())
-            return
-        entries = emptyList()
-        error = null
-        currentPath = history.last()
-        history = history.dropLast(1)
-        selected = emptySet()
-    }
-
-    BackHandler(enabled = history.isNotEmpty()) { goBack() }
+    BackHandler(enabled = history.isNotEmpty()) { viewModel.goBack() }
 
     if (showSettings) {
         FoldersSettingsDialog(
             initialAccount = account,
             initialBasePath = basePath,
             onSave = { updatedAccount, updatedBasePath ->
-                accountStore.save(updatedAccount)
-                configStore.save(
-                    pageId,
-                    JSONObject().put("basePath", updatedBasePath)
-                )
-                if (updatedAccount != account || updatedBasePath != basePath)
-                    NextcloudFoldersCache.clear(context, pageId)
-                account = updatedAccount
-                basePath = updatedBasePath
-                currentPath = updatedBasePath
-                history = emptyList()
-                entries = emptyList()
-                selected = emptySet()
-                error = null
+                viewModel.saveSettings(updatedAccount, updatedBasePath)
                 showSettings = false
             },
             onDismiss = { showSettings = false }
         )
-    }
-
-    fun downloadFolder(entry: DavEntry) {
-        if (!entry.isFolder || downloading || !account.configured)
-            return
-        scope.launch {
-            downloading = true
-            downloadMessage = context.getString(R.string.folders_downloading)
-            val directory = File(context.cacheDir, "nextcloud-downloads")
-            directory.mkdirs()
-            val target = uniqueDownloadFile(directory, "${entry.name}.zip")
-            val result = withContext(Dispatchers.IO) {
-                NextcloudFoldersClient(account, basePath).downloadFolder(entry, target)
-            }
-            downloading = false
-            if (result.success && target.isFile) {
-                val shared = shareFiles(context, listOf(target))
-                downloadMessage = if (shared)
-                    null
-                else
-                    context.getString(R.string.folders_share_failed)
-            } else {
-                runCatching { target.delete() }
-                downloadMessage = context.getString(R.string.folders_download_failed)
-            }
-        }
     }
 
     Column(
@@ -403,17 +141,7 @@ fun NextcloudFoldersPage(pageId: String) {
                 }
             } else if (selected.isNotEmpty()) {
                 IconButton(onClick = {
-                    if (selected.isNotEmpty())
-                        downloadSelected(
-                            context = context,
-                            account = account,
-                            basePath = basePath,
-                            entries = entries,
-                            selected = selected,
-                            scope = scope,
-                            onDownloading = { downloading = it },
-                            onMessage = { downloadMessage = it }
-                        )
+                    viewModel.downloadSelected()
                 }) {
                     Icon(
                         painter = painterResource(R.drawable.ic_download),
@@ -422,11 +150,7 @@ fun NextcloudFoldersPage(pageId: String) {
                     )
                 }
             }
-            IconButton(onClick = {
-                selected = emptySet()
-                downloadMessage = null
-                load(currentPath, force = true)
-            }) {
+            IconButton(onClick = { viewModel.refresh() }) {
                 Icon(
                     imageVector = Icons.Default.Refresh,
                     contentDescription = stringResource(R.string.sync_now),
@@ -450,7 +174,7 @@ fun NextcloudFoldersPage(pageId: String) {
         ) {
             if (history.isNotEmpty()) {
                 IconButton(
-                    onClick = { goBack() },
+                    onClick = { viewModel.goBack() },
                     modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
@@ -491,7 +215,7 @@ fun NextcloudFoldersPage(pageId: String) {
 
         RefreshableBox(
             refreshing = loading && entries.isNotEmpty(),
-            onRefresh = { load(currentPath, force = true) },
+            onRefresh = { viewModel.load(currentPath, force = true) },
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
@@ -533,7 +257,7 @@ fun NextcloudFoldersPage(pageId: String) {
                             color = MaterialTheme.colorScheme.error,
                             fontSize = 13.sp
                         )
-                        TextButton(onClick = { load(currentPath, force = true) }) {
+                        TextButton(onClick = { viewModel.load(currentPath, force = true) }) {
                             Text(stringResource(R.string.folders_retry))
                         }
                     }
@@ -557,14 +281,11 @@ fun NextcloudFoldersPage(pageId: String) {
                             entry = entry,
                             selected = selected.contains(entry.path),
                             onClick = {
-                                if (entry.isFolder) openFolder(entry)
-                                else selected = if (selected.contains(entry.path))
-                                    selected - entry.path
-                                else
-                                    selected + entry.path
+                                if (entry.isFolder) viewModel.openFolder(entry)
+                                else viewModel.toggleSelected(entry.path)
                             },
                             onDownloadFolder = if (entry.isFolder) {
-                                { downloadFolder(entry) }
+                                { viewModel.downloadFolder(entry) }
                             } else {
                                 null
                             }
@@ -845,78 +566,7 @@ private fun FoldersSettingsDialog(
     )
 }
 
-private fun downloadSelected(
-    context: Context,
-    account: NextcloudAccount,
-    basePath: String,
-    entries: List<DavEntry>,
-    selected: Set<String>,
-    scope: kotlinx.coroutines.CoroutineScope,
-    onDownloading: (Boolean) -> Unit,
-    onMessage: (String?) -> Unit
-) {
-    val chosen = entries.filter { selected.contains(it.path) && !it.isFolder }
-    if (chosen.isEmpty() || !account.configured)
-        return
-    scope.launch {
-        onDownloading(true)
-        onMessage(context.getString(R.string.folders_downloading))
-        val files = mutableListOf<File>()
-        var failed = false
-        withContext(Dispatchers.IO) {
-            val directory = File(context.cacheDir, "nextcloud-downloads")
-            directory.mkdirs()
-            directory.listFiles()?.forEach { it.delete() }
-            val client = NextcloudFoldersClient(account, basePath)
-            chosen.forEach { entry ->
-                val target = uniqueDownloadFile(directory, entry.name)
-                val result = client.download(entry, target)
-                if (result.success)
-                    files.add(target)
-                else
-                    failed = true
-            }
-        }
-        onDownloading(false)
-        if (files.isNotEmpty()) {
-            val shared = shareFiles(context, files)
-            onMessage(
-                when {
-                    !shared -> context.getString(R.string.folders_share_failed)
-                    failed -> context.getString(R.string.folders_download_failed)
-                    else -> null
-                }
-            )
-        } else {
-            onMessage(context.getString(R.string.folders_download_failed))
-        }
-    }
-}
-
-private fun uniqueDownloadFile(directory: File, rawName: String): File {
-    val cleaned = rawName.substringAfterLast('/')
-        .replace(Regex("[\\\\/:*?\"<>|\\u0000-\\u001f]"), "-")
-        .trim()
-        .ifBlank { "file" }
-        .take(120)
-    var file = File(directory, cleaned)
-    if (!file.canonicalPath.startsWith(directory.canonicalPath + File.separator))
-        file = File(directory, "file")
-    if (!file.exists())
-        return file
-    val dot = cleaned.lastIndexOf('.')
-    val stem = if (dot > 0) cleaned.substring(0, dot) else cleaned
-    val extension = if (dot > 0) cleaned.substring(dot) else ""
-    var index = 2
-    while (true) {
-        val candidate = File(directory, "$stem ($index)$extension")
-        if (!candidate.exists())
-            return candidate
-        index++
-    }
-}
-
-private fun shareFiles(context: Context, files: List<File>): Boolean {
+internal fun shareFiles(context: Context, files: List<File>): Boolean {
     return try {
         val uris = files.map {
             FileProvider.getUriForFile(context, "${context.packageName}.files", it)
@@ -948,7 +598,7 @@ private fun shareFiles(context: Context, files: List<File>): Boolean {
     }
 }
 
-private fun foldersErrorMessage(
+internal fun foldersErrorMessage(
     context: Context,
     failure: FoldersFailure?,
     httpCode: Int

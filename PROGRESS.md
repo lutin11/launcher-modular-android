@@ -1424,3 +1424,69 @@ composition, pas le ViewModel.
   stores locaux restants, `PageCache`/`NotificationFeed`) ; tests des
   chemins `viewModelScope` (dépendance `coroutines-test` toujours non
   prise) ; vérification appareil (aucun appareil).
+
+## Lot 9 — migration de la page Nextcloud dossiers (2026-12-08)
+
+### Objectif
+
+Continuer P1-2 (ordre 5) : migrer `NextcloudFoldersPage` — première page à
+tenir un cache global (`object` dans le fichier de page, pattern C de
+l'audit) et un compte Nextcloud partagé avec Notes et le calendrier.
+
+### Changements
+
+- `data/NextcloudFoldersCache.kt` (158 l.) : le cache de listing (mémoire +
+  disque, clé = compte + dossier de départ) descend du fichier de page
+  tel quel, `object` global → classe tenue par le container : une instance
+  par processus, un test JVM peut la construire, la carte mémoire ne survit
+  plus à un graphe quelconque. Premier pas du pattern C ; `PageCache` et
+  `NotificationFeed` suivront avec leurs pages.
+- `data/NextcloudFoldersRepository.kt` (129 l.) : compte partagé
+  (`NextcloudAccountStore`), dossier de départ par page (`PageConfigStore`,
+  normalisé à la lecture), cache, et téléchargements WebDAV sous
+  `Dispatchers.IO` — archive d'un dossier (fichier partiel supprimé en cas
+  d'échec) et fichiers sélectionnés (purge du dossier avant, client
+  construit par opération comme avant). Le garde-fou de nommage
+  `uniqueDownloadFile` (séparateurs, évasion du répertoire, suffixe
+  « (2) ») descend avec eux, `internal` pour le test (règle §12).
+- `ui/NextcloudFoldersViewModel.kt` (258 l.) : `UiState` (compte, dossier
+  de départ, chemin courant, historique, entrées, sélection, chargement,
+  erreur, message et drapeau de téléchargement) ; règles d'origine
+  reproduites — compte non configuré ⇒ aucune requête, cache servi sans
+  réseau sauf rafraîchissement forcé, échec ⇒ entrées conservées et message
+  seul, navigation ⇒ listing/sélection vidés et historique empilé/pilé,
+  sauvegarde des réglages ⇒ écriture du compte partagé et du réglage de
+  page, cache effacé seulement si le compte ou le dossier de départ a
+  réellement changé, navigation réinitialisée. L'effet de démarrage
+  (`LaunchedEffect` sur compte/dossiers) reste observateur de l'état dans
+  la page : ordre des déclenchements inchangé (quirk compris : sauvegarde
+  sans changement laisse la liste vide jusqu'au prochain déclenchement,
+  comme avant — reproduit, pas corrigé).
+- Partage : `shareFiles` reste dans la page (`internal`) — intention et
+  `FileProvider` sont de l'UI, et la chooser porte déjà son
+  `FLAG_ACTIVITY_NEW_TASK`, donc l'appel depuis l'application ne change
+  rien. Les appels d'intention des téléchargements partent du ViewModel.
+- `NextcloudFoldersPage.kt` : 963 → 613 lignes ; plus de stores construits
+  dans la composition (2 sites), plus de cache global.
+
+### Vérifications de ce lot
+
+- `./gradlew clean testDebugUnitTest assembleDebug lintDebug` : BUILD
+  SUCCESSFUL ; **159 tests, 0 échec** (6 `NextcloudFoldersRepositoryTest` :
+  va-et-vient disque du cache entre instances, clé différente jamais servie,
+  effacement mémoire+disque, normalisation du dossier de départ,
+  nommage sûr des téléchargements dont le repli « file » sur le cas « . »
+  et le suffixe numéroté ; 8 `NextcloudFoldersViewModelTest` : lecture
+  initiale des magasins et du cache amorce, `load` sans effet compte
+  incomplet, ouverture/retour avec historique, ouverture d'un fichier sans
+  effet, bascule de sélection, sauvegarde persistée (compte + réglage) et
+  réinitialisation, cache effacé seulement au vrai changement, rafraîchissement
+  qui vide sélection et message) ; lint « 0 errors, 0 warnings » hors
+  baseline.
+- Sites `remember { Store(context) }` : 12 → 10 (18 au départ de P1-2).
+- Docs : §2 (ligne nextcloud_folders), §3 (Done + premier pas pattern C) et
+  §12 de `docs/ARCHITECTURE.md`, statut P1-2 dans `AUDIT_ARCHI.md`.
+- Non fait : la suite de la convergence (calendrier Nextcloud, Tvheadend,
+  XMLTV, stores locaux restants, `PageCache`/`NotificationFeed`) ; tests
+  des chemins `viewModelScope` (réseau, `coroutines-test` toujours non
+  prise) ; vérification appareil (aucun appareil).

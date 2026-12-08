@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import io.github.lutin11.launchermodular.LauncherApplication
 import okhttp3.OkHttpClient
+import java.io.File
 import java.util.concurrent.TimeUnit
 
 /**
@@ -43,6 +44,25 @@ class AppContainer(val application: Application) {
     val kodiStore: KodiStore by lazy { KodiStore(application) }
 
     val kodiRepository: KodiRepository by lazy { KodiRepository(kodiStore) }
+
+    val nextcloudAccountStore: NextcloudAccountStore by lazy {
+        NextcloudAccountStore(application)
+    }
+
+    val pageConfigStore: PageConfigStore by lazy { PageConfigStore(application) }
+
+    val nextcloudFoldersCache: NextcloudFoldersCache by lazy {
+        NextcloudFoldersCache(application)
+    }
+
+    val nextcloudFoldersRepository: NextcloudFoldersRepository by lazy {
+        NextcloudFoldersRepository(
+            nextcloudAccountStore,
+            pageConfigStore,
+            nextcloudFoldersCache,
+            File(application.cacheDir, "nextcloud-downloads")
+        )
+    }
 
     val rssStore: RssStore by lazy { RssStore(application) }
 

@@ -75,7 +75,7 @@ network clients and caches under `data/`.
 | `home` | `ui/HomePage.kt`, `ui/HomeSearch.kt`, `ui/HomeClockWeather.kt`, `ui/HomeWidgets.kt` | system providers, OpenWeatherMap |
 | `clock` | `ui/ClockPage.kt`, `ui/ClockSettings.kt` | DSEG7 fonts (§10), system alarms |
 | `notes` | `ui/NotesPage.kt`, `ui/NotesViewModel.kt`, `ui/NotesSettings.kt`, `ui/NoteEditor.kt`, `data/NotesRepository.kt` | local + Nextcloud WebDAV |
-| `nextcloud_folders` | `ui/NextcloudFoldersPage.kt`, `data/NextcloudFolders.kt` | WebDAV |
+| `nextcloud_folders` | `ui/NextcloudFoldersPage.kt`, `ui/NextcloudFoldersViewModel.kt`, `data/NextcloudFolders.kt`, `data/NextcloudFoldersRepository.kt`, `data/NextcloudFoldersCache.kt` | WebDAV |
 | `nextcloud_calendar` | `ui/NextcloudCalendarPage.kt`, `ui/NextcloudCalendarViews.kt` | CalDAV |
 | `calendar` | `ui/CalendarPage.kt` | `CalendarContract.Instances` |
 | `todo` | `ui/TodoPage.kt`, `ui/TodoViewModel.kt` | local |
@@ -119,19 +119,22 @@ network clients and caches under `data/`.
   with `appContainer(context)`, obtains its ViewModel through the container
   factory, and renders `StateFlow<UiState>`; only purely visual state (scroll
   position, open dialogs, text drafts) stays in `remember`. A migrated page
-  = ViewModel + `StateFlow` + a repository a JVM test can build. Done: Todo
-  (local pattern, `ui/TodoViewModel.kt`), RSS (network pattern:
+  = ViewModel + `StateFlow` + a repository a JVM test can build. Done:
+  Todo (local pattern, `ui/TodoViewModel.kt`); RSS (network pattern:
   `data/RssRepository.kt` + `ui/RssViewModel.kt`, store and parsing in
-  `data/RssStore.kt` and `data/RssParsing.kt`) and Notes (store + remote
-  sync: `data/NotesRepository.kt` + `ui/NotesViewModel.kt`; the
-  `MarkdownTutorialStore` moved from `ui/Markdown.kt` to `data/`) and Kodi
-  (saved servers + polling: `data/KodiRepository.kt` +
-  `ui/KodiViewModel.kt`; the three-second loop stays with the composable —
-  the ViewModel outlives the page — while the editor rules, the commands
-  and the failure mapping moved). Next, page
-  by page: the Nextcloud pages, Tvheadend, the XMLTV guide, the
-  remaining local stores, then `PageCache` and `NotificationFeed` lose their
-  global mutable state. Deviation from the audit, assumed: repositories
+  `data/RssStore.kt` and `data/RssParsing.kt`); Notes (store + remote
+  sync: `data/NotesRepository.kt` + `ui/NotesViewModel.kt`, with
+  `MarkdownTutorialStore` moved to `data/`); Kodi (saved servers +
+  polling: `data/KodiRepository.kt` + `ui/KodiViewModel.kt` — the
+  three-second loop stays with the composable because the ViewModel
+  outlives the page); Nextcloud folders (shared account + listing cache:
+  `data/NextcloudFoldersRepository.kt` + `ui/NextcloudFoldersViewModel.kt`,
+  the page's listing cache moved from a global `object` to the container
+  instance `data/NextcloudFoldersCache.kt`, the first step of the audit's
+  pattern C). Next, page by page: the Nextcloud calendar, Tvheadend, the
+  XMLTV guide, the remaining local stores, then `PageCache`
+  and `NotificationFeed` lose their global mutable state. Deviation from
+  the audit, assumed: repositories
   take their dependencies through the constructor instead of sitting behind
   interfaces — one implementation each, and injection, not an interface, is
   what makes them testable.
@@ -271,7 +274,9 @@ key set as the source. Fastlane metadata exists for `en-US` and `fr-FR`.
   (`TodoViewModelTest`), the Notes data layer (`NotesRepositoryTest`) and its
   ViewModel (`NotesViewModelTest`, synchronous half only), the Kodi data
   layer and its ViewModel (`KodiRepositoryTest`, `KodiViewModelTest`,
-  synchronous half only) and the local
+  synchronous half only), the Nextcloud folders data layer and its
+  ViewModel (`NextcloudFoldersRepositoryTest`,
+  `NextcloudFoldersViewModelTest`, synchronous half only) and the local
   stores (`StoreMappingTest`).
   `AndroidEnvironmentSmokeTest` checks the Robolectric setup itself: if it
   fails, the other Android tests mean nothing. Parsing and request helpers
@@ -282,7 +287,8 @@ key set as the source. Fastlane metadata exists for `en-US` and `fr-FR`.
   The first Robolectric run downloads the simulated SDK (cached on CI).
   Compose UI is not covered; migrated ViewModels are covered through their
   repositories, and the synchronous half of `TodoViewModel`,
-  `NotesViewModel` and `KodiViewModel` directly — the `viewModelScope`
+  `NotesViewModel`, `KodiViewModel` and `NextcloudFoldersViewModel`
+  directly — the `viewModelScope`
   paths would need `kotlinx-coroutines-test`, a dependency not taken.
 - Debug builds add `READ_EXTERNAL_STORAGE` (debug manifest) and the
   `10.0.2.2` trust. The release APK is unsigned by default; a real signing
