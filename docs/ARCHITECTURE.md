@@ -217,9 +217,18 @@ key set as the source. Fastlane metadata exists for `en-US` and `fr-FR`.
 ## 12. Build and release
 
 - `./gradlew assembleDebug` / `assembleRelease`; lint with `lintDebug`
-  (baseline in `app/lint-baseline.xml`). CI
-  (`.github/workflows/android-build.yml`) builds debug+release and runs lint
-  on pushes to `main`.
+  (baseline in `app/lint-baseline.xml`); JVM unit tests with
+  `testDebugUnitTest`. CI
+  (`.github/workflows/android-build.yml`) runs the tests, builds debug+release
+  and runs lint on pushes to `main`.
+- **JVM tests** (`app/src/test/java/…`, JUnit 4, no device and no Robolectric):
+  the search-bar `Calculator`, the note preview `markdownToPlainText` and the
+  `SameHostRedirectGuard` interceptor (against OkHttp `MockWebServer`, with
+  the production `followRedirects(false)`). Code that needs a `Context` or
+  `android.util.Xml` (XMLTV/RSS/CalDAV parsers, stores) is not covered yet —
+  extracting a `Context`-free `parse(raw)` is the way in. Each test class
+  carries a KDoc block stating what is tested, how and why; test data stays
+  inside the class.
 - Debug builds add `READ_EXTERNAL_STORAGE` (debug manifest) and the
   `10.0.2.2` trust. The release APK is unsigned by default; a real signing
   config is required for any store or OTA.

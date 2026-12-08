@@ -72,6 +72,11 @@ dependencies {
     implementation(libs.okhttp)
 
     debugImplementation(libs.androidx.ui.tooling)
+
+    // Tests JVM uniquement (aucun effet sur l'APK) : fonctions pures et
+    // garde de redirection ; mockwebserver est l'artefact de test d'OkHttp.
+    testImplementation(libs.junit)
+    testImplementation(libs.mockwebserver)
 }
 
 // Builds reproductibles (F-Droid) : la generation de baseline.prof/.profm

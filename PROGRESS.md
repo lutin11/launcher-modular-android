@@ -862,3 +862,64 @@ l'internationalisation avec Weblate). Branche `feature/review_archi`.
   variante FR (marque `translatable="false"` appliquée).
 - Non fait : exécution sur émulateur/appareil (messages d'UI modifiés non
   revus à l'écran), création du projet Weblate côté hosted.weblate.org.
+
+## Lot revue d'architecture — tests JVM des fonctions pures (2026-12-08)
+
+### Objectif
+
+Deuxième lot de la feuille de route `AUDIT_ARCHI.md` (P1-1, étape 1) :
+poser un filet de non-régression sur les fonctions pures avant tout
+découpage de fichiers, avec un run ne demandant aucun appareil. Branche
+`feature/review_archi`.
+
+### Changements
+
+- **Dépendances de test** (`gradle/libs.versions.toml`,
+  `app/build.gradle.kts`) : JUnit 4.13.2 et `mockwebserver` 4.12.0 (même
+  groupe que OkHttp, déjà présent), en `testImplementation` seulement —
+  aucun effet sur l'APK.
+- **Créé `app/src/test/java/io/github/lutin11/launchermodular/`** :
+  - `CalculatorTest` (11 cas) : précédences et associativité (`2+3*4`,
+    `2^3^2` = 512, `20/4/5`), signes unaires (`-3^2` = 9 — limite de la
+    grammaire, documentée dans le test), virgule décimale et `×`/`÷`, refus
+    du nombre isolé (« 5 » n'est pas un calcul), parenthèses non
+    équilibrées, division par zéro, résultat infini (`9^9^9`), et `format`
+    (entier sans décimales, six chiffres, jamais de notation scientifique) ;
+  - `MarkdownToPlainTextTest` (5 cas) : aperçu d'une note — titres,
+    citations, listes, gras/italique/code, liens (texte gardé, URL ôtée),
+    note multi-lignes réduite à une ligne ;
+  - `SameHostRedirectGuardTest` (7 cas, `MockWebServer`) : le garde installé
+    par les cinq clients authentifiés suit une redirection qui reste sur le
+    serveur (et y conserve l'en-tête `Authorization`, contractuel pour
+    WebDAV), refuse un changement d'hôte ou de port (la réponse 3xx est
+    rendue à l'appelante, le second serveur ne reçoit rien), rend un 3xx sans
+    `Location`, transforme un 303 en GET et coupe une boucle par
+    `IOException`.
+- **CI** (`.github/workflows/android-build.yml`) : étape « Tests unitaires
+  JVM » (`./gradlew testDebugUnitTest`) avant le build, et artefact
+  `test-reports`.
+- Docs : `docs/ARCHITECTURE.md` §12 (commande, périmètre couvert, ce qui ne
+  l'est pas encore et comment l'obtenir, style des tests), README
+  (`testDebugUnitTest lintDebug`), statut P1-1 et avancement de la feuille
+  de route dans `AUDIT_ARCHI.md`.
+
+### Non fait (volontairement)
+
+- Parseurs XMLTV/RSS/CalDAV et stores JSON : ils exigent un `Context` ou
+  `android.util.Xml`. Les couvrir passera soit par rendre `internal` des
+  fonctions aujourd'hui `private` (`parseFeed`, `resolveLink`,
+  `parseXmltvDate`…), soit par Robolectric — décision à prendre, pas à
+  improviser dans ce lot.
+- Étapes 2 et 3 de P1-1 : tests de ViewModel (dépôt injecté +
+  `kotlinx-coroutines-test`) et tests UI Compose ciblés.
+
+### Vérifications de ce lot
+
+- `./gradlew clean testDebugUnitTest assembleDebug lintDebug` : BUILD
+  SUCCESSFUL ; rapports XML : 11 + 5 + 7 = 23 tests, 0 échec.
+- Deux assertions écrites fausses au premier jet (`3+4/2` attendu 3.5,
+  `+-+5+2` attendu 5) sont passées en rouge : le code production était
+  correct, ce sont les attentes qui ont été réécrites, pas l'inverse.
+- `takeRequest()` sans délai a été remplacé par un helper à cinq secondes :
+  une non-redirection échoue au lieu d'attendre la fin de la CI.
+- Non fait : passation sur appareil (aucune UI couverte par ces tests).

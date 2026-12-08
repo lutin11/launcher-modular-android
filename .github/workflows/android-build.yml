@@ -42,6 +42,18 @@ jobs:
           done
           exit $status
 
+      # Tests JVM (aucun appareil necessaire) : evaluateur de la barre de
+      # recherche, apercu Markdown des notes, garde de redirection OkHttp.
+      - name: Tests unitaires JVM
+        run: ./gradlew testDebugUnitTest
+
+      - name: Artefact rapport de tests
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: app/build/reports/tests/testDebugUnitTest
+          if-no-files-found: warn
+
       # assembleRelease produit un APK non signe (aucune config de signature
       # dans le projet) ; lintDebug ne bloque pas sur les erreurs existantes,
       # le rapport est de toute facon téléchargeable en artefact.

@@ -92,6 +92,9 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 Then choose **Launcher Modular** when Android asks for the home application,
 or in Settings → Applications → Default applications → Home app.
 
+Checks run on every pull request, locally with
+`./gradlew testDebugUnitTest lintDebug` (JVM tests, no device needed).
+
 The release build is prepared for reproducible builds (F-Droid); the recipe
 and the release procedure are described in
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) §12.
