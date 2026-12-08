@@ -597,7 +597,10 @@ private fun RssSettingsDialog(
     )
 }
 
-private fun fetchArticles(client: OkHttpClient, feed: RssFeed): List<RssArticle> {
+// Parsing helpers of the feed page. They are internal (not private) so the
+// XMLTV/RSS contract can be tested without a device; nothing outside this
+// module sees them.
+internal fun fetchArticles(client: OkHttpClient, feed: RssFeed): List<RssArticle> {
     val request = Request.Builder()
         .url(feed.url)
         .header("User-Agent", "LauncherModular-Android")
@@ -612,7 +615,7 @@ private fun fetchArticles(client: OkHttpClient, feed: RssFeed): List<RssArticle>
     }
 }
 
-private fun parseFeed(xml: String, feed: RssFeed): List<RssArticle> {
+internal fun parseFeed(xml: String, feed: RssFeed): List<RssArticle> {
     val parser = Xml.newPullParser()
     parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false)
     parser.setInput(StringReader(xml))
@@ -684,7 +687,7 @@ private fun parseFeed(xml: String, feed: RssFeed): List<RssArticle> {
     return result
 }
 
-private fun resolveLink(link: String?, base: String): String {
+internal fun resolveLink(link: String?, base: String): String {
     if (link.isNullOrBlank())
         return ""
     return if (link.startsWith("http://") || link.startsWith("https://"))
@@ -693,10 +696,10 @@ private fun resolveLink(link: String?, base: String): String {
         runCatching { URI(base).resolve(link).toString() }.getOrDefault(link)
 }
 
-private fun domainOf(url: String): String =
+internal fun domainOf(url: String): String =
     runCatching { URI(url).host.orEmpty() }.getOrDefault(url)
 
-private fun parseFeedDate(value: String): Long {
+internal fun parseFeedDate(value: String): Long {
     val formats = listOf(
         "EEE, dd MMM yyyy HH:mm:ss zzz",
         "EEE, dd MMM yyyy HH:mm:ss Z",

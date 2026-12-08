@@ -155,7 +155,9 @@ private fun formatPeriodLabel(
     )
 }
 
-private class NextcloudCalendarClient(
+// Internal (not private) so the CalDAV conversation and the ICS reader can be
+// tested against a fake server; nothing outside this module sees it.
+internal class NextcloudCalendarClient(
     calendarHomeUrl: String,
     private val user: String,
     private val password: String

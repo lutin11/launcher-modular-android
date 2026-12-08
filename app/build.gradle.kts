@@ -34,6 +34,15 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    testOptions {
+        // Robolectric : les tests JVM des parseurs XML/ICS et des stores ont
+        // besoin du vrai framework (Xml.newPullParser, Uri.decode,
+        // SharedPreferences, filesDir) sans appareil.
+        unitTests {
+            isIncludeAndroidResources = true
+        }
+    }
+
     lint {
         // Signalements preexistants enregistres dans le baseline : lint ne
         // bloque la construction que sur les nouveaux problemes.
@@ -77,6 +86,7 @@ dependencies {
     // garde de redirection ; mockwebserver est l'artefact de test d'OkHttp.
     testImplementation(libs.junit)
     testImplementation(libs.mockwebserver)
+    testImplementation(libs.robolectric)
 }
 
 // Builds reproductibles (F-Droid) : la generation de baseline.prof/.profm
