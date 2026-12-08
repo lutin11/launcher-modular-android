@@ -1,0 +1,315 @@
+# Audit architectural — Launcher Modular (Android)
+
+Date : 2026-12-08. Reference : [Recommended Android app
+architecture](https://developer.android.com/topic/architecture?hl=fr).
+
+## 1. Périmètre et méthode
+
+- Documents lus : `README.md`, `ANGENTS.md`, `docs/ARCHITECTURE.md`,
+  `docs/README.md`, `PROGRESS.md` (journal).
+- Code analysée : 46 fichiers Kotlin (~21 000 lignes) dans
+  `app/src/main/java/io/github/lutin11/launchermodular/`, `AndroidManifest.xml`
+  (+ variante debug), `app/build.gradle.kts`, `gradle/libs.versions.toml`,
+  workflow CI, `app/lint-baseline.xml`, ressources (`values`, `values-fr`,
+  `fastlane/`).
+- Vérifications externes : documentation Weblate (formats « Android string
+  resources » et « App store metadata files », intégration VCS, localisation
+  continue).
+- Non fait : exécution de l'app sur appareil/émulateur, exécution des builds.
+  Les constats viennent de la lecture du code et des rapports existants.
+
+## 2. Synthèse
+
+L'application est bien tenue pour un projet porté par un petit noyau :
+documentation d'architecture à jour, i18n de base solide (507 clés EN/FR
+identiques, zéro chaîne française en dur), posture sécurité documentée, builds
+reproductibles, CI avec lint. Les deux écarts majeurs avec l'architecture
+recommandée sont **l'absence totale de tests** et **l'absence de couche de
+données** (logique réseau/fichiers/providers appelée directement dans les
+Composables, trois patterns d'état qui coexistent). L'exigence Weblate n'est
+pas couverte : le dépôt n'a aucune intégration, le workflow de traduction du
+projet parent (Ubuntu Touch) étant le seul documenté.
+
+| Recommandation du guide | État |
+| --- | --- |
+| Séparation des couches (UI / données) | **Partiel** — ViewModels sur 3 écrans, le reste en Composable + Store |
+| Source unique de vérité (dépôt, Flux) | **Manquant** — SharedPreferences éclatées, cache singleton global |
+| UI State immuable + flux de données unidirectionnel | **Partiel** |
+| Injection de dépendances | **Manquant** — `remember { Store(context) }` (45 sites) |
+| Modularisation | **Manquant** — module unique, package à plat de 46 fichiers |
+| Stratégie de test | **Manquant** — aucun test unitaire ni UI |
+| Internationalisation | **Bon** — mais **zéro intégration Weblate** |
+| Sécurité (permissions, secrets, backup) | **Bon** — trade-offs documentés |
+| Publication (F-Droid, Fastlane, reproductibilité) | **Bon** |
+
+## 3. Points forts à conserver
+
+- i18n propre : `stringResource` partout, clés `values`/`values-fr` identiques
+  (507/507), `supportsRtl=true`, placeholders `%1$s` sur la majorité des
+  chaînes formatées ; RELEASE_NOTES passe par des ressources.
+- `HomeViewModel`, `LauncherViewModel`, `MusicViewModel` : `AndroidViewModel` +
+  `StateFlow`, travail hors main-thread (`Dispatchers.IO`), `onCleared()` pour
+  le `MediaPlayer`.
+- Sécurité : permissions toutes optionnelles et demandées par la fonction qui
+  en a besoin, `NetworkGuard.SameHostRedirectGuard` sur les clients avec
+  credentials, exclusions de backup pour les fichiers à secrets, pas de WebView.
+- Conventions documentées (`docs/ARCHITECTURE.md` §13) et appliquées : états
+  loading/empty/error/success, cibles tactiles 48 dp, caches rafraîchis sur
+  action explicite.
+- CI reproductible (debug + release + lint avec baseline), Fastlane et recette
+  `fdroid/` en place.
+
+## 4. Recommandations par ordre de priorité
+
+Estimations : S ≈ < ½ journée, M ≈ 1–3 jours, L ≈ > 1 semaine.
+
+### P1-1 — Aucun test (guide : testing strategy) — effort M, à étaler
+
+**Statut (lot suivant, 2026-12-08)** : étape 1 faite pour les API publiques
+(`CalculatorTest`, `MarkdownToPlainTextTest`, `SameHostRedirectGuardTest`,
+`./gradlew testDebugUnitTest` ajouté à la CI) ; parseurs XMLTV/RSS/CalDAV et
+stores toujours découverts, étapes 2 et 3 à venir.
+
+`app/src/` ne contient que `main` et `debug` : pas de `test/`, pas
+d'`androidTest/`. Tout comportement non trivial (calculatrice, parseurs
+XMLTV/RSS/CalDAV, stores JSON, garde de redirection, découpage Markdown) est
+sans filet de non-régression, alors que ce sont des fonctions pures ou presque.
+
+Plan par ordre de rentabilité :
+
+1. Tests JVM des fonctions pures : `Calculator.kt`, `Markdown.kt`, le parseur
+   XMLTV de `TvGuide.kt`, `NetworkGuard.kt`, le mapping JSON des stores
+   (extraire au besoin une fonction `parse(raw)` sans `Context`).
+2. Tests de ViewModel (injecter un dépôt derrière une interface,
+   `kotlinx-coroutines-test` + Turbine).
+3. Tests UI Compose ciblés (`createComposeRule`) : gestion des pages,
+   ajout/suppression d'une page Home.
+   → vérif : `./gradlew testDebugUnitTest` vert, ajouté au workflow CI.
+
+### P1-2 — Pas de couche de données : trois patterns d'état coexistent
+
+Effort L, à faire converger progressivement.
+
+Constat :
+
+- Pattern A (conforme au guide) : `AndroidViewModel` + `StateFlow` — Home,
+  applications, musique (3 écrans seulement).
+- Pattern B (dominant) : dans les Composables, `remember { Store(context) }`
+  (45 sites) + `var x by remember { mutableStateOf(store.load()) }` +
+  `LaunchedEffect`/`produceState` qui appellent OkHttp, les ContentProviders ou
+  les parseurs. Le code de données vit dans les fichiers d'écran
+  (`NextcloudFolders.kt`, `Tvheadend.kt`, `Kodi.kt`, `RssPage.kt`…).
+- Pattern C : singletons globaux mutables `PageCache` (`PageCache.kt`, HashMap
+  `@Synchronized`) et `NotificationFeed` (`NotificationListener.kt:31`), qui
+  servent de cache inter-écrans faute de vraie source de vérité.
+
+Conséquences : pas de source unique de vérité (l'écran recrée son état à
+chaque remontage, `PageCache` est un contournement), données invisibles hors
+de la composition, écrans non testables, dépendances cachées (un Composable
+construit lui-même ses `OkHttpClient` — 16 sites d'instanciation).
+
+Recommandation (à valider, 3 options) :
+
+1. **Recommandée — convergence par écran, container manuel** : créer une classe
+   `App : Application` exposant un `AppContainer` (dépôts : notes, todo, feeds
+   RSS, clients Nextcloud/Kodi/Tvheadend/XMLTV, fournisseurs système). Chaque
+   Store devient un dépôt derrière une interface, exposant `Flow<UiState>` ;
+   chaque page obtient un `ViewModel(container)` via une factory. `PageCache`
+   et `NotificationFeed` deviennent des dépôts injectés. `remember` ne garde
+   que l'état purement visuel (scroll, dialog ouverte). Aucun Hilt : pas de
+   surcoût au démarrage du launcher, pas de KSP dans la chaîne de builds
+   reproductibles.
+2. Hilt/KSP : plus d'outillage, moins de code manuel, mais dépendance
+   de build plus lourde et démarrage à surveiller pour un HOME.
+3. Minimal : ne converger que les 5 pages réseau les plus exposées (Notes,
+   Nextcloud calendar, Tvheadend, Kodi, RSS) et assumer publiquement le pattern
+   « écran autonome » pour les autres.
+
+   → vérif : une page migrée = ViewModel + `StateFlow<UiState>` + dépôt
+   testable ; la liste `remember { …Store… }` décroît à chaque lot.
+
+### P1-3 — Intégration Weblate absente (exigence du projet) — effort S/M
+
+État vérifié : aucune configuration Weblate dans le dépôt (ni `.weblate`, ni
+composant, ni workflow de traduction pour *ce* dépôt — le README ne pointe que
+vers le projet parent Ubuntu Touch). Pas de crédit traducteur, aucun commentaire
+pour traducteurs dans `strings.xml` (0 `<!-- -->`), 4 chaînes candidates à un
+`plurals` laissées dans la baseline lint, aucune chaîne `translatable="false"`.
+Pré requis technique : le format « Android string resources » de Weblate attend
+exactement l'arborescence déjà en place (`values/strings.xml` source +
+`values-<lang>/`), et le format « App store metadata files » couvre
+`fastlane/metadata/android/<lang>/`.
+
+Plan en 5 étapes :
+
+1. **Préparer les ressources** : ajouter `translatable="false"` sur
+   `app_name` et les chaînes techniques (URL d'exemple, unités météo) ;
+   convertir les 4 `PluralsCandidate` en `<plurals>` ; ajouter des commentaires
+   `<!-- Translators: … -->` sur les chaînes ambiguës ; ajouter une chaîne
+   `translator_credits` à afficher dans la page About.
+2. **Créer le projet Weblate** (hosted.weblate.org, comme le projet parent) :
+   composant « UI strings », format *Android string resources*, dépôt
+   `https://github.com/lutin11/launcher-modular-android.git`, masque
+   `app/src/main/res/values-*/strings.xml`, langue source `en` ; composant
+   « Store metadata », format *App store metadata files*, composant lié
+   (`weblate://…`) pour partager le checkout. Évaluer aussi le fichier
+   `.weblate` d'auto-découverte des composants (doc Weblate « Discoverable
+   components » — syntaxe exacte à vérifier à la création).
+3. **Localisation continue** : utiliser l'app GitHub « Hosted Weblate » pour
+   que Weblate ouvre des **pull requests** de traduction au lieu de pousser
+   directement (compatible avec `ANGENTS.md` : jamais de push direct sur
+   `main`/`master` ni vers le remote `weblate`) ; webhook vers Weblate à chaque
+   fusion pour qu'il récupère les nouvelles chaînes source.
+4. **Verrouiller la cohérence en CI** : job vérifiant que les clés de
+   `values-fr` (et de tout futur `values-<lang>`) sont identiques à
+   `values/strings.xml` (trivialement faisable en comparant les noms
+   d'attributs `name=` ; un diff « manuel » est déjà utilisé pendant cet audit
+   et passe).
+5. **Documenter** : section « Translations » du README pointant vers le projet
+   Weblate du dépôt (et non plus seulement celui du parent), règle de release
+   §12 mise à jour : la suppression d'une chaîne et l'ajout des traductions
+   remontées par Weblate font partie du lot de publication.
+
+   → vérif : composant Weblate vert (tous checks), une PR de traduction type
+   fusionnée de bout en bout, README et `docs/ARCHITECTURE.md` §11 à jour.
+
+Effet de bord favorable : le README dit actuellement « available in French and
+English only » ; après l'étape 2, les langues additionnelles créées par Weblate
+s'ajoutent sans toucher au code. Prévoir `android:localeConfig` (Android 13+,
+langue par appli) le jour où plus de 2 langues existent.
+
+### P2-4 — Fichiers « dieu » : HomePage.kt, LauncherApp.kt — effort M
+
+`HomePage.kt` fait 2 216 lignes, `LauncherApp.kt` 1 720.
+
+`LauncherApp.kt` contient la coquille **et toute la fonctionnalité Notes** :
+`NotesPage` (ligne 531), dialogue de réglages de synchro (ligne 874), éditeur
+Markdown (ligne 1128), cartes de note, gestion des pages, tiroir
+d'applications. `HomePage.kt` mélange barre de recherche, horloge, météo et 7
+widgets. Conséquence : conflits de fusion probables (notamment sur les clés de
+chaînes lors des lots de traduction), aucune réutilisation possible, écrans
+indocumentables par fichier.
+
+- Extraire la fonctionnalité Notes dans ses propres fichiers
+  (`NotesPage.kt`, `NotesSettings.kt`, `NoteEditor.kt`) comme les autres pages
+  l'ont déjà (`RssPage.kt`, `TvheadendPage.kt`…).
+- Décomposer `HomePage.kt` par widget (recherche, horloge/météo, widgets
+  gauche/droite, favoris, grille) sans changer le comportement.
+  → vérif : pas de fichier > ~800 lignes ; `assembleDebug` et captures
+  d'écran inchangés.
+
+### P2-5 — Package unique à plat (46 fichiers) — effort S
+
+Réorganiser en sous-packages — minimum `ui/` (écrans), `data/` (stores,
+clients réseau, caches), racine pour la coquille. C'est le prérequis
+matériel de P1-2 et cela rend l'arborescence lisible sans réécrire le guide
+à chaque fichier. À faire dans le même lot que P2-4, avant si possible
+(déplacement pur, sans changement de code).
+
+### P2-6 — Lectures disque synchrones au main thread — effort S/M
+
+`remember { mutableStateOf(store.load()) }` déclenche le premier accès
+`SharedPreferences` (lecture disque synchrone) pendant la composition, sur un
+**launcher** où le cold start est l'expérience utilisateur principale.
+`SharedPreferences` est de plus déprécié au profit de DataStore.
+
+Options :
+
+1. **Recommandée** : charger les préférences en mémoire à l'initialisation du
+   ViewModel/dépôt (Pattern A généralisé), l'UI n'observe qu'un `StateFlow`.
+   Garde SharedPreferences (rapides, synchro assumée au démarrage), cohérent
+   avec les builds reproductibles et le coût de démarrage.
+2. DataStore Preferences : conforme aux recommandations Google mais lecture
+   asynchrone imposée — à évaluer avec mesures au démarrage, pas à chaud.
+
+### P2-7 — Baseline lint de 47 issues supprimées — effort M
+
+`app/lint-baseline.xml` enregistre notamment :
+
+- 4 × `ProduceStateDoesNotAssignValue` : à rouvrir, de faux positifs sont
+  possibles (affectation dans un `let`) mais un `produceState` qui n'affecte
+  pas `value` dans une branche est un vrai bug d'état bloqué ;
+- 4 × `PluralsCandidate` : voir P1-3 (i18n) ;
+- 1 × `NewApi` : `android:windowLightNavigationBar` dans `themes.xml` avec
+  minSdk 26 — innocent en pratique (attribut ignoré < API 27) mais se corrige
+  en le déplaçant dans `values-v27/themes.xml` ;
+- 1 × `IconDuplicates` : `ic_page_nextcloud_calendar.png` **et**
+  `ic_page_nextcloudcalendar.png` coexistent dans `drawable-xxxhdpi` —
+  supprimer le doublon non référencé ;
+- 18 × `UnusedResources` : supprimer ou justifier ;
+- 10 × `AutoboxingStateCreation` : `mutableStateOf(Int/Long/Boolean)` sans
+  lambda — corrections mécaniques (p. ex. `mutableIntStateOf`).
+
+Objectif : baseline réduite aux seuls trade-offs assumés et commentés, pour
+que lint redevienne un signal utile sur les nouveaux lots.
+
+### P3-8 — Thème : sombre uniquement, sans `values-night` — effort S/M
+
+Hérité du design d'origine, mais le guide recommande de supporter le mode
+clair/sombre (`Theme.Material3.DayNight` côté Compose : suivi de
+`isSystemInDarkTheme()`). Pour un launcher, l'argument « fond d'écran
+personnel » se défend ; à trancher comme décision produit et à consigner dans
+`docs/ARCHITECTURE.md` §14 (écarts assumés) plutôt que de laisser un
+`Theme.Material` sombre en dur dans `themes.xml`.
+
+### P3-9 — R8 désactivé (`isMinifyEnabled = false`) — effort S
+
+Justification actuelle : reproductibilité F-Droid. Mais les deux causes
+réelles d'instabilité sont déjà traitées séparément (`vcsInfo.include = false`,
+tâches `ArtProfile` désactivées) et R8 est déterministe. À tester : activer
+minify + shrinkResources, refaire la vérification des trois builds identiques
+(protocole §12). Si la reproductibilité tient, gain de taille d'APK et
+obfuscation de base ; sinon, documenter l'échec dans ARCHITECTURE et refermer
+la question.
+
+### P3-10 — 31 `catch (Exception)` silencieux — effort S
+
+Les erreurs réseau/provider sont avalées sans log (ex. `loadWeather`, caches
+JSON). Ajouter un log central minimal (objet `AppLog` avec garde
+`BuildConfig.DEBUG` selon la politique du projet) et vérifier que chaque écran
+affiche bien son état d'erreur existant. Pas besoin de dépendance type Timber.
+
+### P3-11 — Divers — effort S
+
+- Docs : ARCHITECTURE.md §1 annonce « Material 2 » alors que la dépendance est
+  `androidx.compose.material3` — corriger ; indexer le présent audit dans
+  `docs/README.md` s'il y est déplacé.
+- Absence de `.editorconfig` à la racine — en ajouter un (UTF-8, LF, 4 espaces)
+  pour fixer les conventions.
+- Stack en retard de ~2 ans (Compose BOM 2024.10, AGP 8.7.3, Kotlin 2.0.21,
+  OkHttp 4.12) : planifier un lot de montée de versions annuel, avec les
+  mêmes vérifications de reproductibilité ; pas urgent mais à budgéter.
+- `Music` : `MediaPlayer` sans `MediaSession` (gap documenté §14) ; si la
+  lecture hors app devient une demande, viser Media3 plutôt que d'étendre le
+  player actuel.
+
+## 5. Feuille de route proposée
+
+| Ordre | Quoi | Pourquoi cet ordre |
+| --- | --- | --- |
+| 1 | P1-3 Weblate (étapes 1–3) | Exigence produit ; indépendant du code, débloque les traducteurs |
+| 2 | P1-1 tests des fonctions pures + CI | Filet de sécurité avant tout refactor |
+| 3 | P2-5 packages + P2-4 découpage fichiers | Déplacements à blanc, plus faciles avant la refonte |
+| 4 | P2-7 baseline lint + P1-3 étapes 4–5 | Corrections mécaniques + verrou i18n |
+| 5 | P1-2 convergence couches, écran par écran | Gros morceau, sûr grâce aux étapes 2–3 |
+| 6 | P2-6 préférences, puis P3 | Optimisations et hygiène |
+
+Avancement : ordre 1 fait (lot Weblate côté dépôt, projet hosted.weblate.org
+à créer par le mainteneur) ; ordre 2 fait (tests JVM des API publiques + CI).
+
+## 6. Ce que cet audit ne recommande pas
+
+- **Passer multi-module** : à 21 k lignes et un seul livrable, un module
+  `:app` bien découpé en packages suffit ; le guide traite la modularisation
+  comme optionnelle. Y revenir si une librairie (clients réseau) est réutilisée
+  hors app.
+- **Adopter Hilt tout de suite** : la solution 1 de P1-2 (container manuel)
+  couvre le besoin à coût nul ; réévaluer si le nombre de dépôts dépasse ~15.
+- **Réécrire l'i18n** : elle est saine ; seuls les compléments Weblate (P1-3)
+  sont nécessaires.
+
+---
+
+*Rapport établi par lecture statique ; les builds n'ont pas été relancés pendant
+l'audit. Points marqués « à vérifier » dans le texte : syntaxe du fichier
+`.weblate`, branches réelles des effets `produceState` signalés par lint.*
