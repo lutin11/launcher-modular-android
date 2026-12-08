@@ -48,6 +48,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -74,44 +75,36 @@ import androidx.compose.ui.window.DialogProperties
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.lutin11.launchermodular.R
+import io.github.lutin11.launchermodular.data.appContainer
 import io.github.lutin11.launchermodular.data.KodiAuthException
 import io.github.lutin11.launchermodular.data.KodiClient
 import io.github.lutin11.launchermodular.data.KodiConfig
-import io.github.lutin11.launchermodular.data.KodiNowPlaying
-import io.github.lutin11.launchermodular.data.KodiPlayback
 import io.github.lutin11.launchermodular.data.KodiSettings
-import io.github.lutin11.launchermodular.data.KodiStore
 import io.github.lutin11.launchermodular.data.parseKodiSettings
-
-private enum class KodiStatus {
-    IDLE,
-    CONNECTED,
-    DISCONNECTED,
-    AUTH_FAILED
-}
 
 @Composable
 fun KodiPage() {
     val context = LocalContext.current
-    val store = remember { KodiStore(context) }
-    val scope = rememberCoroutineScope()
-    var configs by remember { mutableStateOf(store.loadConfigs()) }
-    var selectedId by remember { mutableStateOf(store.loadSelectedId()) }
-    val activeConfig = configs.firstOrNull { it.id == selectedId }
-        ?: configs.firstOrNull()
-    val settings = activeConfig?.settings ?: KodiSettings()
-    var status by remember { mutableStateOf(KodiStatus.IDLE) }
-    var nowPlaying by remember { mutableStateOf<KodiNowPlaying?>(null) }
-    var playback by remember { mutableStateOf<KodiPlayback?>(null) }
-    var playerId by remember { mutableStateOf<Int?>(null) }
+    val viewModel: KodiViewModel =
+        viewModel(factory = KodiViewModel.factory(appContainer(context)))
+    val state by viewModel.state.collectAsState()
+    val configs = state.configs
+    val activeConfig = state.activeConfig
+    val settings = state.settings
+    val status = state.status
+    val nowPlaying = state.nowPlaying
+    val playback = state.playback
+    val playerId = state.playerId
+    val message = state.message
+    // The slider echo and the drag flag stay page-local: a poll must never
+    // overwrite a finger in flight.
     var volume by remember { mutableIntStateOf(0) }
     var muted by remember { mutableStateOf(false) }
     var draggingVolume by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf<String?>(null) }
     var showEditor by remember { mutableStateOf(false) }
     var editorTarget by remember { mutableStateOf<KodiConfig?>(null) }
-    var refreshTick by remember { mutableIntStateOf(0) }
     // The page always opens on the instance list (even with a single
     // instance): no connection is attempted until the user taps one, so an
     // absent server costs nothing. The editor and a rotation keep the current
@@ -120,113 +113,28 @@ fun KodiPage() {
     val showPicker = pickerChoice ?: true
 
     fun selectConfig(config: KodiConfig) {
-        selectedId = config.id
-        store.saveSelectedId(config.id)
+        viewModel.selectConfig(config)
         pickerChoice = false
-        refreshTick++
     }
 
-    fun saveConfig(target: KodiConfig?, name: String, updated: KodiSettings) {
-        val id = target?.id ?: java.util.UUID.randomUUID().toString()
-        val resolvedName = name.trim().ifBlank {
-            updated.host.ifBlank { "Kodi" }
-        }
-        val config = KodiConfig(id, resolvedName, updated)
-        configs = if (target == null)
-            configs + config
-        else
-            configs.map { if (it.id == id) config else it }
-        if (selectedId == null || target == null)
-            selectedId = id
-        store.saveConfigs(configs)
-        store.saveSelectedId(selectedId)
-        showEditor = false
-        refreshTick++
-    }
-
-    fun deleteConfig(config: KodiConfig) {
-        configs = configs.filterNot { it.id == config.id }
-        if (selectedId == config.id)
-            selectedId = configs.firstOrNull()?.id
-        store.saveConfigs(configs)
-        store.saveSelectedId(selectedId)
-        refreshTick++
-    }
-
-    val client = remember(settings) {
-        if (settings.configured) KodiClient(settings) else null
-    }
-
-    fun fail(error: Throwable) {
-        status = when (error) {
-            is KodiAuthException -> KodiStatus.AUTH_FAILED
-            else -> KodiStatus.DISCONNECTED
-        }
-        message = when (status) {
-            KodiStatus.AUTH_FAILED -> context.getString(R.string.kodi_auth_failed)
-            else -> context.getString(R.string.kodi_connection_failed)
-        }
-    }
-
-    LaunchedEffect(settings, refreshTick, showPicker) {
-        val current = if (showPicker) null else client
-        if (current == null) {
-            status = KodiStatus.IDLE
+    LaunchedEffect(state.settings, state.refreshSignal, showPicker) {
+        if (showPicker || !state.settings.configured) {
+            viewModel.onIdle()
             return@LaunchedEffect
         }
-        if (status != KodiStatus.CONNECTED)
-            status = KodiStatus.IDLE
-        message = null
+        viewModel.startConnecting()
         while (true) {
             try {
-                val id = current.activePlayerId()
-                playerId = id
-                if (id == null) {
-                    nowPlaying = null
-                    playback = null
-                } else {
-                    nowPlaying = current.nowPlaying(id)
-                    playback = current.playback(id)
+                val snapshot = viewModel.poll()
+                if (snapshot != null && !draggingVolume) {
+                    volume = snapshot.volume
+                    muted = snapshot.muted
                 }
-                val currentVolume = current.volume()
-                if (!draggingVolume) {
-                    volume = currentVolume.volume
-                    muted = currentVolume.muted
-                }
-                status = KodiStatus.CONNECTED
-                message = null
             } catch (error: Exception) {
-                fail(error)
+                viewModel.fail(error)
                 return@LaunchedEffect
             }
             delay(3000)
-        }
-    }
-
-    fun playerCommand(block: suspend (KodiClient, Int) -> Unit) {
-        val id = playerId ?: return
-        val current = client ?: return
-        scope.launch {
-            try {
-                block(current, id)
-                message = null
-                refreshTick++
-            } catch (error: Exception) {
-                fail(error)
-            }
-        }
-    }
-
-    fun kodiCommand(block: suspend (KodiClient) -> Unit) {
-        val current = client ?: return
-        scope.launch {
-            try {
-                block(current)
-                message = null
-                refreshTick++
-            } catch (error: Exception) {
-                fail(error)
-            }
         }
     }
 
@@ -262,7 +170,7 @@ fun KodiPage() {
                 }
             }
             if (!showPicker) {
-                IconButton(onClick = { refreshTick++ }) {
+                IconButton(onClick = { viewModel.refresh() }) {
                     Icon(
                         imageVector = Icons.Default.Refresh,
                         contentDescription = stringResource(R.string.sync_now),
@@ -331,7 +239,7 @@ fun KodiPage() {
                     editorTarget = null
                     showEditor = true
                 },
-                onDelete = { deleteConfig(it) },
+                onDelete = { viewModel.deleteConfig(it) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
@@ -445,16 +353,16 @@ fun KodiPage() {
                         iconRes = R.drawable.ic_kodi_previous,
                         description = stringResource(R.string.previous),
                         enabled = playerId != null,
-                        onClick = { playerCommand { c, id -> c.previous(id) } }
+                        onClick = { viewModel.playerCommand { c, id -> c.previous(id) } }
                     )
                     KodiTransportButton(
                         iconRes = R.drawable.ic_kodi_rewind,
                         description = stringResource(R.string.kodi_rewind),
                         enabled = playerId != null,
-                        onClick = { playerCommand { c, id -> c.seek(id, forward = false) } }
+                        onClick = { viewModel.playerCommand { c, id -> c.seek(id, forward = false) } }
                     )
                     IconButton(
-                        onClick = { playerCommand { c, id -> c.playPause(id) } },
+                        onClick = { viewModel.playerCommand { c, id -> c.playPause(id) } },
                         enabled = playerId != null,
                         modifier = Modifier
                             .size(56.dp)
@@ -481,24 +389,24 @@ fun KodiPage() {
                         iconRes = R.drawable.ic_kodi_forward,
                         description = stringResource(R.string.kodi_forward),
                         enabled = playerId != null,
-                        onClick = { playerCommand { c, id -> c.seek(id, forward = true) } }
+                        onClick = { viewModel.playerCommand { c, id -> c.seek(id, forward = true) } }
                     )
                     KodiTransportButton(
                         iconRes = R.drawable.ic_kodi_next,
                         description = stringResource(R.string.next),
                         enabled = playerId != null,
-                        onClick = { playerCommand { c, id -> c.next(id) } }
+                        onClick = { viewModel.playerCommand { c, id -> c.next(id) } }
                     )
                     KodiTransportButton(
                         iconRes = R.drawable.ic_kodi_stop,
                         description = stringResource(R.string.stop),
                         enabled = playerId != null,
-                        onClick = { playerCommand { c, id -> c.stop(id) } }
+                        onClick = { viewModel.playerCommand { c, id -> c.stop(id) } }
                     )
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = { kodiCommand { it.toggleMute() } }) {
+                    TextButton(onClick = { viewModel.kodiCommand { it.toggleMute() } }) {
                         Text(stringResource(if (muted) R.string.kodi_unmute else R.string.kodi_mute))
                     }
                     Slider(
@@ -510,7 +418,7 @@ fun KodiPage() {
                         onValueChangeFinished = {
                             draggingVolume = false
                             val target = volume
-                            kodiCommand { it.setVolume(target) }
+                            viewModel.kodiCommand { it.setVolume(target) }
                         },
                         valueRange = 0f..100f,
                         modifier = Modifier.weight(1f)
@@ -529,11 +437,11 @@ fun KodiPage() {
                 ) {
                     KodiDpad(
                         enabled = status == KodiStatus.CONNECTED,
-                        onUp = { kodiCommand { it.input("Input.Up") } },
-                        onDown = { kodiCommand { it.input("Input.Down") } },
-                        onLeft = { kodiCommand { it.input("Input.Left") } },
-                        onRight = { kodiCommand { it.input("Input.Right") } },
-                        onSelect = { kodiCommand { it.input("Input.Select") } }
+                        onUp = { viewModel.kodiCommand { it.input("Input.Up") } },
+                        onDown = { viewModel.kodiCommand { it.input("Input.Down") } },
+                        onLeft = { viewModel.kodiCommand { it.input("Input.Left") } },
+                        onRight = { viewModel.kodiCommand { it.input("Input.Right") } },
+                        onSelect = { viewModel.kodiCommand { it.input("Input.Select") } }
                     )
                 }
 
@@ -541,16 +449,16 @@ fun KodiPage() {
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
-                    TextButton(onClick = { kodiCommand { it.input("Input.Back") } }) {
+                    TextButton(onClick = { viewModel.kodiCommand { it.input("Input.Back") } }) {
                         Text(stringResource(R.string.back))
                     }
-                    TextButton(onClick = { kodiCommand { it.input("Input.Home") } }) {
+                    TextButton(onClick = { viewModel.kodiCommand { it.input("Input.Home") } }) {
                         Text(stringResource(R.string.kodi_home))
                     }
-                    TextButton(onClick = { kodiCommand { it.input("Input.Info") } }) {
+                    TextButton(onClick = { viewModel.kodiCommand { it.input("Input.Info") } }) {
                         Text(stringResource(R.string.kodi_info))
                     }
-                    TextButton(onClick = { kodiCommand { it.input("Input.ContextMenu") } }) {
+                    TextButton(onClick = { viewModel.kodiCommand { it.input("Input.ContextMenu") } }) {
                         Text(stringResource(R.string.kodi_context))
                     }
                 }
@@ -565,11 +473,12 @@ fun KodiPage() {
             allowDelete = editorTarget != null,
             onDismiss = { showEditor = false },
             onDelete = {
-                editorTarget?.let { deleteConfig(it) }
+                editorTarget?.let { viewModel.deleteConfig(it) }
                 showEditor = false
             },
             onSave = { name, updated ->
-                saveConfig(editorTarget, name, updated)
+                viewModel.saveConfig(editorTarget, name, updated)
+                showEditor = false
             }
         )
     }

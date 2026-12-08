@@ -1364,3 +1364,63 @@ selon les modèles posés au lot 6 : store et orchestration dans `data/`,
 - Non fait : la suite de la convergence (Nextcloud, Kodi, Tvheadend, XMLTV,
   stores locaux restants, `PageCache`/`NotificationFeed`) ; vérification
   appareil (aucun appareil).
+
+## Lot 8 — migration de la page Kodi (2026-12-08)
+
+### Objectif
+
+Continuer P1-2 (ordre 5) : migrer la page Kodi — deuxième pattern réseau —
+selon les modèles des lots 6 et 7. Cas particulier : la page tient une
+boucle de sondes trois fois par seconde, dont le cycle de vie suit la
+composition, pas le ViewModel.
+
+### Changements
+
+- `data/KodiRepository.kt` (55 l.) : allers-retours des serveurs et de la
+  sélection via `KodiStore`, cache du client JSON-RPC par réglages —
+  c'est le `remember(settings)` d'avant, déplacé : le client tient un pool
+  OkHttp, le recréer à chaque sonde serait une régression. Accès limité à
+  la boucle et aux commandes (fil principal), un champ simple suffit,
+  commenté. Une `Snapshot` (lecteur, en lecture, playback, volume, muet)
+  condense l'ordre exact des quatre appels de la boucle d'origine.
+- `ui/KodiViewModel.kt` (201 l.) : `UiState` (serveurs, sélection, statut,
+  en lecture, playback, id lecteur, message, signal de reprise) avec
+  accès dérivés `activeConfig`/`settings` (repli sur le premier serveur).
+  Règles d'origine reproduites : nom de serveur vierge replié sur l'hôte
+  puis « Kodi », nouveau serveur (ou sélection absente) devient la
+  sélection, suppression du serveur sélectionné replié sur le premier
+  restant, succès d'une commande efface le message et redémarre la boucle
+  via le signal, échec carte l'erreur d'authentification à part des autres
+  erreurs de transport sans redémarrer, commande lecteur ignorée tant
+  qu'aucun id de lecteur n'est connu. L'énumération `KodiStatus` passe du
+  fichier de la page dans celui du ViewModel.
+- La boucle de sondes **reste dans le composable** (`LaunchedEffect` sur
+  `settings`, signal, et choix liste/télécommande) : le ViewModel survit
+  quand la page quitte le pager, la boucle doit s'arrêter là. Elle appelle
+  `poll()` (lit l'état, applique le lecteur, renvoie le volume lu) et
+  `fail()` ; l'écho du volume et le drapeau de glisser restent des `var`
+  de la page pour qu'une sonde n'écrase pas un doigt en cours de glisse.
+- Le bouton de test du dialogue de réglages reste dans le dialogue : il
+  sonde la saisie en cours, pas l'état sauvegardé.
+- `KodiPage.kt` : 1047 → 956 lignes (le reste est de l'affichage :
+  transport, pavé directionnel, dialogue, sélecteur d'instances).
+
+### Vérifications de ce lot
+
+- `./gradlew clean testDebugUnitTest assembleDebug lintDebug` : BUILD
+  SUCCESSFUL ; **145 tests, 0 échec** (3 `KodiRepositoryTest` : round-trip
+  des serveurs avec identifiants, aucun client sans serveur adressable,
+  égalité de réglages ⇒ même client ; 7 `KodiViewModelTest` : nommage et
+  sélection à la création (repli hôte puis « Kodi »), mise à jour
+  conservant l'id, suppression avec repli, sélection périmée repliée,
+  carte d'échec authentification/transport, sonde non configurée ⇒ IDLE,
+  commande lecteur sans lecteur ⇒ sans effet — moitié synchrone
+  uniquement, les commandes réseau appellent un vrai Kodi) ; lint
+  « 0 errors, 0 warnings » hors baseline.
+- Sites `remember { Store(context) }` : 13 → 12 (18 au départ de P1-2).
+- Docs : §2 (ligne kodi), §3 (Done : Kodi, boucle à la page) et §12 de
+  `docs/ARCHITECTURE.md`, statut P1-2 dans `AUDIT_ARCHI.md`.
+- Non fait : la suite de la convergence (Nextcloud, Tvheadend, XMLTV,
+  stores locaux restants, `PageCache`/`NotificationFeed`) ; tests des
+  chemins `viewModelScope` (dépendance `coroutines-test` toujours non
+  prise) ; vérification appareil (aucun appareil).

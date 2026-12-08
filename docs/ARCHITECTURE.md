@@ -85,7 +85,7 @@ network clients and caches under `data/`.
 | `picture` | `ui/MediaPages.kt`, `data/Thumbnails.kt` | MediaStore, LRU thumbnail cache |
 | `folders` | `ui/FoldersPage.kt` | Storage Access Framework |
 | `tv_guide` | `ui/TvGuidePage.kt`, `data/TvGuide.kt` | XMLTV (XML/GZIP/ZIP) |
-| `kodi` | `ui/KodiPage.kt`, `data/Kodi.kt` | Kodi JSON-RPC |
+| `kodi` | `ui/KodiPage.kt`, `ui/KodiViewModel.kt`, `data/Kodi.kt`, `data/KodiRepository.kt` | Kodi JSON-RPC |
 | `tvheadend` | `ui/TvheadendPage.kt`, `data/Tvheadend.kt` | Tvheadend HTTP API (Digest) |
 
 **Shared utilities**
@@ -124,8 +124,12 @@ network clients and caches under `data/`.
   `data/RssRepository.kt` + `ui/RssViewModel.kt`, store and parsing in
   `data/RssStore.kt` and `data/RssParsing.kt`) and Notes (store + remote
   sync: `data/NotesRepository.kt` + `ui/NotesViewModel.kt`; the
-  `MarkdownTutorialStore` moved from `ui/Markdown.kt` to `data/`). Next, page
-  by page: the Nextcloud pages, Kodi, Tvheadend, the XMLTV guide, the
+  `MarkdownTutorialStore` moved from `ui/Markdown.kt` to `data/`) and Kodi
+  (saved servers + polling: `data/KodiRepository.kt` +
+  `ui/KodiViewModel.kt`; the three-second loop stays with the composable —
+  the ViewModel outlives the page — while the editor rules, the commands
+  and the failure mapping moved). Next, page
+  by page: the Nextcloud pages, Tvheadend, the XMLTV guide, the
   remaining local stores, then `PageCache` and `NotificationFeed` lose their
   global mutable state. Deviation from the audit, assumed: repositories
   take their dependencies through the constructor instead of sitting behind
@@ -265,17 +269,21 @@ key set as the source. Fastlane metadata exists for `en-US` and `fr-FR`.
   RSS fetch orchestration (`RssRepositoryTest` — concurrent merge, partial
   and total failure, the article cache), the Todo ViewModel
   (`TodoViewModelTest`), the Notes data layer (`NotesRepositoryTest`) and its
-  ViewModel (`NotesViewModelTest`, synchronous half only) and the local
+  ViewModel (`NotesViewModelTest`, synchronous half only), the Kodi data
+  layer and its ViewModel (`KodiRepositoryTest`, `KodiViewModelTest`,
+  synchronous half only) and the local
   stores (`StoreMappingTest`).
   `AndroidEnvironmentSmokeTest` checks the Robolectric setup itself: if it
   fails, the other Android tests mean nothing. Parsing and request helpers
-  reached only from tests are `internal`
-  rather than `private`; no production behaviour was changed to make them
+  reached only from tests are `internal` rather than `private`; no
+  production behaviour was changed to make them
   reachable. Each test class carries a KDoc block stating what is tested, how
   and why; test data stays inside the class and credentials are fictional.
   The first Robolectric run downloads the simulated SDK (cached on CI).
   Compose UI is not covered; migrated ViewModels are covered through their
-  repositories, not the ViewModel class itself, except `TodoViewModel`.
+  repositories, and the synchronous half of `TodoViewModel`,
+  `NotesViewModel` and `KodiViewModel` directly — the `viewModelScope`
+  paths would need `kotlinx-coroutines-test`, a dependency not taken.
 - Debug builds add `READ_EXTERNAL_STORAGE` (debug manifest) and the
   `10.0.2.2` trust. The release APK is unsigned by default; a real signing
   config is required for any store or OTA.

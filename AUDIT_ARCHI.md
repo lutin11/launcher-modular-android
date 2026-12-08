@@ -98,7 +98,7 @@ Plan par ordre de rentabilité :
 
 ### P1-2 — Pas de couche de données : trois patterns d'état coexistent
 
-**Statut (lots 6 et 7, 2026-12-08)** : engagé selon l'option 1 (container
+**Statut (lots 6 à 8, 2026-12-08)** : engagé selon l'option 1 (container
 manuel, aucun Hilt). Fondations : `LauncherApplication` (déclaré dans le
 manifeste)
 expose un `AppContainer` paresseux (`data/AppContainer.kt`) ; helper
@@ -115,13 +115,27 @@ synchro WebDAV : `data/NotesRepository.kt` et `ui/NotesViewModel.kt` ; les
 réglages de synchro restent adossés au compte Nextcloud partagé, la demande
 d'ouverture du dialogue de réglages (compte non configuré) passe
 désormais par l'état ; `MarkdownTutorialStore` descendu de `ui/Markdown.kt`
-dans `data/` pour que le dépôt ne dépende pas de `ui`). Sites
-`remember { Store(context) }` : 18 → 13.
+dans `data/` pour que le dépôt ne dépende pas de `ui`). Quatrième page,
+**Kodi** (lot 8 — serveurs multiples + sondes JSON-RPC :
+`data/KodiRepository.kt` (allers-retours du store, cache du client par
+réglages — remplacement du `remember(settings)`) et `ui/KodiViewModel.kt`)
+; la boucle de sondes de trois secondes **reste dans le composable** — le
+ViewModel survit à la page alors que la boucle doit s'arrêter quand la page
+quitte le pager — et redémarre sur un signal inclus dans l'état ; les
+règles de l'éditeur de serveurs (nom vierge replié sur l'hôte puis
+« Kodi », suppression du serveur sélectionné replié sur le premier) et la
+garde « aucun lecteur connu ⇒ commande ignorée » passent dans le ViewModel
+; l'écho du volume et le drapeau de glisser restent à la page pour qu'une
+sonde n'écrase pas un doigt en cours de glisse, et le bouton de test du
+dialogue reste dans le dialogue (il sonde la saisie en cours, pas l'état
+sauvegardé). Sites
+`remember { Store(context) }` : 18 → 12.
 Déviation assumée : pas d'interface par dépôt — l'injection par
 constructeur suffit à la testabilité (testée : `RssRepositoryTest` avec
 MockWebServer sur dispatcher par chemin, `TodoViewModelTest`,
-`NotesRepositoryTest`, `NotesViewModelTest` pour la moitié synchrone).
-Reste : Nextcloud (dossiers et calendrier), Kodi, Tvheadend, guide XMLTV,
+`NotesRepositoryTest`, `NotesViewModelTest` et `KodiViewModelTest` pour
+leur moitié synchrone, `KodiRepositoryTest`).
+Reste : Nextcloud (dossiers et calendrier), Tvheadend, guide XMLTV,
 stores locaux restants, puis `PageCache` et `NotificationFeed` (pattern C)
 remontés dans le container au fil des pages. Voir §3 de
 `docs/ARCHITECTURE.md` pour le patron et l'état de migration.
@@ -399,8 +413,8 @@ parseurs XMLTV/RSS/CalDAV/WebDAV, stores JSON — et étape « Tests unitaires J
 en CI) ; ordre 3 fait (paquets `ui/`/`data/`, coquille à la racine,
 `HomePage.kt` et `LauncherApp.kt` découpés sous 800 lignes) ; ordre 4 fait
 (baseline lint réduite à 32 entrées commentées, étapes 4–5 de P1-3
-bouclées) ; ordre 5 engagé (fondations du container + pages Todo et RSS
-migrées, la convergence continue page par page).
+bouclées) ; ordre 5 engagé (fondations du container + pages Todo, RSS,
+Notes et Kodi migrées, la convergence continue page par page).
 
 ## 6. Ce que cet audit ne recommande pas
 
