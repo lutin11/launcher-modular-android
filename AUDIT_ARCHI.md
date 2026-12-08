@@ -98,8 +98,9 @@ Plan par ordre de rentabilité :
 
 ### P1-2 — Pas de couche de données : trois patterns d'état coexistent
 
-**Statut (lot 6, 2026-12-08)** : engagé selon l'option 1 (container manuel,
-aucun Hilt). Fondations : `LauncherApplication` (déclaré dans le manifeste)
+**Statut (lots 6 et 7, 2026-12-08)** : engagé selon l'option 1 (container
+manuel, aucun Hilt). Fondations : `LauncherApplication` (déclaré dans le
+manifeste)
 expose un `AppContainer` paresseux (`data/AppContainer.kt`) ; helper
 `appContainer(context)` ; chaque dépendance ajoutée au container est lazy,
 le démarrage du HOME ne paie rien. Deux pages migrées en modèle :
@@ -109,11 +110,18 @@ parseurs sortent de `RssPage.kt` vers `data/RssStore.kt` et
 `data/RssParsing.kt`, l'orchestration du fetch vers
 `data/RssRepository.kt`, état `StateFlow<RssViewModel.UiState>` ; la
 garde anti-course par compteur devient une annulation de job, plafond
-documenté dans `fetch`). Sites `remember { Store(context) }` : 18 → 16.
+documenté dans `fetch`). Troisième page, **Notes** (lot 7 — store local +
+synchro WebDAV : `data/NotesRepository.kt` et `ui/NotesViewModel.kt` ; les
+réglages de synchro restent adossés au compte Nextcloud partagé, la demande
+d'ouverture du dialogue de réglages (compte non configuré) passe
+désormais par l'état ; `MarkdownTutorialStore` descendu de `ui/Markdown.kt`
+dans `data/` pour que le dépôt ne dépende pas de `ui`). Sites
+`remember { Store(context) }` : 18 → 13.
 Déviation assumée : pas d'interface par dépôt — l'injection par
 constructeur suffit à la testabilité (testée : `RssRepositoryTest` avec
-MockWebServer sur dispatcher par chemin, `TodoViewModelTest`). Reste :
-Notes, Nextcloud (dossiers et calendrier), Kodi, Tvheadend, guide XMLTV,
+MockWebServer sur dispatcher par chemin, `TodoViewModelTest`,
+`NotesRepositoryTest`, `NotesViewModelTest` pour la moitié synchrone).
+Reste : Nextcloud (dossiers et calendrier), Kodi, Tvheadend, guide XMLTV,
 stores locaux restants, puis `PageCache` et `NotificationFeed` (pattern C)
 remontés dans le container au fil des pages. Voir §3 de
 `docs/ARCHITECTURE.md` pour le patron et l'état de migration.

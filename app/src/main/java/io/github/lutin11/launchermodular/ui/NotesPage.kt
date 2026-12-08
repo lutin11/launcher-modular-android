@@ -29,12 +29,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,140 +42,33 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.util.UUID
-import io.github.lutin11.launchermodular.data.NextcloudNotesClient
 import io.github.lutin11.launchermodular.data.Note
-import io.github.lutin11.launchermodular.data.NotesStore
-import io.github.lutin11.launchermodular.data.NotesSyncSettings
-import io.github.lutin11.launchermodular.data.NotesSyncSettingsStore
 import io.github.lutin11.launchermodular.data.SyncFailure
 import io.github.lutin11.launchermodular.data.SyncResult
-import io.github.lutin11.launchermodular.data.createMarkdownDemoNote
 import io.github.lutin11.launchermodular.ui.MarkdownTutorialDialog
-import io.github.lutin11.launchermodular.ui.MarkdownTutorialStore
 import io.github.lutin11.launchermodular.ui.markdownToPlainText
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.lutin11.launchermodular.R
+import io.github.lutin11.launchermodular.data.appContainer
 
 @Composable
 internal fun NotesPage() {
     val context = LocalContext.current
-    val store = remember { NotesStore(context) }
-    val syncStore = remember { NotesSyncSettingsStore(context) }
-    val scope = rememberCoroutineScope()
-    var notes by remember { mutableStateOf(store.load()) }
-    var syncSettings by remember { mutableStateOf(syncStore.load()) }
+    val viewModel: NotesViewModel =
+        viewModel(factory = NotesViewModel.factory(appContainer(context)))
+    val state by viewModel.state.collectAsState()
+    val notes = state.notes
+    val syncSettings = state.syncSettings
+    val syncing = state.syncing
+    val syncMessage = state.syncMessage
+    val syncFailed = state.syncFailed
+    val lastSyncAt = state.lastSyncAt
     var editingNote by remember { mutableStateOf<Note?>(null) }
-    var showSyncSettings by remember { mutableStateOf(false) }
-    var syncing by remember { mutableStateOf(false) }
-    var syncMessage by remember { mutableStateOf<String?>(null) }
-    var syncFailed by remember { mutableStateOf(false) }
-    var lastSyncAt by remember { mutableLongStateOf(syncStore.loadLastSync()) }
     var noteToDelete by remember { mutableStateOf<Note?>(null) }
-    val tutorialStore = remember { MarkdownTutorialStore(context) }
-    var showMarkdownHelp by remember { mutableStateOf(!tutorialStore.hasSeen()) }
-
-    fun closeMarkdownHelp() {
-        tutorialStore.markSeen()
-        showMarkdownHelp = false
-    }
-
-    LaunchedEffect(Unit) {
-        if (store.isDemoSeeded())
-            return@LaunchedEffect
-        val demoTitle = context.getString(R.string.markdown_demo_title)
-        val seeded = if (notes.any { it.title == demoTitle })
-            notes
-        else
-            notes + createMarkdownDemoNote(demoTitle)
-        notes = seeded
-        store.save(seeded)
-        store.markDemoSeeded()
-    }
-
-    fun upsertNote(updated: Note): List<Note> {
-        val stamped = updated.copy(updatedAt = System.currentTimeMillis())
-        notes = if (notes.any { it.id == stamped.id })
-            notes.map { if (it.id == stamped.id) stamped else it }
-        else
-            notes + stamped
-        store.save(notes)
-        return notes
-    }
-
-    fun startSync(sourceNotes: List<Note> = notes) {
-        if (!syncSettings.configured) {
-            showSyncSettings = true
-            return
-        }
-        if (syncing)
-            return
-        scope.launch {
-            syncing = true
-            syncMessage = null
-            val result = withContext(Dispatchers.IO) {
-                NextcloudNotesClient(syncSettings).sync(sourceNotes)
-            }
-            if (result.failure == null) {
-                notes = result.notes
-                store.save(notes)
-                syncFailed = false
-                lastSyncAt = System.currentTimeMillis()
-                syncStore.saveLastSync(lastSyncAt)
-                syncMessage = if (result.downloaded == 0 && result.uploaded == 0) {
-                    context.getString(R.string.sync_up_to_date)
-                } else {
-                    // Joining the two counts with a comma is acceptable for the
-                    // languages shipped (en, fr); a richer layout would need a
-                    // per-count line instead.
-                    val counts = listOfNotNull(
-                        if (result.downloaded > 0) context.resources.getQuantityString(
-                            R.plurals.sync_downloaded, result.downloaded, result.downloaded
-                        ) else null,
-                        if (result.uploaded > 0) context.resources.getQuantityString(
-                            R.plurals.sync_uploaded, result.uploaded, result.uploaded
-                        ) else null
-                    )
-                    context.getString(R.string.sync_done, counts.joinToString(", "))
-                }
-            } else {
-                syncFailed = true
-                syncMessage = syncErrorMessage(context, result)
-            }
-            syncing = false
-        }
-    }
-
-    fun deleteNote(note: Note) {
-        if (syncing)
-            return
-        if (syncSettings.configured && note.remoteName.isNotBlank()) {
-            scope.launch {
-                syncing = true
-                syncMessage = null
-                val result = withContext(Dispatchers.IO) {
-                    NextcloudNotesClient(syncSettings).delete(note)
-                }
-                if (result.success) {
-                    notes = notes.filterNot { it.id == note.id }
-                    store.save(notes)
-                    syncFailed = false
-                    syncMessage = context.getString(R.string.note_deleted)
-                } else {
-                    syncFailed = true
-                    syncMessage = syncErrorMessage(context, result.failure, result.httpCode)
-                }
-                syncing = false
-            }
-        } else {
-            notes = notes.filterNot { it.id == note.id }
-            store.save(notes)
-        }
-    }
 
     Column(
         modifier = Modifier
@@ -203,7 +93,7 @@ internal fun NotesPage() {
                     )
                 }
             } else {
-                IconButton(onClick = { startSync() }) {
+                IconButton(onClick = { viewModel.startSync() }) {
                     Icon(
                         imageVector = Icons.Default.Refresh,
                         contentDescription = stringResource(R.string.sync_now),
@@ -227,14 +117,14 @@ internal fun NotesPage() {
                     tint = MaterialTheme.colorScheme.onBackground
                 )
             }
-            IconButton(onClick = { showSyncSettings = true }) {
+            IconButton(onClick = { viewModel.requestSyncSettings() }) {
                 Icon(
                     imageVector = Icons.Default.MoreVert,
                     contentDescription = stringResource(R.string.nextcloud_sync),
                     tint = MaterialTheme.colorScheme.onBackground
                 )
             }
-            IconButton(onClick = { showMarkdownHelp = true }) {
+            IconButton(onClick = { viewModel.requestMarkdownHelp() }) {
                 Icon(
                     painter = painterResource(R.drawable.ic_help),
                     contentDescription = stringResource(R.string.markdown_help),
@@ -331,36 +221,24 @@ internal fun NotesPage() {
             note = note,
             isNew = notes.none { it.id == note.id },
             syncConfigured = syncSettings.configured,
-            onSaveDraft = { updated -> upsertNote(updated) },
-            onSaveAndSync = { updated -> startSync(upsertNote(updated)) },
+            onSaveDraft = { updated -> viewModel.upsertNote(updated) },
+            onSaveAndSync = { updated ->
+                viewModel.startSync(viewModel.upsertNote(updated))
+            },
             onDelete = {
-                notes = notes.filterNot { it.id == note.id }
-                store.save(notes)
+                viewModel.removeNote(note)
                 editingNote = null
             },
             onDismiss = { editingNote = null }
         )
     }
 
-    if (showSyncSettings) {
+    if (state.showSyncSettings) {
         NotesSyncSettingsDialog(
             settings = syncSettings,
-            onSave = { updated ->
-                syncStore.save(updated)
-                syncStore.saveLastSync(0L)
-                syncSettings = updated
-                lastSyncAt = 0L
-                syncMessage = null
-                showSyncSettings = false
-            },
-            onClear = {
-                syncStore.clear()
-                syncSettings = NotesSyncSettings()
-                lastSyncAt = 0L
-                syncMessage = null
-                showSyncSettings = false
-            },
-            onDismiss = { showSyncSettings = false }
+            onSave = { viewModel.saveSyncSettings(it) },
+            onClear = { viewModel.clearSyncSettings() },
+            onDismiss = { viewModel.dismissSyncSettings() }
         )
     }
 
@@ -384,7 +262,7 @@ internal fun NotesPage() {
                 TextButton(
                     onClick = {
                         noteToDelete = null
-                        deleteNote(note)
+                        viewModel.deleteNote(note)
                     }
                 ) {
                     Text(stringResource(R.string.delete))
@@ -398,8 +276,8 @@ internal fun NotesPage() {
         )
     }
 
-    if (showMarkdownHelp) {
-        MarkdownTutorialDialog(onDismiss = { closeMarkdownHelp() })
+    if (state.showMarkdownHelp) {
+        MarkdownTutorialDialog(onDismiss = { viewModel.dismissMarkdownHelp() })
     }
 }
 

@@ -1,6 +1,5 @@
 package io.github.lutin11.launchermodular.ui
 
-import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -43,18 +42,6 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.lutin11.launchermodular.R
-
-class MarkdownTutorialStore(context: Context) {
-
-    private val preferences =
-        context.getSharedPreferences("launcher_markdown_help", Context.MODE_PRIVATE)
-
-    fun hasSeen(): Boolean = preferences.getBoolean("seen", false)
-
-    fun markSeen() {
-        preferences.edit().putBoolean("seen", true).apply()
-    }
-}
 
 @Composable
 fun MarkdownPreview(markdown: String, modifier: Modifier = Modifier) {

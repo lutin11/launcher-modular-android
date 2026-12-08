@@ -26,6 +26,20 @@ class AppContainer(val application: Application) {
 
     val todoStore: TodoStore by lazy { TodoStore(application) }
 
+    val notesStore: NotesStore by lazy { NotesStore(application) }
+
+    val notesSyncSettingsStore: NotesSyncSettingsStore by lazy {
+        NotesSyncSettingsStore(application)
+    }
+
+    val markdownTutorialStore: MarkdownTutorialStore by lazy {
+        MarkdownTutorialStore(application)
+    }
+
+    val notesRepository: NotesRepository by lazy {
+        NotesRepository(notesStore, notesSyncSettingsStore, markdownTutorialStore)
+    }
+
     val rssStore: RssStore by lazy { RssStore(application) }
 
     /** Client of the feed page; the builder is the one the composable used. */

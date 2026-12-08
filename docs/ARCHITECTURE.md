@@ -74,7 +74,7 @@ network clients and caches under `data/`.
 | --- | --- | --- |
 | `home` | `ui/HomePage.kt`, `ui/HomeSearch.kt`, `ui/HomeClockWeather.kt`, `ui/HomeWidgets.kt` | system providers, OpenWeatherMap |
 | `clock` | `ui/ClockPage.kt`, `ui/ClockSettings.kt` | DSEG7 fonts (§10), system alarms |
-| `notes` | `ui/NotesPage.kt`, `ui/NotesSettings.kt`, `ui/NoteEditor.kt` | local + Nextcloud WebDAV |
+| `notes` | `ui/NotesPage.kt`, `ui/NotesViewModel.kt`, `ui/NotesSettings.kt`, `ui/NoteEditor.kt`, `data/NotesRepository.kt` | local + Nextcloud WebDAV |
 | `nextcloud_folders` | `ui/NextcloudFoldersPage.kt`, `data/NextcloudFolders.kt` | WebDAV |
 | `nextcloud_calendar` | `ui/NextcloudCalendarPage.kt`, `ui/NextcloudCalendarViews.kt` | CalDAV |
 | `calendar` | `ui/CalendarPage.kt` | `CalendarContract.Instances` |
@@ -120,15 +120,17 @@ network clients and caches under `data/`.
   factory, and renders `StateFlow<UiState>`; only purely visual state (scroll
   position, open dialogs, text drafts) stays in `remember`. A migrated page
   = ViewModel + `StateFlow` + a repository a JVM test can build. Done: Todo
-  (local pattern, `ui/TodoViewModel.kt`) and RSS (network pattern:
+  (local pattern, `ui/TodoViewModel.kt`), RSS (network pattern:
   `data/RssRepository.kt` + `ui/RssViewModel.kt`, store and parsing in
-  `data/RssStore.kt` and `data/RssParsing.kt`). Next, page by page: Notes,
-  the Nextcloud pages, Kodi, Tvheadend, the XMLTV guide, the remaining local
-  stores, then `PageCache` and `NotificationFeed` lose their global mutable
-  state. Deviation from the audit, assumed: repositories take their
-  dependencies through the constructor instead of sitting behind interfaces —
-  one implementation each, and injection, not an interface, is what makes
-  them testable.
+  `data/RssStore.kt` and `data/RssParsing.kt`) and Notes (store + remote
+  sync: `data/NotesRepository.kt` + `ui/NotesViewModel.kt`; the
+  `MarkdownTutorialStore` moved from `ui/Markdown.kt` to `data/`). Next, page
+  by page: the Nextcloud pages, Kodi, Tvheadend, the XMLTV guide, the
+  remaining local stores, then `PageCache` and `NotificationFeed` lose their
+  global mutable state. Deviation from the audit, assumed: repositories
+  take their dependencies through the constructor instead of sitting behind
+  interfaces — one implementation each, and injection, not an interface, is
+  what makes them testable.
 
 ## 4. Home
 
@@ -262,7 +264,9 @@ key set as the source. Fastlane metadata exists for `en-US` and `fr-FR`.
   calendar home and REPORT, ICS reader, Notes verbs and failure kinds), the
   RSS fetch orchestration (`RssRepositoryTest` — concurrent merge, partial
   and total failure, the article cache), the Todo ViewModel
-  (`TodoViewModelTest`) and the local stores (`StoreMappingTest`).
+  (`TodoViewModelTest`), the Notes data layer (`NotesRepositoryTest`) and its
+  ViewModel (`NotesViewModelTest`, synchronous half only) and the local
+  stores (`StoreMappingTest`).
   `AndroidEnvironmentSmokeTest` checks the Robolectric setup itself: if it
   fails, the other Android tests mean nothing. Parsing and request helpers
   reached only from tests are `internal`

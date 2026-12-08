@@ -1313,3 +1313,54 @@ pages restantes suivront lot après lot.
   `kotlinx-coroutines-test`, nouvelle dépendance non prise — les règles
   sont verrouillées au niveau du dépôt) ; vérification appareil (aucun
   appareil).
+
+## Lot 7 — migration de la page Notes (2026-12-08)
+
+### Objectif
+
+Continuer P1-2 (ordre 5) : migrer la page Notes — le cas le plus exposé —
+selon les modèles posés au lot 6 : store et orchestration dans `data/`,
+`ViewModel` + `StateFlow` pour l'écran, container pour le câblage.
+
+### Changements
+
+- `data/NotesRepository.kt` (68 l.) : liste des notes, amorce de la note de
+  démonstration au premier lancement (règle du `LaunchedEffect` d'origine :
+  titre déjà présent ⇒ liste conservée, drapeau posé), réglages de synchro
+  (adosés au compte Nextcloud partagé — sauvegarder remet le dernier synchro
+  à zéro, effacer efface tout), drapeau du tutoriel Markdown, appels WebDAV
+  (`NextcloudNotesClient(settings).sync/delete` sous `Dispatchers.IO`, le
+  client reste construit par appel comme avant : lié aux réglages du compte,
+  YAGNI).
+- `ui/NotesViewModel.kt` (210 l.) : `UiState` (notes, réglages, syncing,
+  message, syncFailed, dernier synchro, dialogue de réglages et aide
+  Markdown ouverts). Règles d'origine reproduites : compte non configuré ⇒
+  ouverture du dialogue au lieu de synchroniser (le drapeau passe dans
+  l'état, l'appel « Enregistrer et synchroniser » de l'éditeur ouvre donc
+  le dialogue comme avant), synchro en cours ⇒ refus d'une nouvelle synchro
+  et d'une suppression distante, synchro réussie ⇒ empreinte du dernier
+  synchro, effacement local direct si le compte n'est pas configuré ou que
+  la note n'est pas sur le serveur. `editingNote` et la suppression en
+  attente restent dans la page (purement visuels).
+- `MarkdownTutorialStore` descendu de `ui/Markdown.kt` dans `data/` (tel
+  quel) pour que le dépôt n'importe pas depuis `ui`.
+- `NotesPage.kt` : 462 → 340 lignes ; plus aucun store construit dans la
+  composition (3 sites supprimés), plus de `rememberCoroutineScope`.
+
+### Vérifications de ce lot
+
+- `./gradlew clean testDebugUnitTest assembleDebug lintDebug` : BUILD
+  SUCCESSFUL ; **135 tests, 0 échec** (5 `NotesRepositoryTest` : amorce
+  unique, titre déjà présent non dupliqué, réglages + remise à zéro du
+  dernier synchro, effacement, drapeau tutoriel ; 6 `NotesViewModelTest` :
+  amorce initiale, upsert/remplacement par id + persistance, suppression,
+  transitions d'état des réglages, fermeture persistante de l'aide — moitié
+  synchrone seulement, les chemins `viewModelScope` restent couverts côté
+  client par `NextcloudWebDavTest`, pas de dépendance `coroutines-test`
+  ajoutée) ; lint « 0 errors, 0 warnings » hors baseline.
+- Sites `remember { Store(context) }` : 16 → 13 (18 au départ de P1-2).
+- Docs : §2 (ligne notes), §3 (Done : Notes) et §12 de
+  `docs/ARCHITECTURE.md`, statut P1-2 dans `AUDIT_ARCHI.md`.
+- Non fait : la suite de la convergence (Nextcloud, Kodi, Tvheadend, XMLTV,
+  stores locaux restants, `PageCache`/`NotificationFeed`) ; vérification
+  appareil (aucun appareil).
