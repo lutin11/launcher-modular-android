@@ -92,6 +92,8 @@ import kotlinx.coroutines.withContext
 import android.text.format.Formatter
 import io.github.lutin11.launchermodular.R
 import io.github.lutin11.launchermodular.data.ThumbnailCache
+import io.github.lutin11.launchermodular.data.appContainer
+import io.github.lutin11.launchermodular.data.cached
 
 data class MediaItem(
     val uri: Uri,
@@ -128,7 +130,8 @@ fun VideosPage(onRequestPermissions: (Array<String>) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var granted by remember { mutableStateOf(hasVideoPermission(context)) }
-    val cachedVideos = remember { cached<List<MediaItem>>("media_videos") }
+    val cache = appContainer(context).pageCache
+    val cachedVideos = remember { cache.cached<List<MediaItem>>("media_videos") }
     var videos by remember { mutableStateOf(cachedVideos ?: emptyList()) }
     var loading by remember { mutableStateOf(granted && cachedVideos == null) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -149,13 +152,13 @@ fun VideosPage(onRequestPermissions: (Array<String>) -> Unit) {
             loading = false
             result.onSuccess {
                 videos = it
-                PageCache.put("media_videos", it)
+                cache.put("media_videos", it)
             }.onFailure { error = context.getString(R.string.media_query_error) }
         }
     }
 
     LaunchedEffect(granted) {
-        if (granted && PageCache.get("media_videos") == null)
+        if (granted && cache.get("media_videos") == null)
             load()
     }
 
@@ -165,7 +168,7 @@ fun VideosPage(onRequestPermissions: (Array<String>) -> Unit) {
             if (event == Lifecycle.Event.ON_RESUME) {
                 val nowGranted = hasVideoPermission(context)
                 if (!nowGranted)
-                    PageCache.remove("media_videos")
+                    cache.remove("media_videos")
                 granted = nowGranted
             }
         }
@@ -311,7 +314,8 @@ fun PicturePage(onRequestPermissions: (Array<String>) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var granted by remember { mutableStateOf(hasImagePermission(context)) }
-    val cachedImages = remember { cached<List<MediaItem>>("media_pictures") }
+    val cache = appContainer(context).pageCache
+    val cachedImages = remember { cache.cached<List<MediaItem>>("media_pictures") }
     var images by remember { mutableStateOf(cachedImages ?: emptyList()) }
     var loading by remember { mutableStateOf(granted && cachedImages == null) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -331,13 +335,13 @@ fun PicturePage(onRequestPermissions: (Array<String>) -> Unit) {
             loading = false
             result.onSuccess {
                 images = it
-                PageCache.put("media_pictures", it)
+                cache.put("media_pictures", it)
             }.onFailure { error = context.getString(R.string.media_query_error) }
         }
     }
 
     LaunchedEffect(granted) {
-        if (granted && PageCache.get("media_pictures") == null)
+        if (granted && cache.get("media_pictures") == null)
             load()
     }
 
@@ -347,7 +351,7 @@ fun PicturePage(onRequestPermissions: (Array<String>) -> Unit) {
             if (event == Lifecycle.Event.ON_RESUME) {
                 val nowGranted = hasImagePermission(context)
                 if (!nowGranted)
-                    PageCache.remove("media_pictures")
+                    cache.remove("media_pictures")
                 granted = nowGranted
             }
         }

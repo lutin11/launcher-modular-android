@@ -1733,3 +1733,45 @@ version, onboarding, compte Nextcloud partagé, fond d'écran).
   `docs/ARCHITECTURE.md`, statut P1-2 dans `AUDIT_ARCHI.md`.
 - Non fait : `PageCache` et `NotificationFeed`, derniers objets globaux
   muables (pattern C), dernier morceau de P1-2.
+
+## Lot 15 — PageCache et NotificationFeed dans le container (2026-12-08)
+
+### Objectif
+
+Dernier morceau de P1-2 (pattern C) : les deux derniers objets globaux
+muables de l'application, `PageCache` (cache d'affichage mémoire des pages
+calendrier, dossiers et médias) et `NotificationFeed` (notifications
+persistées vues par l'accueil), deviennent des instances tenues par le
+container.
+
+### Changements
+
+- `data/PageCache.kt` (36 l.) : la classe (carte mémoire sous verrou)
+  descend de `ui/PageCache.kt` ; la lecture typée `cached<T>(key)` devient
+  une extension de la classe ; `ui/PageCache.kt` devient
+  `ui/Refreshable.kt` et ne garde que le `RefreshableBox`.
+- `NotificationListener.kt` : `object NotificationFeed` devient
+  `class NotificationFeed(context)` — l'application sert de contexte, les
+  méthodes ne prennent plus de contexte (`ensureLoaded()`, `record()`,
+  `remove()`, `clear()`) ; la vérification de l'accès notifications et
+  l'ouverture des réglages systèmes passent dans le `companion object`
+  (sans état, appelées telles quelles par l'accueil et ses réglages) ;
+  le service d'écoute atteint l'instance par
+  `(application as LauncherApplication).container.notificationFeed`.
+- Entrées `pageCache` et `notificationFeed` du container ; cinq sites
+  d'appel changent (`FoldersPage`, `CalendarPage`, `MediaPages` ×2,
+  `HomePage`) ; le texte d'en-tête de `AppContainer.kt` est réécrit :
+  plus aucun objet global muable.
+
+### Vérifications de ce lot
+
+- `./gradlew clean testDebugUnitTest assembleDebug lintDebug` : BUILD
+  SUCCESSFUL ; **199 tests, 0 échec** (2 nouveaux dans `StoreMappingTest` :
+  aller-retour de la carte avec lecture typée qui écarte un autre type
+  sous la même clé, chargement du flux depuis les préférences persistées) ;
+  lint « 0 errors, 0 warnings » hors baseline.
+- Docs : §2 (lignes `data/PageCache.kt` et `ui/Refreshable.kt`), §3 (fin
+  de la migration) et §12 de `docs/ARCHITECTURE.md`, statut P1-2 marqué
+  **terminé** dans `AUDIT_ARCHI.md`.
+- Non fait : rien de prévu après ce lot pour P1-2 ; les suites de l'audit
+  (P3) restent à décider.

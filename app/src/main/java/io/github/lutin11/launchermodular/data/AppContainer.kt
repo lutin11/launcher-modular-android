@@ -3,6 +3,7 @@ package io.github.lutin11.launchermodular.data
 import android.app.Application
 import android.content.Context
 import io.github.lutin11.launchermodular.LauncherApplication
+import io.github.lutin11.launchermodular.NotificationFeed
 import okhttp3.OkHttpClient
 import java.io.File
 import java.util.concurrent.TimeUnit
@@ -19,9 +20,9 @@ import java.util.concurrent.TimeUnit
  *
  * Every store, client and cache of the app lives here, reached through
  * [LauncherApplication]: one instance each, a repository a JVM test can
- * construct. No screen builds its store in the composition anymore; the
- * remaining pattern-C steps are `PageCache` and `NotificationFeed`,
- * global objects still read by the launcher.
+ * construct. No screen builds its store in the composition anymore, and no
+ * global mutable object is left: the page display cache and the
+ * notification feed, the last two (audit pattern C), are entries here.
  */
 class AppContainer(val application: Application) {
 
@@ -93,6 +94,12 @@ class AppContainer(val application: Application) {
     val onboardingStore: OnboardingStore by lazy { OnboardingStore(application) }
 
     val wallpaperStore: WallpaperStore by lazy { WallpaperStore(application) }
+
+    val pageCache: PageCache by lazy { PageCache() }
+
+    val notificationFeed: NotificationFeed by lazy {
+        NotificationFeed(application)
+    }
 
     val foldersStore: FoldersStore by lazy { FoldersStore(application) }
 

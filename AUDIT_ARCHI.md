@@ -98,7 +98,7 @@ Plan par ordre de rentabilité :
 
 ### P1-2 — Pas de couche de données : trois patterns d'état coexistent
 
-**Statut (lots 6 à 14, 2026-12-08)** : engagé selon l'option 1 (container
+**Statut (lots 6 à 15, 2026-12-08)** : engagé selon l'option 1 (container
 manuel, aucun Hilt). Fondations : `LauncherApplication` (déclaré dans le
 manifeste)
 expose un `AppContainer` paresseux (`data/AppContainer.kt`) ; helper
@@ -170,7 +170,12 @@ visuel et leur aller-retour est épinglé dans `StoreMappingTest`. Lot 14,
 les cinq magasins que `LauncherApp` construisait encore dans sa composition
 (pages, notes de version, onboarding, compte partagé, fond d'écran) passent
 au container ; `ReleaseNotesStore` et `OnboardingStore` descendent en
-`data/`.
+`data/`. Lot 15, dernier pas du pattern C : `PageCache` devient la classe
+`data/PageCache.kt` tenue par le container (le `RefreshableBox` reste seul
+dans `ui/Refreshable.kt`) et `NotificationFeed` devient une instance du
+container — le service d'écoute l'atteint par `LauncherApplication`,
+l'accueil par `appContainer(context)`, la vérification de l'accès et
+l'ouverture des réglages systèmes restent des fonctions sans état.
 Au passage, correction d'un test faux depuis le lot 6 :
 `TodoViewModelTest` comparait la relecture du magasin à l'ordre mémoire alors
 que `TodoStore.load` re-trie par date avec l'id pour départage — deux ajouts
@@ -186,8 +191,8 @@ MockWebServer sur dispatcher par chemin, `TodoViewModelTest`,
 pour leur moitié synchrone,
 `KodiRepositoryTest`, `NextcloudFoldersRepositoryTest`,
 `TvheadendRepositoryTest`, `NextcloudCalendarRepositoryTest`).
-Reste : `PageCache` et
-`NotificationFeed` (pattern C), derniers objets globaux muables. Voir §3 de
+P1-2 est terminé : plus aucun magasin construit dans une
+composition et plus aucun objet global muable. Voir §3 de
 `docs/ARCHITECTURE.md` pour le patron et l'état de migration.
 
 Effort L, à faire converger progressivement.

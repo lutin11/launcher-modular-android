@@ -1,6 +1,7 @@
 package io.github.lutin11.launchermodular.data
 
 import android.content.Context
+import io.github.lutin11.launchermodular.NotificationFeed
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -396,6 +397,52 @@ class StoreMappingTest {
         assertEquals(366, loaded.limitDays)
         assertFalse(loaded.allCalendars)
         assertEquals(setOf(7L, 9L), loaded.selectedIds)
+    }
+
+    // ----- Page cache and notification feed ------------------------------
+
+    @Test
+    fun `the page cache round trips and the typed read drops another type`() {
+        val cache = PageCache()
+        assertNull(cache.get("root"))
+
+        cache.put("root", listOf(1, 2))
+
+        assertEquals(listOf(1, 2), cache.cached<List<Int>>("root"))
+        // A key reused by another page with another type reads as nothing.
+        assertNull(cache.cached<String>("root"))
+
+        cache.remove("root")
+        assertNull(cache.get("root"))
+    }
+
+    @Test
+    fun `the notification feed loads the entries persisted on disk`() {
+        context.getSharedPreferences("launcher_notifications", Context.MODE_PRIVATE).edit()
+            .putString(
+                "items",
+                org.json.JSONArray()
+                    .put(
+                        org.json.JSONObject()
+                            .put("key", "1|org.example.app")
+                            .put("package", "org.example.app")
+                            .put("label", "Example")
+                            .put("title", "Un message")
+                            .put("text", "Bonjour")
+                            .put("posted", 123L)
+                    )
+                    .toString()
+            )
+            .apply()
+
+        val feed = NotificationFeed(context)
+        feed.ensureLoaded()
+
+        val items = feed.items.value
+        assertEquals(1, items.size)
+        assertEquals("Un message", items[0].title)
+        assertEquals("Example", items[0].appLabel)
+        assertEquals(123L, items[0].postedAt)
     }
 
     // ----- Release notes and onboarding ---------------------------------

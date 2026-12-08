@@ -61,7 +61,8 @@ network clients and caches under `data/`.
 
 | File | Store / key prefix |
 | --- | --- |
-| `ui/PageCache.kt` | Disk cache used by the calendar, folders and media pages, plus the `RefreshableBox` that drives pull-to-refresh. |
+| `data/PageCache.kt` | In-memory display cache shared by the calendar, folders and media pages; a container instance (audit pattern C). |
+| `ui/Refreshable.kt` | The `RefreshableBox` that drives pull-to-refresh. |
 | `data/RssStore.kt` | RSS feed list and article cache file. |
 | `data/NotesStore.kt` / `data/NotesSync.kt` | Notes content; WebDAV sync of `.md` files. |
 | `data/TodoStore.kt` | Todo list. |
@@ -146,8 +147,11 @@ network clients and caches under `data/`.
   and to the container, and `LauncherApp` itself now takes its page list,
   release notes, onboarding, wallpaper and page configs from the
   container: no screen builds a store in the composition anymore
-  (`remember { Store(context) }`: zero). Next: `PageCache` and
-  `NotificationFeed`, the last global mutable objects.
+  (`remember { Store(context) }`: zero), and the last two global mutable
+  objects became container instances too: `data/PageCache.kt` serves the
+  calendar, folders and media pages, and `NotificationFeed` is shared by
+  the listener service (through `LauncherApplication`) and Home
+  (pattern C complete: no global mutable object is left).
   Deviation from the audit, assumed: repositories
   take their dependencies through the constructor instead of sitting behind
   interfaces — one implementation each, and injection, not an interface, is
@@ -297,7 +301,8 @@ key set as the source. Fastlane metadata exists for `en-US` and `fr-FR`.
   `NextcloudCalendarViewModelTest`, synchronous half only), the XMLTV
   guide ViewModel (`TvGuideViewModelTest`, synchronous half only)
   and the local
-  stores (`StoreMappingTest`). One test invariant was corrected in lot 10:
+  stores (`StoreMappingTest`, the page cache and the notification feed
+  included). One test invariant was corrected in lot 10:
   `TodoViewModelTest` compared the store's read-back list with the
   ViewModel's memory order, but `TodoStore.load` re-sorts by creation date
   with the id as tie-breaker, so two adds in the same millisecond made the

@@ -73,6 +73,7 @@ import io.github.lutin11.launchermodular.openAppInfo
 import io.github.lutin11.launchermodular.R
 import io.github.lutin11.launchermodular.data.Calculator
 import io.github.lutin11.launchermodular.data.HomeSettings
+import io.github.lutin11.launchermodular.data.appContainer
 import io.github.lutin11.launchermodular.data.openAlarmSettings
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -90,8 +91,9 @@ fun HomePage(
     val weatherUnavailable by homeViewModel.weatherUnavailable.collectAsState()
     val summaries by homeViewModel.summaries.collectAsState()
     val favoriteContacts by homeViewModel.favoriteContacts.collectAsState()
-    val notifications by NotificationFeed.items.collectAsState()
-    LaunchedEffect(Unit) { NotificationFeed.ensureLoaded(context) }
+    val feed = appContainer(context).notificationFeed
+    val notifications by feed.items.collectAsState()
+    LaunchedEffect(Unit) { feed.ensureLoaded() }
 
     var query by rememberSaveable { mutableStateOf("") }
     var contactResults by remember { mutableStateOf<List<ContactEntry>>(emptyList()) }

@@ -52,6 +52,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import io.github.lutin11.launchermodular.R
 import io.github.lutin11.launchermodular.data.appContainer
+import io.github.lutin11.launchermodular.data.cached
 
 data class FolderEntry(
     val uri: Uri,
@@ -64,6 +65,7 @@ data class FolderEntry(
 fun FoldersPage() {
     val context = LocalContext.current
     val store = appContainer(context).foldersStore
+    val cache = appContainer(context).pageCache
     val scope = rememberCoroutineScope()
     var treeUri by remember { mutableStateOf(store.treeUri()?.let(Uri::parse)) }
     var currentUri by remember { mutableStateOf<Uri?>(null) }
@@ -72,7 +74,9 @@ fun FoldersPage() {
     var entries by remember(treeUri) {
         mutableStateOf(
             treeUri?.let {
-                cached<List<FolderEntry>>(foldersCacheKey(it.toString(), null))
+                cache.cached<List<FolderEntry>>(
+                    foldersCacheKey(it.toString(), null)
+                )
             } ?: emptyList()
         )
     }
@@ -113,7 +117,7 @@ fun FoldersPage() {
         currentName = name
         val key = foldersCacheKey(tree.toString(), uri)
         if (!force) {
-            val stored = cached<List<FolderEntry>>(key)
+            val stored = cache.cached<List<FolderEntry>>(key)
             if (stored != null) {
                 entries = stored
                 error = null
@@ -129,7 +133,7 @@ fun FoldersPage() {
             loading = false
             result.onSuccess {
                 entries = it
-                PageCache.put(key, it)
+                cache.put(key, it)
             }.onFailure { error = context.getString(R.string.folders_error) }
         }
     }
@@ -137,7 +141,9 @@ fun FoldersPage() {
     LaunchedEffect(treeUri) {
         val tree = treeUri
         if (tree != null && hasGrant(tree) &&
-            cached<List<FolderEntry>>(foldersCacheKey(tree.toString(), null)) == null
+            cache.cached<List<FolderEntry>>(
+                foldersCacheKey(tree.toString(), null)
+            ) == null
         )
             load(null, "")
     }

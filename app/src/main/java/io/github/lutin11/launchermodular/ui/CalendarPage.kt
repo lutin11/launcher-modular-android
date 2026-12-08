@@ -67,6 +67,7 @@ import kotlinx.coroutines.withContext
 import io.github.lutin11.launchermodular.R
 import io.github.lutin11.launchermodular.data.CalendarSettings
 import io.github.lutin11.launchermodular.data.appContainer
+import io.github.lutin11.launchermodular.data.cached
 
 private data class DeviceCalendar(
     val id: Long,
@@ -94,11 +95,12 @@ private data class DeviceCalendarData(
 fun CalendarPage(onRequestPermissions: (Array<String>) -> Unit) {
     val context = LocalContext.current
     val store = appContainer(context).calendarSettingsStore
+    val cache = appContainer(context).pageCache
     val scope = rememberCoroutineScope()
     var settings by remember { mutableStateOf(store.load()) }
     var granted by remember { mutableStateOf(context.hasPermission(Manifest.permission.READ_CALENDAR)) }
     val cacheKey = "device_calendar:" + settings
-    val cachedData = remember(cacheKey) { cached<DeviceCalendarData>(cacheKey) }
+    val cachedData = remember(cacheKey) { cache.cached<DeviceCalendarData>(cacheKey) }
     var calendars by remember(cacheKey) {
         mutableStateOf(cachedData?.calendars ?: emptyList())
     }
@@ -122,7 +124,7 @@ fun CalendarPage(onRequestPermissions: (Array<String>) -> Unit) {
             result.onSuccess { data ->
                 calendars = data.first
                 events = data.second
-                PageCache.put(cacheKey, DeviceCalendarData(data.first, data.second))
+                cache.put(cacheKey, DeviceCalendarData(data.first, data.second))
             }.onFailure {
                 error = context.getString(R.string.calendar_query_error)
             }
@@ -130,7 +132,7 @@ fun CalendarPage(onRequestPermissions: (Array<String>) -> Unit) {
     }
 
     LaunchedEffect(granted, settings) {
-        if (granted && PageCache.get(cacheKey) == null)
+        if (granted && cache.get(cacheKey) == null)
             load()
     }
 
@@ -141,7 +143,7 @@ fun CalendarPage(onRequestPermissions: (Array<String>) -> Unit) {
                 val nowGranted = context.hasPermission(Manifest.permission.READ_CALENDAR)
                 if (nowGranted != granted) {
                     if (!nowGranted)
-                        PageCache.remove(cacheKey)
+                        cache.remove(cacheKey)
                     granted = nowGranted
                 }
             }
