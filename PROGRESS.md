@@ -1490,3 +1490,63 @@ l'audit) et un compte Nextcloud partagé avec Notes et le calendrier.
   XMLTV, stores locaux restants, `PageCache`/`NotificationFeed`) ; tests
   des chemins `viewModelScope` (réseau, `coroutines-test` toujours non
   prise) ; vérification appareil (aucun appareil).
+
+## Lot 10 — migration de la page Tvheadend (2026-12-08)
+
+### Objectif
+
+Continuer P1-2 : migrer `TvheadendPage` (serveur enregistré + API HTTP),
+second cache global descendu dans le container (pattern C).
+
+### Changements
+
+- `data/TvheadendCache.kt` (52 l.) : le cache mémoire du guide et des
+  enregistrements, `object` global du fichier de page, devient une classe
+  tenue par le container (clé = base + utilisateur + plafond de chaînes ;
+  un changement de serveur vide les valeurs) — deuxième pas du pattern C.
+- `data/TvheadendRepository.kt` (65 l.) : réglages du serveur via
+  `TvheadendStore`, cache, et client HTTP mis en cache par réglages (le
+  `remember(settings)` d'avant déplacé — il tient un pool OkHttp) ; chaque
+  appel renvoie un `Result`, le `runCatching` que la page appliquait.
+- `ui/TvheadendViewModel.kt` (281 l.) : `UiState` (réglages, guide,
+  enregistrements, onglet, chargement, action en cours, message + drapeau
+  d'erreur, programme sélectionné, cibles d'annulation et de suppression) ;
+  règles reproduites — guide/enregistrements amorcés depuis le cache
+  seulement s'il correspond aux réglages, serveur absent ⇒ aucune requête,
+  enregistrement refusé sans id d'événement utilisable, succès d'un
+  enregistrement ⇒ relecture du guide après 800 ms et purge du cache des
+  enregistrements, succès d'annulation ⇒ relecture selon l'onglet ouvert,
+  sauvegarde des réglages ⇒ guide/enregistrements/message réinitialisés.
+  Le dialogue du programme et les deux confirmations passent dans l'état
+  (une action réussie les ferme) ; l'onglet aussi (le succès d'annulation
+  en dépend) ; `selectedDate` et le dialogue de réglages restent visuels.
+  La plage du guide est calculée à l'appel (le « aujourd'hui » de la page
+  se recalculait à chaque composition).
+- L'effet de démarrage (`LaunchedEffect(settings, tab)`) reste dans la page,
+  observateur de l'état, comme pour les dossiers.
+- `TvheadendPage.kt` : 1006 → 804 lignes.
+- Incident tracé : `TodoViewModelTest.add trims, prepends and persists` a
+  échoué pendant ce lot — flaky depuis le lot 6, sans lien avec Tvheadend :
+  `TodoStore.load` re-trie par `createdAt` décroissant avec l'id (UUID
+  aléatoire) pour départage, donc deux ajouts dans la même milliseconde
+  peuvent revenir dans l'autre ordre ; l'assertion comparait la relecture à
+  l'ordre mémoire. Corrigée : ordre mémoire (déterministe) + contenu
+  persisté ensembliste. Aucune production modifiée pour ce correctif.
+
+### Vérifications de ce lot
+
+- `./gradlew clean testDebugUnitTest assembleDebug lintDebug` : BUILD
+  SUCCESSFUL ; **169 tests, 0 échec** (4 `TvheadendRepositoryTest` : le
+  cache ne répond que sous ses propres réglages, un changement de serveur
+  efface tout, aucun client sans serveur, égalité de réglages ⇒ même
+  client ; 6 `TvheadendViewModelTest` : amorçage avec cache concordant ou
+  discordant, gardes sans serveur, erreur « événement manquant », allers-
+  retours des cibles de dialogue, onglet, sauvegarde persistée et
+  réinitialisée) ; `TodoViewModelTest` rejoué trois fois vert après
+  correctif ; lint « 0 errors, 0 warnings » hors baseline.
+- Sites `remember { Store(context) }` : 10 → 9 (18 au départ de P1-2).
+- Docs : §2 (ligne tvheadend), §3 (Done + Tvheadend) et §12 (tests +
+  incident du test faux corrigé) de `docs/ARCHITECTURE.md`, statut P1-2
+  dans `AUDIT_ARCHI.md`.
+- Non fait : tests des chemins réseau (`viewModelScope`), vérification
+  appareil (aucun appareil).

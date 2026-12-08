@@ -44,7 +44,10 @@ class TodoViewModelTest {
         assertTrue(viewModel.add("ship the release"))
         val names = viewModel.todos.value.map { it.name }
         assertEquals(listOf("ship the release", "write the changelog"), names)
-        assertEquals(names, store.load().map { it.name })
+        // The store's display order is createdAt descending with the random
+        // id as tie-breaker: two adds in the same millisecond can come back
+        // in either order, so the persisted copy is compared by content.
+        assertEquals(names.toSet(), store.load().map { it.name }.toSet())
     }
 
     @Test

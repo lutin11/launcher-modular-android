@@ -36,8 +36,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -63,11 +63,10 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.concurrent.TimeUnit
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.lutin11.launchermodular.R
+import io.github.lutin11.launchermodular.data.appContainer
 import io.github.lutin11.launchermodular.data.TvProgramme
 import io.github.lutin11.launchermodular.data.TvheadendAuthException
 import io.github.lutin11.launchermodular.data.TvheadendClient
@@ -76,236 +75,35 @@ import io.github.lutin11.launchermodular.data.TvheadendGuide
 import io.github.lutin11.launchermodular.data.TvheadendRecording
 import io.github.lutin11.launchermodular.data.TvheadendRecordings
 import io.github.lutin11.launchermodular.data.TvheadendSettings
-import io.github.lutin11.launchermodular.data.TvheadendStore
 import io.github.lutin11.launchermodular.data.parseTvheadendSettings
-
-private data class TvheadendCancelTarget(val uuid: String, val title: String)
-
-private data class TvheadendRemoveTarget(val uuid: String, val title: String)
-
-private data class TvheadendCacheKey(
-    val baseUrl: String,
-    val user: String,
-    val maxChannels: Int
-)
-
-/**
- * Keeps the last guide and recordings for the configured server so that
- * swiping away from the page and back does not fetch them again. A change of
- * server settings or the explicit refresh action forces a new request.
- */
-private object TvheadendCache {
-
-    private var key: TvheadendCacheKey? = null
-    var guide: TvheadendGuide? = null
-    var recordings: TvheadendRecordings? = null
-
-    fun matches(settings: TvheadendSettings): Boolean =
-        key == keyOf(settings)
-
-    fun storeGuide(settings: TvheadendSettings, value: TvheadendGuide) {
-        switchTo(settings)
-        guide = value
-    }
-
-    fun storeRecordings(settings: TvheadendSettings, value: TvheadendRecordings) {
-        switchTo(settings)
-        recordings = value
-    }
-
-    private fun switchTo(settings: TvheadendSettings) {
-        val current = keyOf(settings)
-        if (key != current) {
-            key = current
-            guide = null
-            recordings = null
-        }
-    }
-
-    private fun keyOf(settings: TvheadendSettings) =
-        TvheadendCacheKey(settings.baseUrl, settings.user, settings.maxChannels)
-}
 
 @Composable
 fun TvheadendPage() {
     val context = LocalContext.current
-    val store = remember { TvheadendStore(context) }
-    val scope = rememberCoroutineScope()
+    val viewModel: TvheadendViewModel =
+        viewModel(factory = TvheadendViewModel.factory(appContainer(context)))
+    val state by viewModel.state.collectAsState()
+    val settings = state.settings
+    val guide = state.guide
+    val recordings = state.recordings
+    val tab = state.tab
+    val loading = state.loading
+    val actionBusy = state.actionBusy
+    val message = state.message
+    val messageIsError = state.messageIsError
     val zone = remember { ZoneId.systemDefault() }
     val today = remember { LocalDate.now(zone) }
-    var settings by remember { mutableStateOf(store.load()) }
-    val cacheMatches = TvheadendCache.matches(settings)
-    var guide by remember(settings) {
-        mutableStateOf(TvheadendCache.guide.takeIf { cacheMatches })
-    }
-    var recordings by remember(settings) {
-        mutableStateOf(TvheadendCache.recordings.takeIf { cacheMatches })
-    }
-    var tab by remember { mutableIntStateOf(0) }
     var selectedDate by remember { mutableStateOf(today) }
-    var loading by remember { mutableStateOf(false) }
-    var actionBusy by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf<String?>(null) }
-    var messageIsError by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
-    var selectedProgramme by remember { mutableStateOf<TvProgramme?>(null) }
-    var cancelTarget by remember { mutableStateOf<TvheadendCancelTarget?>(null) }
-    var removeTarget by remember { mutableStateOf<TvheadendRemoveTarget?>(null) }
-
-    val client = remember(settings) {
-        if (settings.configured) TvheadendClient(settings) else null
-    }
-
-    fun errorMessage(error: Throwable): String = when (error) {
-        is TvheadendAuthException -> context.getString(R.string.tvh_auth_failed)
-        is TvheadendException -> {
-            val text = error.message.orEmpty()
-            when {
-                text == "No DVR profile" ->
-                    context.getString(R.string.tvh_no_dvr_profile)
-                text.startsWith("HTTP ") ->
-                    context.getString(
-                        R.string.tvh_server_error,
-                        text.removePrefix("HTTP ").toIntOrNull() ?: 0
-                    )
-                else -> context.getString(R.string.tvh_network_error)
-            }
-        }
-        else -> context.getString(R.string.tvh_network_error)
-    }
-
-    fun loadGuide(clearMessage: Boolean = true) {
-        val current = client ?: return
-        val currentSettings = settings
-        val from = today.atStartOfDay(zone).toInstant().toEpochMilli()
-        val to = today.plusDays(2).atStartOfDay(zone).toInstant().toEpochMilli()
-        scope.launch {
-            loading = true
-            if (clearMessage) {
-                message = null
-                messageIsError = false
-            }
-            val result = withContext(Dispatchers.IO) {
-                runCatching {
-                    current.guide(from, to, currentSettings.maxChannels)
-                }
-            }
-            loading = false
-            result.onSuccess {
-                guide = it
-                TvheadendCache.storeGuide(currentSettings, it)
-            }.onFailure {
-                message = errorMessage(it)
-                messageIsError = true
-            }
-        }
-    }
-
-    fun loadRecordings(clearMessage: Boolean = true) {
-        val current = client ?: return
-        val currentSettings = settings
-        scope.launch {
-            loading = true
-            if (clearMessage) {
-                message = null
-                messageIsError = false
-            }
-            val result = withContext(Dispatchers.IO) {
-                runCatching { current.recordings() }
-            }
-            loading = false
-            result.onSuccess {
-                recordings = it
-                TvheadendCache.storeRecordings(currentSettings, it)
-            }.onFailure {
-                message = errorMessage(it)
-                messageIsError = true
-            }
-        }
-    }
-
-    fun refresh() {
-        if (tab == 0) loadGuide() else loadRecordings()
-    }
-
-    fun record(programme: TvProgramme) {
-        val current = client ?: return
-        if (programme.eventId.isBlank() || programme.eventId == "0") {
-            message = context.getString(R.string.tvh_missing_event)
-            messageIsError = true
-            return
-        }
-        scope.launch {
-            actionBusy = true
-            val result = withContext(Dispatchers.IO) {
-                runCatching { current.record(programme.eventId) }
-            }
-            actionBusy = false
-            result.onSuccess {
-                selectedProgramme = null
-                message = context.getString(R.string.tvh_recording_scheduled, programme.title)
-                messageIsError = false
-                delay(800)
-                loadGuide(clearMessage = false)
-                recordings = null
-            }.onFailure {
-                message = errorMessage(it)
-                messageIsError = true
-            }
-        }
-    }
-
-    fun removeRecording(target: TvheadendRemoveTarget) {
-        val current = client ?: return
-        scope.launch {
-            actionBusy = true
-            val result = withContext(Dispatchers.IO) {
-                runCatching { current.remove(target.uuid) }
-            }
-            actionBusy = false
-            result.onSuccess {
-                removeTarget = null
-                message = context.getString(R.string.tvh_recording_deleted)
-                messageIsError = false
-                loadRecordings(clearMessage = false)
-            }.onFailure {
-                message = errorMessage(it)
-                messageIsError = true
-            }
-        }
-    }
-
-    fun cancelRecording(target: TvheadendCancelTarget) {
-        val current = client ?: return
-        scope.launch {
-            actionBusy = true
-            val result = withContext(Dispatchers.IO) {
-                runCatching { current.cancel(target.uuid) }
-            }
-            actionBusy = false
-            result.onSuccess {
-                cancelTarget = null
-                selectedProgramme = null
-                message = context.getString(R.string.tvh_recording_cancelled)
-                messageIsError = false
-                if (tab == 0) loadGuide(clearMessage = false)
-                else loadRecordings(clearMessage = false)
-                recordings = null
-            }.onFailure {
-                message = errorMessage(it)
-                messageIsError = true
-            }
-        }
-    }
 
     LaunchedEffect(settings, tab) {
         if (!settings.configured)
             return@LaunchedEffect
         if (tab == 0) {
             if (guide == null)
-                loadGuide()
+                viewModel.loadGuide()
         } else if (recordings == null) {
-            loadRecordings()
+            viewModel.loadRecordings()
         }
     }
 
@@ -321,7 +119,7 @@ fun TvheadendPage() {
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.weight(1f)
             )
-            IconButton(onClick = { refresh() }, enabled = !loading) {
+            IconButton(onClick = { viewModel.refresh() }, enabled = !loading) {
                 Icon(
                     imageVector = Icons.Default.Refresh,
                     contentDescription = stringResource(R.string.sync_now),
@@ -344,12 +142,12 @@ fun TvheadendPage() {
         ) {
             Tab(
                 selected = tab == 0,
-                onClick = { tab = 0 },
+                onClick = { viewModel.selectTab(0) },
                 text = { Text(stringResource(R.string.tvh_guide)) }
             )
             Tab(
                 selected = tab == 1,
-                onClick = { tab = 1 },
+                onClick = { viewModel.selectTab(1) },
                 text = {
                     Text(
                         text = stringResource(R.string.tvh_recordings),
@@ -436,7 +234,7 @@ fun TvheadendPage() {
                                     text = stringResource(R.string.tvh_no_programmes),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
-                                TextButton(onClick = { refresh() }) {
+                                TextButton(onClick = { viewModel.refresh() }) {
                                     Text(stringResource(R.string.retry))
                                 }
                             }
@@ -447,7 +245,7 @@ fun TvheadendPage() {
                             programmes = dayProgrammes,
                             dayStart = dayStart,
                             zone = zone,
-                            onProgrammeClick = { selectedProgramme = it },
+                            onProgrammeClick = { viewModel.requestProgramme(it) },
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -458,17 +256,21 @@ fun TvheadendPage() {
                 guide = guide,
                 loading = loading,
                 onCancel = { recording ->
-                    cancelTarget = TvheadendCancelTarget(recording.uuid, recording.title)
+                    viewModel.requestCancel(
+                        TvheadendCancelTarget(recording.uuid, recording.title)
+                    )
                 },
                 onRemove = { recording ->
-                    removeTarget = TvheadendRemoveTarget(recording.uuid, recording.title)
+                    viewModel.requestRemove(
+                        TvheadendRemoveTarget(recording.uuid, recording.title)
+                    )
                 },
                 modifier = Modifier.weight(1f)
             )
         }
     }
 
-    selectedProgramme?.let { programme ->
+    state.selectedProgramme?.let { programme ->
         val channelName = guide?.channels?.firstOrNull { it.id == programme.channelId }?.name
             ?: programme.channelId
         TvheadendProgrammeDialog(
@@ -476,51 +278,53 @@ fun TvheadendPage() {
             channelName = channelName,
             zone = zone,
             busy = actionBusy,
-            onRecord = { record(programme) },
+            onRecord = { viewModel.record(programme) },
             onCancel = {
                 if (programme.dvrUuid.isNotBlank())
-                    cancelTarget = TvheadendCancelTarget(programme.dvrUuid, programme.title)
+                    viewModel.requestCancel(
+                        TvheadendCancelTarget(programme.dvrUuid, programme.title)
+                    )
             },
-            onDismiss = { selectedProgramme = null }
+            onDismiss = { viewModel.dismissProgramme() }
         )
     }
 
-    cancelTarget?.let { target ->
+    state.cancelTarget?.let { target ->
         AlertDialog(
-            onDismissRequest = { cancelTarget = null },
+            onDismissRequest = { viewModel.dismissCancel() },
             title = { Text(stringResource(R.string.tvh_cancel_title)) },
             text = { Text(stringResource(R.string.tvh_cancel_text, target.title)) },
             confirmButton = {
                 TextButton(
-                    onClick = { cancelRecording(target) },
+                    onClick = { viewModel.cancelRecording(target) },
                     enabled = !actionBusy
                 ) {
                     Text(stringResource(R.string.tvh_cancel_recording))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { cancelTarget = null }) {
+                TextButton(onClick = { viewModel.dismissCancel() }) {
                     Text(stringResource(R.string.cancel))
                 }
             }
         )
     }
 
-    removeTarget?.let { target ->
+    state.removeTarget?.let { target ->
         AlertDialog(
-            onDismissRequest = { removeTarget = null },
+            onDismissRequest = { viewModel.dismissRemove() },
             title = { Text(stringResource(R.string.tvh_delete_title)) },
             text = { Text(stringResource(R.string.tvh_delete_text, target.title)) },
             confirmButton = {
                 TextButton(
-                    onClick = { removeRecording(target) },
+                    onClick = { viewModel.removeRecording(target) },
                     enabled = !actionBusy
                 ) {
                     Text(stringResource(R.string.delete))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { removeTarget = null }) {
+                TextButton(onClick = { viewModel.dismissRemove() }) {
                     Text(stringResource(R.string.cancel))
                 }
             }
@@ -532,14 +336,8 @@ fun TvheadendPage() {
             initial = settings,
             onDismiss = { showSettings = false },
             onSave = { updated ->
-                store.save(updated)
-                settings = updated
-                guide = null
-                recordings = null
-                selectedProgramme = null
+                viewModel.saveSettings(updated)
                 showSettings = false
-                message = null
-                messageIsError = false
             }
         )
     }

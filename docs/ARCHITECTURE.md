@@ -86,7 +86,7 @@ network clients and caches under `data/`.
 | `folders` | `ui/FoldersPage.kt` | Storage Access Framework |
 | `tv_guide` | `ui/TvGuidePage.kt`, `data/TvGuide.kt` | XMLTV (XML/GZIP/ZIP) |
 | `kodi` | `ui/KodiPage.kt`, `ui/KodiViewModel.kt`, `data/Kodi.kt`, `data/KodiRepository.kt` | Kodi JSON-RPC |
-| `tvheadend` | `ui/TvheadendPage.kt`, `data/Tvheadend.kt` | Tvheadend HTTP API (Digest) |
+| `tvheadend` | `ui/TvheadendPage.kt`, `ui/TvheadendViewModel.kt`, `data/Tvheadend.kt`, `data/TvheadendRepository.kt`, `data/TvheadendCache.kt` | Tvheadend HTTP API (Digest) |
 
 **Shared utilities**
 
@@ -131,7 +131,10 @@ network clients and caches under `data/`.
   `data/NextcloudFoldersRepository.kt` + `ui/NextcloudFoldersViewModel.kt`,
   the page's listing cache moved from a global `object` to the container
   instance `data/NextcloudFoldersCache.kt`, the first step of the audit's
-  pattern C). Next, page by page: the Nextcloud calendar, Tvheadend, the
+  pattern C); Tvheadend (saved server + HTTP: `data/TvheadendRepository.kt`
+  + `ui/TvheadendViewModel.kt`, the guide cache likewise moved from a
+  global `object` to the container instance `data/TvheadendCache.kt`).
+  Next, page by page: the Nextcloud calendar, the
   XMLTV guide, the remaining local stores, then `PageCache`
   and `NotificationFeed` lose their global mutable state. Deviation from
   the audit, assumed: repositories
@@ -276,8 +279,14 @@ key set as the source. Fastlane metadata exists for `en-US` and `fr-FR`.
   layer and its ViewModel (`KodiRepositoryTest`, `KodiViewModelTest`,
   synchronous half only), the Nextcloud folders data layer and its
   ViewModel (`NextcloudFoldersRepositoryTest`,
-  `NextcloudFoldersViewModelTest`, synchronous half only) and the local
-  stores (`StoreMappingTest`).
+  `NextcloudFoldersViewModelTest`, synchronous half only), the Tvheadend
+  data layer and its ViewModel (`TvheadendRepositoryTest`,
+  `TvheadendViewModelTest`, synchronous half only) and the local
+  stores (`StoreMappingTest`). One test invariant was corrected in lot 10:
+  `TodoViewModelTest` compared the store's read-back list with the
+  ViewModel's memory order, but `TodoStore.load` re-sorts by creation date
+  with the id as tie-breaker, so two adds in the same millisecond made the
+  assertion race; it now pins the memory order and the persisted content.
   `AndroidEnvironmentSmokeTest` checks the Robolectric setup itself: if it
   fails, the other Android tests mean nothing. Parsing and request helpers
   reached only from tests are `internal` rather than `private`; no
@@ -287,7 +296,8 @@ key set as the source. Fastlane metadata exists for `en-US` and `fr-FR`.
   The first Robolectric run downloads the simulated SDK (cached on CI).
   Compose UI is not covered; migrated ViewModels are covered through their
   repositories, and the synchronous half of `TodoViewModel`,
-  `NotesViewModel`, `KodiViewModel` and `NextcloudFoldersViewModel`
+  `NotesViewModel`, `KodiViewModel`, `NextcloudFoldersViewModel` and
+  `TvheadendViewModel`
   directly — the `viewModelScope`
   paths would need `kotlinx-coroutines-test`, a dependency not taken.
 - Debug builds add `READ_EXTERNAL_STORAGE` (debug manifest) and the

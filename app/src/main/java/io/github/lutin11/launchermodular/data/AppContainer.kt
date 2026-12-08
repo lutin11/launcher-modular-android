@@ -45,6 +45,14 @@ class AppContainer(val application: Application) {
 
     val kodiRepository: KodiRepository by lazy { KodiRepository(kodiStore) }
 
+    val tvheadendStore: TvheadendStore by lazy { TvheadendStore(application) }
+
+    val tvheadendCache: TvheadendCache by lazy { TvheadendCache() }
+
+    val tvheadendRepository: TvheadendRepository by lazy {
+        TvheadendRepository(tvheadendStore, tvheadendCache)
+    }
+
     val nextcloudAccountStore: NextcloudAccountStore by lazy {
         NextcloudAccountStore(application)
     }

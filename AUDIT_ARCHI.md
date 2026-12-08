@@ -98,7 +98,7 @@ Plan par ordre de rentabilité :
 
 ### P1-2 — Pas de couche de données : trois patterns d'état coexistent
 
-**Statut (lots 6 à 9, 2026-12-08)** : engagé selon l'option 1 (container
+**Statut (lots 6 à 10, 2026-12-08)** : engagé selon l'option 1 (container
 manuel, aucun Hilt). Fondations : `LauncherApplication` (déclaré dans le
 manifeste)
 expose un `AppContainer` paresseux (`data/AppContainer.kt`) ; helper
@@ -137,15 +137,28 @@ de ce pattern ; les téléchargements (archive d'un dossier, fichiers
 sélectionnés) passent par le dépôt sous `Dispatchers.IO`, l'intention de
 partage reste dans la page (sa chooser porte déjà son drapeau de tâche) ;
 la sauvegarde des réglages n'efface le cache que si le compte ou le dossier
-de départ a réellement changé, comme avant. Sites
-`remember { Store(context) }` : 18 → 10.
+de départ a réellement changé, comme avant. Sixième page, **Tvheadend**
+(lot 10 — serveur enregistré + HTTP : `data/TvheadendRepository.kt` et
+`ui/TvheadendViewModel.kt`) ; le cache mémoire du guide et des
+enregistrements, autre `object` global du fichier de page, devient la classe
+`data/TvheadendCache.kt` tenue par le container (deuxième pas du pattern C) ;
+le dialogue du programme et les deux confirmations d'enregistrement passent
+dans l'état car une action réussie les ferme ; l'effet de démarrage
+(`LaunchedEffect` sur réglages et onglet) reste observateur de l'état, comme
+pour les dossiers. Au passage, correction d'un test faux depuis le lot 6 :
+`TodoViewModelTest` comparait la relecture du magasin à l'ordre mémoire alors
+que `TodoStore.load` re-trie par date avec l'id pour départage — deux ajouts
+dans la même milliseconde rendaient l'assertion aléatoire ; elle pingle
+désormais l'ordre mémoire et le contenu persisté. Sites
+`remember { Store(context) }` : 18 → 9.
 Déviation assumée : pas d'interface par dépôt — l'injection par
 constructeur suffit à la testabilité (testée : `RssRepositoryTest` avec
 MockWebServer sur dispatcher par chemin, `TodoViewModelTest`,
 `NotesRepositoryTest`, `NotesViewModelTest`, `KodiViewModelTest` et
 `NextcloudFoldersViewModelTest` pour leur moitié synchrone,
-`KodiRepositoryTest`, `NextcloudFoldersRepositoryTest`).
-Reste : calendrier Nextcloud (les dossiers sont faits), Tvheadend, guide
+`KodiRepositoryTest`, `NextcloudFoldersRepositoryTest`,
+`TvheadendRepositoryTest`, `TvheadendViewModelTest`).
+Reste : calendrier Nextcloud (les dossiers sont faits), guide
 XMLTV,
 stores locaux restants, puis `PageCache` et `NotificationFeed` (pattern C)
 remontés dans le container au fil des pages. Voir §3 de
@@ -425,8 +438,8 @@ en CI) ; ordre 3 fait (paquets `ui/`/`data/`, coquille à la racine,
 `HomePage.kt` et `LauncherApp.kt` découpés sous 800 lignes) ; ordre 4 fait
 (baseline lint réduite à 32 entrées commentées, étapes 4–5 de P1-3
 bouclées) ; ordre 5 engagé (fondations du container + pages Todo, RSS,
-Notes, Kodi et Nextcloud dossiers migrées, la convergence continue page
-par page).
+Notes, Kodi, Nextcloud dossiers et Tvheadend migrés, la convergence
+continue page par page).
 
 ## 6. Ce que cet audit ne recommande pas
 
