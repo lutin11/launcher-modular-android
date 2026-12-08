@@ -38,8 +38,8 @@ network clients and caches under `data/`.
 | `ui/LauncherTheme.kt` | Compose theme, Lomiri orange accent. |
 | `ui/AppDrawer.kt` | All-applications drawer and application tile. |
 | `ui/ManagePages.kt` | Page-management dialog, page labels and icons (`pageTypeLabel`, `pageIconRes`). |
-| `ui/Onboarding.kt` | Three-step welcome (concepts, Home features, page selection + optional Nextcloud account); `OnboardingStore` keeps the completed flag. |
-| `ui/InfoPages.kt` | Help, What's new (`RELEASE_NOTES`, `ReleaseNotesStore`), About, Contributors. |
+| `ui/Onboarding.kt` | Three-step welcome (concepts, Home features, page selection + optional Nextcloud account); `data/OnboardingStore.kt` keeps the completed flag. |
+| `ui/InfoPages.kt` | Help, What's new (`RELEASE_NOTES`, `data/ReleaseNotesStore.kt`), About, Contributors. |
 
 **Home**
 
@@ -143,9 +143,11 @@ network clients and caches under `data/`.
   the pre-existing `data/TvGuide.kt`, whose repository is now held by the
   container and exposes its store to the page). The three small local
   stores (folders tree, clock style, calendar filters) moved to `data/`
-  and to the container. Next: the stores `LauncherApp` still builds in
-  its composition, then `PageCache` and `NotificationFeed` lose their
-  global mutable state with it.
+  and to the container, and `LauncherApp` itself now takes its page list,
+  release notes, onboarding, wallpaper and page configs from the
+  container: no screen builds a store in the composition anymore
+  (`remember { Store(context) }`: zero). Next: `PageCache` and
+  `NotificationFeed`, the last global mutable objects.
   Deviation from the audit, assumed: repositories
   take their dependencies through the constructor instead of sitting behind
   interfaces — one implementation each, and injection, not an interface, is

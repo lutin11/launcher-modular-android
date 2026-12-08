@@ -1,6 +1,5 @@
 package io.github.lutin11.launchermodular.ui
 
-import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -59,18 +58,6 @@ import androidx.compose.ui.unit.sp
 import io.github.lutin11.launchermodular.R
 import io.github.lutin11.launchermodular.data.NextcloudAccount
 import io.github.lutin11.launchermodular.data.PageType
-
-class OnboardingStore(context: Context) {
-
-    private val preferences =
-        context.getSharedPreferences("launcher_onboarding", Context.MODE_PRIVATE)
-
-    fun isCompleted(): Boolean = preferences.getBoolean("completed", false)
-
-    fun complete() {
-        preferences.edit().putBoolean("completed", true).apply()
-    }
-}
 
 private val PageType.needsNextcloud: Boolean
     get() = this == PageType.NOTES ||

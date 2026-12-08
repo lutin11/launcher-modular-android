@@ -17,11 +17,11 @@ import java.util.concurrent.TimeUnit
  * repository a JVM test can construct. Every entry is lazy, so pages that
  * still build their store locally cost nothing at startup.
  *
- * Migration state (the `remember { Store(context) }` list must shrink at
- * every lot): the pages and the small local stores (folders, clock,
- * calendar) are all wired here now, the guide and Nextcloud caches
- * included; `LauncherApp` still builds its own stores, and `PageCache`
- * and `NotificationFeed` (pattern C of the audit) follow with it.
+ * Every store, client and cache of the app lives here, reached through
+ * [LauncherApplication]: one instance each, a repository a JVM test can
+ * construct. No screen builds its store in the composition anymore; the
+ * remaining pattern-C steps are `PageCache` and `NotificationFeed`,
+ * global objects still read by the launcher.
  */
 class AppContainer(val application: Application) {
 
@@ -83,6 +83,16 @@ class AppContainer(val application: Application) {
             nextcloudCalendarCache
         )
     }
+
+    val pageRepository: PageRepository by lazy { PageRepository(application) }
+
+    val releaseNotesStore: ReleaseNotesStore by lazy {
+        ReleaseNotesStore(application)
+    }
+
+    val onboardingStore: OnboardingStore by lazy { OnboardingStore(application) }
+
+    val wallpaperStore: WallpaperStore by lazy { WallpaperStore(application) }
 
     val foldersStore: FoldersStore by lazy { FoldersStore(application) }
 

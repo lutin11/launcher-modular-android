@@ -1697,3 +1697,39 @@ construits dans la composition, pour deux ou trois appels chacun.
   `docs/ARCHITECTURE.md`, statut P1-2 dans `AUDIT_ARCHI.md`.
 - Non fait : le dernier morceau de P1-2 (`LauncherApp` : magasins
   ReleaseNotes/Onboarding/Wallpaper/compte + `PageCache`/`NotificationFeed`).
+
+## Lot 14 — les magasins de LauncherApp dans le container (2026-12-08)
+
+### Objectif
+
+Dernier étage de P1-2 pour les magasins : `LauncherApp` construisait
+encore cinq magasins dans sa composition (liste des pages, notes de
+version, onboarding, compte Nextcloud partagé, fond d'écran).
+
+### Changements
+
+- `data/ReleaseNotesStore.kt` (16 l.) et `data/OnboardingStore.kt`
+  (15 l.) : descendus tels quels de `ui/InfoPages.kt` et
+  `ui/Onboarding.kt`.
+- Entrées `pageRepository`, `releaseNotesStore`, `onboardingStore` et
+  `wallpaperStore` du container (`PageRepository` et `WallpaperStore`
+  étaient déjà en `data/`).
+- `LauncherApp.kt` : un seul `appContainer(context)` en tête de page ;
+  liste des pages, notes de version, onboarding, fond d'écran, écriture
+  du compte partagé à la fin de l'onboarding et suppression des réglages
+  à la suppression d'une page passent tous par le container.
+- Sites `remember { Store(context) }` : **4 → 0** — plus aucun magasin
+  construit dans une composition dans toute l'application (18 au départ
+  de P1-2). Le texte d'en-tête de `AppContainer.kt` est réécrit en
+  conséquence.
+
+### Vérifications de ce lot
+
+- `./gradlew clean testDebugUnitTest assembleDebug lintDebug` : BUILD
+  SUCCESSFUL ; **197 tests, 0 échec** (2 nouveaux dans `StoreMappingTest` :
+  version vue des notes de version, drapeau d'onboarding) ; lint « 0 errors,
+  0 warnings » hors baseline.
+- Docs : §2 (lignes onboarding et pages d'information) et §3 de
+  `docs/ARCHITECTURE.md`, statut P1-2 dans `AUDIT_ARCHI.md`.
+- Non fait : `PageCache` et `NotificationFeed`, derniers objets globaux
+  muables (pattern C), dernier morceau de P1-2.

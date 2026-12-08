@@ -46,18 +46,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.lutin11.launchermodular.R
 
-class ReleaseNotesStore(context: Context) {
-
-    private val preferences =
-        context.getSharedPreferences("launcher_release_notes", Context.MODE_PRIVATE)
-
-    fun lastSeen(): String? = preferences.getString("last_seen_version", null)
-
-    fun markSeen(version: String) {
-        preferences.edit().putString("last_seen_version", version).apply()
-    }
-}
-
 fun appVersionName(context: Context): String = runCatching {
     context.packageManager
         .getPackageInfo(context.packageName, 0)

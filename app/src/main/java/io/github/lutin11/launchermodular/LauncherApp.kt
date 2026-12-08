@@ -74,11 +74,7 @@ import java.util.UUID
 import io.github.lutin11.launchermodular.data.BackgroundMode
 import io.github.lutin11.launchermodular.data.BackgroundSettings
 import io.github.lutin11.launchermodular.data.LauncherPage
-import io.github.lutin11.launchermodular.data.NextcloudAccountStore
-import io.github.lutin11.launchermodular.data.PageConfigStore
-import io.github.lutin11.launchermodular.data.PageRepository
 import io.github.lutin11.launchermodular.data.PageType
-import io.github.lutin11.launchermodular.data.WallpaperStore
 import io.github.lutin11.launchermodular.data.blurWallpaper
 import io.github.lutin11.launchermodular.data.decodeWallpaper
 import io.github.lutin11.launchermodular.ui.CalendarPage
@@ -94,9 +90,7 @@ import io.github.lutin11.launchermodular.ui.NewFeaturesScreen
 import io.github.lutin11.launchermodular.ui.NextcloudCalendarPage
 import io.github.lutin11.launchermodular.ui.NextcloudFoldersPage
 import io.github.lutin11.launchermodular.ui.OnboardingScreen
-import io.github.lutin11.launchermodular.ui.OnboardingStore
 import io.github.lutin11.launchermodular.ui.PicturePage
-import io.github.lutin11.launchermodular.ui.ReleaseNotesStore
 import io.github.lutin11.launchermodular.ui.RssPage
 import io.github.lutin11.launchermodular.ui.TodoPage
 import io.github.lutin11.launchermodular.ui.TvGuidePage
@@ -116,17 +110,18 @@ import androidx.compose.runtime.setValue
 @Composable
 fun LauncherApp() {
     val context = LocalContext.current
-    val repository = remember { PageRepository(context) }
+    val container = appContainer(context)
+    val repository = container.pageRepository
     val pages = remember {
         mutableStateListOf<LauncherPage>().apply { addAll(repository.loadPages()) }
     }
 
     val versionName = remember { appVersionName(context) }
-    val releaseNotesStore = remember { ReleaseNotesStore(context) }
-    val onboardingStore = remember { OnboardingStore(context) }
+    val releaseNotesStore = container.releaseNotesStore
+    val onboardingStore = container.onboardingStore
     var onboardingCompleted by remember { mutableStateOf(onboardingStore.isCompleted()) }
     if (!onboardingCompleted) {
-        val initialAccount = remember { NextcloudAccountStore(context).load() }
+        val initialAccount = container.nextcloudAccountStore.load()
         OnboardingScreen(
             initialSelected = pages
                 .map { it.type }
@@ -134,7 +129,7 @@ fun LauncherApp() {
                 .toSet(),
             initialAccount = initialAccount,
             onFinish = { selected, account ->
-                val pageConfigs = PageConfigStore(context)
+                val pageConfigs = container.pageConfigStore
                 pages
                     .filter { it.type != PageType.HOME && it.type !in selected }
                     .forEach {
@@ -163,7 +158,7 @@ fun LauncherApp() {
                 pages.addAll(updated)
                 repository.savePages(updated)
                 repository.saveCurrentPage(0)
-                account?.let { NextcloudAccountStore(context).save(it) }
+                account?.let { container.nextcloudAccountStore.save(it) }
                 onboardingStore.complete()
                 releaseNotesStore.markSeen(versionName)
                 onboardingCompleted = true
@@ -214,7 +209,7 @@ fun LauncherApp() {
         permissionLauncher.launch(permissions)
     }
 
-    val backgroundStore = remember { WallpaperStore(context) }
+    val backgroundStore = container.wallpaperStore
     var background by remember { mutableStateOf(backgroundStore.load()) }
     val wallpaperPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
@@ -311,7 +306,7 @@ fun LauncherApp() {
         }
         val index = pages.indexOf(page)
         pages.remove(page)
-        PageConfigStore(context).remove(page.id)
+        container.pageConfigStore.remove(page.id)
         appContainer(context).nextcloudCalendarCache.clear(page.id)
         if (pages.isEmpty())
             pages.add(LauncherPage(UUID.randomUUID().toString(), PageType.HOME))

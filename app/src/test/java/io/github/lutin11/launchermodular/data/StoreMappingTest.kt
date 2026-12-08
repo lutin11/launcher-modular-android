@@ -397,4 +397,26 @@ class StoreMappingTest {
         assertFalse(loaded.allCalendars)
         assertEquals(setOf(7L, 9L), loaded.selectedIds)
     }
+
+    // ----- Release notes and onboarding ---------------------------------
+
+    @Test
+    fun `the release notes store keeps the last seen version`() {
+        val store = ReleaseNotesStore(context)
+        assertNull(store.lastSeen())
+
+        store.markSeen("1.4.0")
+
+        assertEquals("1.4.0", ReleaseNotesStore(context).lastSeen())
+    }
+
+    @Test
+    fun `the onboarding store remembers its completion`() {
+        val store = OnboardingStore(context)
+        assertFalse(store.isCompleted())
+
+        store.complete()
+
+        assertTrue(OnboardingStore(context).isCompleted())
+    }
 }

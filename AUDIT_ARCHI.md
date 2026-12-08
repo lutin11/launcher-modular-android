@@ -98,7 +98,7 @@ Plan par ordre de rentabilité :
 
 ### P1-2 — Pas de couche de données : trois patterns d'état coexistent
 
-**Statut (lots 6 à 13, 2026-12-08)** : engagé selon l'option 1 (container
+**Statut (lots 6 à 14, 2026-12-08)** : engagé selon l'option 1 (container
 manuel, aucun Hilt). Fondations : `LauncherApplication` (déclaré dans le
 manifeste)
 expose un `AppContainer` paresseux (`data/AppContainer.kt`) ; helper
@@ -166,13 +166,17 @@ avec le dépôt du container). Lot 13, les trois petits magasins locaux
 restants — arbre des dossiers (SAF), style de l'horloge, filtres du
 calendrier de l'appareil — descendent tels quels en `data/` et remontent
 dans le container ; pas de ViewModel pour eux : leur état est purement
-visuel et leur aller-retour est épinglé dans `StoreMappingTest`.
+visuel et leur aller-retour est épinglé dans `StoreMappingTest`. Lot 14,
+les cinq magasins que `LauncherApp` construisait encore dans sa composition
+(pages, notes de version, onboarding, compte partagé, fond d'écran) passent
+au container ; `ReleaseNotesStore` et `OnboardingStore` descendent en
+`data/`.
 Au passage, correction d'un test faux depuis le lot 6 :
 `TodoViewModelTest` comparait la relecture du magasin à l'ordre mémoire alors
 que `TodoStore.load` re-trie par date avec l'id pour départage — deux ajouts
 dans la même milliseconde rendaient l'assertion aléatoire ; elle pingle
 désormais l'ordre mémoire et le contenu persisté. Sites
-`remember { Store(context) }` : 18 → 4.
+`remember { Store(context) }` : 18 → 0.
 Déviation assumée : pas d'interface par dépôt — l'injection par
 constructeur suffit à la testabilité (testée : `RssRepositoryTest` avec
 MockWebServer sur dispatcher par chemin, `TodoViewModelTest`,
@@ -182,9 +186,8 @@ MockWebServer sur dispatcher par chemin, `TodoViewModelTest`,
 pour leur moitié synchrone,
 `KodiRepositoryTest`, `NextcloudFoldersRepositoryTest`,
 `TvheadendRepositoryTest`, `NextcloudCalendarRepositoryTest`).
-Reste : les quatre magasins que `LauncherApp`
-construit encore dans sa composition, puis `PageCache` et
-`NotificationFeed` (pattern C) remontés avec lui. Voir §3 de
+Reste : `PageCache` et
+`NotificationFeed` (pattern C), derniers objets globaux muables. Voir §3 de
 `docs/ARCHITECTURE.md` pour le patron et l'état de migration.
 
 Effort L, à faire converger progressivement.
