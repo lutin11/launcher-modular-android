@@ -1775,3 +1775,12 @@ container.
   **terminé** dans `AUDIT_ARCHI.md`.
 - Non fait : rien de prévu après ce lot pour P1-2 ; les suites de l'audit
   (P3) restent à décider.
+
+## Décisions P3 consignées (2026-12-09)
+
+- Thème : pas de mode clair/sombre pour l'instant, l'app reste sombre ;
+  écart assumé et consigné dans `docs/ARCHITECTURE.md` §14 et le statut
+  P3-8 de `AUDIT_ARCHI.md`.
+- Musique : `MediaPlayer` sans `MediaSession`, donc pas de contrôles de
+  lecture hors de l'app ; Media3 seulement si la demande revient (§14,
+  P3-11).

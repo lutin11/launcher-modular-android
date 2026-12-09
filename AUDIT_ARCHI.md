@@ -420,6 +420,10 @@ personnel » se défend ; à trancher comme décision produit et à consigner da
 `docs/ARCHITECTURE.md` §14 (écarts assumés) plutôt que de laisser un
 `Theme.Material` sombre en dur dans `themes.xml`.
 
+**Statut (2026-12-09)** : tranché, pas de mode clair/sombre pour
+l'instant — l'app reste sombre, décision consignée en §14 de
+`docs/ARCHITECTURE.md`.
+
 ### P3-9 — R8 désactivé (`isMinifyEnabled = false`) — effort S
 
 Justification actuelle : reproductibilité F-Droid. Mais les deux causes
@@ -449,7 +453,8 @@ affiche bien son état d'erreur existant. Pas besoin de dépendance type Timber.
   mêmes vérifications de reproductibilité ; pas urgent mais à budgéter.
 - `Music` : `MediaPlayer` sans `MediaSession` (gap documenté §14) ; si la
   lecture hors app devient une demande, viser Media3 plutôt que d'étendre le
-  player actuel.
+  player actuel. **Tranché (2026-12-09)** : pas de lecture hors app, le
+  player actuel est assumé ; Media3 seulement si la demande revient.
 
 ## 5. Feuille de route proposée
 

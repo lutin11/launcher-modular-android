@@ -353,8 +353,13 @@ key set as the source. Fastlane metadata exists for `en-US` and `fr-FR`.
 ## 14. Known gaps versus the QML original
 
 Not implemented: Android home-screen widgets (`AppWidgetHost`), dock,
-system-level theming (light/dark follows the original dark design), custom
-user pages/plugins, background services (media session, RSS/TV auto
-refresh), Nextcloud calendar edit/delete/recurrence/time zones, Folders
-search and font settings, Markdown images and nested lists, music playback
-controls outside the app. See [PROGRESS](../PROGRESS.md) for details.
+custom user pages/plugins, background services (RSS/TV auto refresh),
+Nextcloud calendar edit/delete/recurrence/time zones, Folders search and
+font settings, Markdown images and nested lists.
+
+Decided gaps (product decisions, 2026-12-09): the app stays dark-only,
+with no light/dark theme — the wallpaper-driven design wins over the
+platform recommendation; and `Music` keeps a plain `MediaPlayer` with no
+`MediaSession`, so playback controls live in the page and not outside the
+app. Media3 is the target if out-of-app playback is ever asked for. See
+[PROGRESS](../PROGRESS.md) for details.
