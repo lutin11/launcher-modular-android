@@ -1919,3 +1919,44 @@ mêmes vérifications de reproductibilité que d'habitude.
 - La recette F-Droid ne pingle rien (wrapper + JDK 17 toujours exacts)
   mais le serveur de build devra disposer du platform 37.1 ; à confirmer
   au moment de la prochaine publication.
+
+## Signature de release en CI (2026-12-09)
+
+### Objectif
+
+L'artefact `launchermodular-android-release-unsigned` n'était pas
+installable : Android refuse un APK non signé, et aucun `signingConfig`
+n'existait. On garde le build par défaut non signé (reproductibilité
+F-Droid) et on signe seulement quand un keystore est fourni.
+
+### Changements
+
+- `app/build.gradle.kts` : `signingConfigs { create("release") }` créé
+  uniquement si les quatre variables `RELEASE_KEYSTORE_PATH`,
+  `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`
+  sont non vides ; `release.signingConfig` vaut `null` sinon, donc pas de
+  tâche `validateSigningRelease` et sortie `app-release-unsigned.apk`. La
+  variable vide est traitée comme absente (cas des secrets manquants sur
+  les PR de forks).
+- `.github/workflows/android-build.yml` : décodage de
+  `secrets.RELEASE_KEYSTORE_BASE64` vers `$RUNNER_TEMP/release.jks`,
+  validation des secrets, `apksigner verify` après le build, et artefact
+  `launchermodular-android-release` (non signé seulement si le keystore
+  est absent).
+- `docs/ARCHITECTURE.md` §12 : procédure de signature et limite de
+  signature vis-à-vis de F-Droid.
+
+### Vérifications
+
+- Avec un keystore jetable : `assembleRelease` → `app-release.apk`,
+  `BUILD SUCCESSFUL`, `apksigner verify --print-certs` renvoie bien le
+  certificat de test.
+- Avec les quatre variables vides : `assembleRelease` → `BUILD SUCCESSFUL`
+  et `app-release-unsigned.apk`, sans tâche de signature.
+- Non vérifié : exécution réelle du workflow GitHub (secrets à créer).
+
+### Reste à faire (accord requis pour les secrets)
+
+Générer le keystore, puis `gh secret set` pour
+`RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`,
+`RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`.

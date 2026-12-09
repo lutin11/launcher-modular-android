@@ -325,8 +325,21 @@ key set as the source. Fastlane metadata exists for `en-US` and `fr-FR`.
   directly — the `viewModelScope`
   paths would need `kotlinx-coroutines-test`, a dependency not taken.
 - Debug builds add `READ_EXTERNAL_STORAGE` (debug manifest) and the
-  `10.0.2.2` trust. The release APK is unsigned by default; a real signing
-  config is required for any store or OTA.
+  `10.0.2.2` trust. `assembleRelease` is unsigned by default, which keeps
+  the F-Droid build reproducible; a signing config is required for any
+  store or OTA. Signing is driven by four environment variables:
+  `RELEASE_KEYSTORE_PATH`, `RELEASE_KEYSTORE_PASSWORD`,
+  `RELEASE_KEY_ALIAS` and `RELEASE_KEY_PASSWORD`. When all four are set,
+  the `release` signing config produces `app-release.apk`; otherwise the
+  output stays `app-release-unsigned.apk` and no signing task exists, so a
+  missing key never breaks the build. `RELEASE_KEYSTORE_PATH` is resolved
+  against `app/`: use an absolute path. `android-build.yml` decodes
+  `secrets.RELEASE_KEYSTORE_BASE64` into `$RUNNER_TEMP/release.jks`, passes
+  the three other secrets, checks the result with `apksigner` and uploads
+  `launchermodular-android-release`; without the secrets (fork pull
+  requests) it uploads the unsigned artefact instead. A build signed with a
+  personal key cannot be installed over a F-Droid-signed one (different
+  certificate): uninstall first.
 - **Reproducible builds** (F-Droid requirement): `archivesBaseName` fixed,
   `vcsInfo` off, baseline-profile tasks disabled; three builds from clean
   trees produce identical unsigned APKs (verified in December 2026). A

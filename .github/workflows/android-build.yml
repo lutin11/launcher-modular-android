@@ -1,8 +1,10 @@
 name: Android build
 
 on:
+  # master = stable (releases, hot-fix), develop = integration des dev.
+  # Les branches feature sont couvertes par pull_request (toute branche de base).
   push:
-    branches: [main]
+    branches: [master, develop]
   pull_request:
   workflow_dispatch:
 
@@ -10,6 +12,10 @@ jobs:
   build:
     name: Assemble et lint
     runs-on: ubuntu-latest
+    env:
+      # Les secrets ne sont pas lisibles dans un `if` : on passe celui-ci par
+      # l'environnement, que les etapes testent ensuite.
+      RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -65,11 +71,51 @@ jobs:
           path: app/build/reports/tests/testDebugUnitTest
           if-no-files-found: warn
 
-      # assembleRelease produit un APK non signe (aucune config de signature
-      # dans le projet) ; lintDebug ne bloque pas sur les erreurs existantes,
-      # le rapport est de toute facon téléchargeable en artefact.
+      # La signature de release est optionnelle : elle n'est active que si les
+      # quatre secrets existent (absents sur les PR de forks). Un keystore sans
+      # mot de passe casserait le build de facon obscure, d'ou la validation.
+      - name: Vérifie la configuration de signature
+        if: env.RELEASE_KEYSTORE_BASE64 != ''
+        env:
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          for name in RELEASE_KEYSTORE_PASSWORD RELEASE_KEY_ALIAS \
+                      RELEASE_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::secret $name manquant alors que RELEASE_KEYSTORE_BASE64 est défini"
+              exit 1
+            fi
+          done
+
+      - name: Décode le keystore de release
+        if: env.RELEASE_KEYSTORE_BASE64 != ''
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          path="$RUNNER_TEMP/release.jks"
+          echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > "$path"
+          echo "RELEASE_KEYSTORE_PATH=$path" >> "$GITHUB_ENV"
+
+      # assembleRelease produit un APK non signe quand les secrets de
+      # signature sont absents (PR de forks, build local), signe sinon ;
+      # lintDebug ne bloque pas sur les erreurs existantes, le rapport est de
+      # toute facon téléchargeable en artefact.
       - name: Build debug, release (non signe) et lint
+        env:
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: ./gradlew assembleDebug assembleRelease lintDebug
+
+      # Preuve que l'APK publie est bien signe : la CI ne se contente pas de
+      # supposer que la configuration Gradle a ete prise en compte.
+      - name: Vérifie la signature de l'APK release
+        if: env.RELEASE_KEYSTORE_BASE64 != ''
+        run: |
+          apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk
 
       - name: Artefact APK debug
         uses: actions/upload-artifact@v4
@@ -78,11 +124,20 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
-      - name: Artefact APK release (non signe)
+      - name: Artefact APK release (non signé)
+        if: env.RELEASE_KEYSTORE_BASE64 == ''
         uses: actions/upload-artifact@v4
         with:
           name: launchermodular-android-release-unsigned
           path: app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+
+      - name: Artefact APK release (signé)
+        if: env.RELEASE_KEYSTORE_BASE64 != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: launchermodular-android-release
+          path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
 
       - name: Artefact rapport lint

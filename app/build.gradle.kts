@@ -14,6 +14,31 @@ kotlin {
     }
 }
 
+/// Lit une variable d'environnement en traitant la chaine vide comme absente.
+///
+/// GitHub Actions expose les secrets manquants (PR de forks) en variables
+/// vides, et un mot de passe vide ferait echouer la signature plus loin.
+///
+/// @param name nom exact de la variable d'environnement
+/// @return sa valeur non vide, ou null
+fun environmentValue(name: String): String? =
+    providers.environmentVariable(name).orNull?.takeIf { it.isNotBlank() }
+
+// Signature de release pilotee par l'environnement : la CI decode le
+// keystore depuis les secrets GitHub, un build local peut exporter les
+// quatre variables. Si l'une manque, assembleRelease reste non signe (build
+// reproductible F-Droid) : aucun secret n'est jamais commite ici.
+val releaseKeystorePath = environmentValue("RELEASE_KEYSTORE_PATH")
+val releaseKeystorePassword = environmentValue("RELEASE_KEYSTORE_PASSWORD")
+val releaseKeyAlias = environmentValue("RELEASE_KEY_ALIAS")
+val releaseKeyPassword = environmentValue("RELEASE_KEY_PASSWORD")
+val releaseSigningConfigured = listOf(
+    releaseKeystorePath,
+    releaseKeystorePassword,
+    releaseKeyAlias,
+    releaseKeyPassword,
+).all { it != null }
+
 android {
     namespace = "io.github.lutin11.launchermodular"
     // compileSdk 37 : exige par les androidx 2026 ; targetSdk reste 35
@@ -30,8 +55,23 @@ android {
         versionName = "0.15.2"
     }
 
+    // Creee uniquement quand les quatre variables sont fournies : sinon la
+    // tache validateSigningRelease echouerait sur un keystore inexistant.
+    signingConfigs {
+        if (releaseSigningConfigured) {
+            create("release") {
+                storeFile = file(releaseKeystorePath!!)
+                storePassword = releaseKeystorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
+            // null hors signature : l'APK sort en app-release-unsigned.apk.
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = false
             // Builds reproductibles (F-Droid) : ne pas embarquer le chemin
             // local du depot git dans META-INF/version-control-info.textproto.
