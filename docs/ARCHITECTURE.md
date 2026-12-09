@@ -326,7 +326,12 @@ key set as the source. Fastlane metadata exists for `en-US` and `fr-FR`.
   config is required for any store or OTA.
 - **Reproducible builds** (F-Droid requirement): `archivesBaseName` fixed,
   `vcsInfo` off, baseline-profile tasks disabled; three builds from clean
-  trees produce identical unsigned APKs (verified in December 2026).
+  trees produce identical unsigned APKs (verified in December 2026). A
+  feasibility run with `minify + shrinkResources` enabled also produced
+  three identical APKs, 74 % smaller with no R8 warnings (audit P3-9);
+  enabling R8 is deferred until release-readiness, because obfuscated
+  traces need the archived `mapping.txt` and the minified APK still needs
+  an on-device pass.
 - A release bumps, together: `versionName`/`versionCode`
   (`app/build.gradle.kts`), a `RELEASE_NOTES` entry + strings (`ui/InfoPages.kt`
   and `strings.xml`), the `fdroid/` recipe, and the Fastlane

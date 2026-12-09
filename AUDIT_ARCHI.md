@@ -434,6 +434,28 @@ minify + shrinkResources, refaire la vérification des trois builds identiques
 obfuscation de base ; sinon, documenter l'échec dans ARCHITECTURE et refermer
 la question.
 
+**Statut (analyse de faisabilité, 2026-12-09)** : l'inventaire des points
+sensibles est vierge — aucune réflexion (méthodes ou champs par nom), aucun
+nom de ressource dynamique (`getIdentifier`), JSON manuel via `org.json`
+(API framework, hors champ de R8), surface de composants minuscule
+(`MainActivity`, `LauncherApplication`, `LauncherNotificationListener`,
+`FileProvider`) gardée par les règles injectées depuis le manifeste, Compose
+et OkHttp livrent leurs propres règles, `proguard-rules.pro` reste vide.
+Mesure sur l'APK release non signé : 8 213 948 o sans R8 → 2 099 968 o avec
+`minify + shrinkResources` (−74 %), build vert sans aucun avertissement R8,
+`mapping.txt` généré. Reproductibilité vérifiée config activée : trois
+builds propres au même sha256 (`fecc281c…`) — la crainte d'origine
+(nondéterminisme de R8) est donc écartée. Inconnue restante : la
+vérification runtime de l'APK minifié (démarrage HOME, alarmes, listener
+de notifications, SAF) suppose un appareil.
+
+**Décision (2026-12-09)** : ne pas activer pour l'instant. Le gain mesuré
+est réel (−5,8 Mo au téléchargement) mais l'application n'est pas prête
+pour une release officielle, et l'obfuscation complique le debug : les
+traces de crash ne se relisent qu'avec le `mapping.txt` archivé pour le
+build correspondant. Réévaluer à la préparation de la release, avec la
+vérification appareil de l'APK minifié.
+
 ### P3-10 — 31 `catch (Exception)` silencieux — effort S
 
 Les erreurs réseau/provider sont avalées sans log (ex. `loadWeather`, caches

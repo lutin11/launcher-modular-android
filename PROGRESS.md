@@ -1784,3 +1784,35 @@ container.
 - Musique : `MediaPlayer` sans `MediaSession`, donc pas de contrôles de
   lecture hors de l'app ; Media3 seulement si la demande revient (§14,
   P3-11).
+
+## Analyse P3-9 (R8) et décision (2026-12-09)
+
+### Objectif
+
+Analyser la faisabilité d'activer R8 (`minify + shrinkResources`) sans
+rien activer dans la branche, puis trancher.
+
+### Ce qui a été mesuré
+
+- Inventaire des points sensibles : aucune réflexion, aucun
+  `getIdentifier`, JSON manuel `org.json`, quatre composants au manifeste
+  (gardés par les règles AGP), règles consommatrices embarquées par
+  Compose et OkHttp, `proguard-rules.pro` vide. Faisabilité mécanique :
+  rien à garder à la main.
+- APK release non signé : 8 213 948 o → 2 099 968 o avec R8 + shrink
+  (−74 %), build vert sans avertissement, `mapping.txt` généré.
+- Protocole §12 rejoué config activée (temporairement, hors commit) :
+  trois builds propres au même sha256 `fecc281c…` → R8 déterministe,
+  reproductibilité conservée.
+- Non vérifié : runtime de l'APK minifié (aucun appareil) ; les tests JVM
+  tournent sur le code non minifié et ne prouvent rien sur le DEX final.
+
+### Décision
+
+Ne pas activer pour l'instant : l'application n'est pas prête pour une
+release officielle et l'obfuscation complique le debug (traces de crash
+illisibles sans le `mapping.txt` du build). Gain consigné comme réel
+(−5,8 Mo) ; réactiver à la préparation de la release, avec la
+vérification appareil. `app/build.gradle.kts` est resté à
+`isMinifyEnabled = false` ; analyse consignée en P3-9 de l'audit et §12
+d'ARCHITECTURE.
