@@ -13,7 +13,7 @@ the source of truth for the Android app.
 
 ## 1. Stack
 
-- Kotlin 2.0, Jetpack Compose (Material 2), single Gradle module `:app`.
+- Kotlin 2.0, Jetpack Compose (Material 3), single Gradle module `:app`.
 - `minSdk 26` (Android 8.0), `targetSdk`/`compileSdk 35`, AGP 8.7, Gradle 8.10, JDK 17.
 - No NDK, no native code; R8 is disabled (the release APK is unminimized).
 - UI text is French and English only (§11).

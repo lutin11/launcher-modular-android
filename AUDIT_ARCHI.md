@@ -467,9 +467,14 @@ affiche bien son état d'erreur existant. Pas besoin de dépendance type Timber.
 
 - Docs : ARCHITECTURE.md §1 annonce « Material 2 » alors que la dépendance est
   `androidx.compose.material3` — corriger ; indexer le présent audit dans
-  `docs/README.md` s'il y est déplacé.
+  `docs/README.md` s'il y est déplacé. **Fait (lot 16, 2026-12-09)** : §1 dit
+  « Material 3 » (29 fichiers importent `androidx.compose.material3` ; seul
+  `material-icons-core`, partagé entre les générations, vient de l'ancien
+  paquet).
 - Absence de `.editorconfig` à la racine — en ajouter un (UTF-8, LF, 4 espaces)
-  pour fixer les conventions.
+  pour fixer les conventions. **Fait (lot 16, 2026-12-09)** : racine = 4
+  espaces, yml = 2 (workflows et recette F-Droid en place), md = pas de
+  rognage des fins de ligne.
 - Stack en retard de ~2 ans (Compose BOM 2024.10, AGP 8.7.3, Kotlin 2.0.21,
   OkHttp 4.12) : planifier un lot de montée de versions annuel, avec les
   mêmes vérifications de reproductibilité ; pas urgent mais à budgéter.
