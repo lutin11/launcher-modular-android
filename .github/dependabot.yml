@@ -1,0 +1,91 @@
+# Mises a jour automatiques des dependances.
+#
+# Deux ecosystemes seulement :
+#  - gradle : le catalogue gradle/libs.versions.toml (lu automatiquement par
+#    Dependabot), les plugins de build.gradle.kts et le wrapper Gradle ;
+#  - github-actions : les actions du workflow .github/workflows/android-build.yml.
+#
+# Les montees de version majeure ne sont jamais regroupees : AGP, Kotlin et le
+# BOM Compose evoluent ensemble et leur compatibilite ne se deduit pas d'un
+# numero de version. Elles arrivent donc en PR isolees, relues une par une.
+# Les mineures et correctifs sont groupes pour eviter une PR par artefact.
+#
+# Cible : develop. Une montee de version ordinaire est un changement de code
+# comme un autre : elle est integree au flux de dev, validee par la CI puis
+# part en release avec le reste.
+#
+# Les correctifs de securite, eux, vont sur master : c'est le comportement natif
+# de Dependabot, qui ignore target-branch pour les security updates et cible
+# toujours la branche par defaut du depot (verifiee : master). Pas besoin de
+# regle dediee ici, il suffit de ne pas changer la branche par defaut. Dans les
+# deux cas, le correctif doit ensuite etre reintegre dans l'autre branche
+# (master -> develop apres un hot-fix, develop -> master a la release), sans
+# quoi gradle/libs.versions.toml diverge et le merge de release devient un
+# conflit.
+version: 2
+updates:
+  - package-ecosystem: "gradle"
+    directory: "/"
+    target-branch: "develop"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Europe/Paris"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+    labels:
+      - "dependencies"
+      - "gradle"
+    groups:
+      # Compose se met a jour par le BOM : ui, material3 et consorts suivent
+      # la meme version, les separer produirait des PR en conflit.
+      compose:
+        patterns:
+          - "androidx.compose*"
+        update-types:
+          - "minor"
+          - "patch"
+      androidx:
+        patterns:
+          - "androidx.*"
+        exclude-patterns:
+          - "androidx.compose*"
+        update-types:
+          - "minor"
+          - "patch"
+      # okhttp et mockwebserver partagent la version okhttp du catalogue :
+      # deux groupes distincts se marcheraient dessus.
+      okhttp:
+        patterns:
+          - "com.squareup.okhttp3*"
+        update-types:
+          - "minor"
+          - "patch"
+      tests:
+        patterns:
+          - "junit*"
+          - "org.robolectric*"
+        update-types:
+          - "minor"
+          - "patch"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    target-branch: "develop"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Europe/Paris"
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "chore(ci)"
+    labels:
+      - "dependencies"
+      - "github-actions"
+    groups:
+      actions:
+        patterns:
+          - "*"
