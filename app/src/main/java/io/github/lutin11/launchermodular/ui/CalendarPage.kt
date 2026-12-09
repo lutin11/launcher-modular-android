@@ -110,6 +110,7 @@ fun CalendarPage(onRequestPermissions: (Array<String>) -> Unit) {
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var showSettings by remember { mutableStateOf(false) }
+    val queryErrorMessage = stringResource(R.string.calendar_query_error)
 
     fun load() {
         if (!granted)
@@ -126,7 +127,7 @@ fun CalendarPage(onRequestPermissions: (Array<String>) -> Unit) {
                 events = data.second
                 cache.put(cacheKey, DeviceCalendarData(data.first, data.second))
             }.onFailure {
-                error = context.getString(R.string.calendar_query_error)
+                error = queryErrorMessage
             }
         }
     }

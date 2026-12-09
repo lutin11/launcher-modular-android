@@ -137,6 +137,8 @@ fun VideosPage(onRequestPermissions: (Array<String>) -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     var query by remember { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
+    val queryErrorMessage = stringResource(R.string.media_query_error)
+    val openErrorMessage = stringResource(R.string.open_media_failed)
 
     fun load() {
         if (!granted)
@@ -153,7 +155,7 @@ fun VideosPage(onRequestPermissions: (Array<String>) -> Unit) {
             result.onSuccess {
                 videos = it
                 cache.put("media_videos", it)
-            }.onFailure { error = context.getString(R.string.media_query_error) }
+            }.onFailure { error = queryErrorMessage }
         }
     }
 
@@ -274,7 +276,7 @@ fun VideosPage(onRequestPermissions: (Array<String>) -> Unit) {
                                     try {
                                         context.startActivity(intent)
                                     } catch (error: ActivityNotFoundException) {
-                                        message = context.getString(R.string.open_media_failed)
+                                        message = openErrorMessage
                                     }
                                 }
                                 .padding(vertical = 8.dp),
@@ -322,6 +324,7 @@ fun PicturePage(onRequestPermissions: (Array<String>) -> Unit) {
     // Saveable so that an orientation change keeps the full-screen viewer
     // open on the same picture instead of falling back to the grid.
     var viewerIndex by rememberSaveable { mutableStateOf<Int?>(null) }
+    val queryErrorMessage = stringResource(R.string.media_query_error)
 
     fun load() {
         if (!granted)
@@ -336,7 +339,7 @@ fun PicturePage(onRequestPermissions: (Array<String>) -> Unit) {
             result.onSuccess {
                 images = it
                 cache.put("media_pictures", it)
-            }.onFailure { error = context.getString(R.string.media_query_error) }
+            }.onFailure { error = queryErrorMessage }
         }
     }
 

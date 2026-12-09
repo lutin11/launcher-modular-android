@@ -132,6 +132,7 @@ private fun formatPeriodLabel(
 @Composable
 fun NextcloudCalendarPage(pageId: String) {
     val context = LocalContext.current
+    val locale = currentLocale
     val viewModel: NextcloudCalendarViewModel =
         viewModel(factory = NextcloudCalendarViewModel.factory(appContainer(context), pageId))
     val state by viewModel.state.collectAsState()
@@ -295,7 +296,7 @@ fun NextcloudCalendarPage(pageId: String) {
                 )
             }
             Text(
-                text = formatPeriodLabel(viewMode, currentDate, Locale.getDefault()),
+                text = formatPeriodLabel(viewMode, currentDate, locale),
                 color = MaterialTheme.colorScheme.onBackground,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
@@ -464,11 +465,12 @@ private fun NewCalendarEventDialog(
     var selectedHref by remember(calendars) {
         mutableStateOf(calendars.firstOrNull()?.href.orEmpty())
     }
+    val locale = currentLocale
     val calendar = calendars.firstOrNull { it.href == selectedHref }
     val start = slot.day.atStartOfDay(zone)
         .plusMinutes(slot.startMinutes.toLong())
     val end = start.plusMinutes(duration.toLong())
-    val formatter = DateTimeFormatter.ofPattern("dd/MM HH:mm", Locale.getDefault())
+    val formatter = DateTimeFormatter.ofPattern("dd/MM HH:mm", locale)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -611,6 +613,8 @@ private fun NextcloudCalendarSettingsDialog(
     var loadedFingerprint by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val noCalendarsMessage = stringResource(R.string.no_calendars_found)
+    val caldavErrorMessage = stringResource(R.string.caldav_error)
 
     fun candidate() = CalendarEndpoint(
         url = url.trim().let { if (it.endsWith("/")) it else "$it/" },
@@ -648,7 +652,7 @@ private fun NextcloudCalendarSettingsDialog(
                 chosen = chosen.intersect(available.map { it.href }.toSet())
                 if (available.isEmpty()) {
                     status = false
-                    error = context.getString(R.string.no_calendars_found)
+                    error = noCalendarsMessage
                 } else {
                     status = true
                     loadedFingerprint = fingerprint
@@ -657,7 +661,7 @@ private fun NextcloudCalendarSettingsDialog(
                 }
             }.onFailure {
                 status = false
-                error = context.getString(R.string.caldav_error)
+                error = caldavErrorMessage
             }
         }
     }

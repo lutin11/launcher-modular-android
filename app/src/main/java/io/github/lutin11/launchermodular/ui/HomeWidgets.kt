@@ -53,7 +53,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.util.Locale
 import io.github.lutin11.launchermodular.NotificationEntry
 import io.github.lutin11.launchermodular.R
 import io.github.lutin11.launchermodular.data.openCalendarEvent
@@ -447,6 +446,7 @@ internal fun ContactAvatar(contact: ContactEntry, size: Int) {
 
 @Composable
 private fun InitialAvatar(name: String, size: Int) {
+    val locale = currentLocale
     Box(
         modifier = Modifier
             .size(size.dp)
@@ -455,7 +455,7 @@ private fun InitialAvatar(name: String, size: Int) {
         contentAlignment = Alignment.Center
     ) {
         Text(
-            text = name.trim().take(1).uppercase(Locale.getDefault()),
+            text = name.trim().take(1).uppercase(locale),
             color = MaterialTheme.colorScheme.onPrimary,
             fontWeight = FontWeight.Medium
         )

@@ -84,6 +84,9 @@ fun FoldersPage() {
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
+    val accessLostMessage = stringResource(R.string.folder_access_lost)
+    val loadErrorMessage = stringResource(R.string.folders_error)
+    val shareErrorMessage = stringResource(R.string.folders_share_failed)
 
     val picker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocumentTree()
@@ -111,7 +114,7 @@ fun FoldersPage() {
     fun load(uri: Uri?, name: String, force: Boolean = false) {
         val tree = treeUri ?: return
         if (!hasGrant(tree)) {
-            error = context.getString(R.string.folder_access_lost)
+            error = accessLostMessage
             return
         }
         currentUri = uri
@@ -135,7 +138,7 @@ fun FoldersPage() {
             result.onSuccess {
                 entries = it
                 cache.put(key, it)
-            }.onFailure { error = context.getString(R.string.folders_error) }
+            }.onFailure { error = loadErrorMessage }
         }
     }
 
@@ -315,7 +318,7 @@ fun FoldersPage() {
                                     } else {
                                         val shared = shareFile(context, entry)
                                         if (!shared)
-                                            message = context.getString(R.string.folders_share_failed)
+                                            message = shareErrorMessage
                                     }
                                 }
                                 .padding(horizontal = 8.dp, vertical = 10.dp),

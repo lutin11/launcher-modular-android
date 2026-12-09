@@ -61,6 +61,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
@@ -343,7 +344,7 @@ internal fun TvDaySelector(
     onNext: () -> Unit,
     onToday: () -> Unit
 ) {
-    val locale = Locale.getDefault()
+    val locale = currentLocale
     val label = remember(date, locale) {
         date.format(DateTimeFormatter.ofPattern("EEEE d MMMM", locale))
             .replaceFirstChar { if (it.isLowerCase()) it.titlecase(locale) else it.toString() }
@@ -395,6 +396,7 @@ internal fun TvGrid(
     modifier: Modifier = Modifier
 ) {
     val horizontal = rememberScrollState()
+    val locale = currentLocale
     val density = LocalDensity.current
     val minuteWidthPx = with(density) { TvMinuteWidth.toPx() }
     val totalWidth = TvMinuteWidth * TvMinutesPerDay.toFloat()
@@ -462,7 +464,7 @@ internal fun TvGrid(
                 Box(Modifier.width(totalWidth).fillMaxHeight()) {
                     for (hour in 0 until 24) {
                         Text(
-                            text = String.format(Locale.getDefault(), "%02d:00", hour),
+                            text = String.format(locale, "%02d:00", hour),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 10.sp,
                             modifier = Modifier
@@ -679,8 +681,11 @@ private fun TvGuideSettingsDialog(
     onSave: (String, Set<String>, List<TvChannel>) -> Unit
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
+    val sourceErrorMessage = stringResource(R.string.tv_source_error)
+    val loadBeforeSaveMessage = stringResource(R.string.tv_load_before_save)
     var url by remember { mutableStateOf(initialUrl) }
     var channels by remember { mutableStateOf(initialChannels) }
     var channelsUrl by remember {
@@ -718,13 +723,13 @@ private fun TvGuideSettingsDialog(
                 channels = loaded
                 channelsUrl = value
                 selected = selected.intersect(loaded.map { it.id }.toSet())
-                message = context.resources.getQuantityString(
+                message = resources.getQuantityString(
                     R.plurals.tv_channels_found, loaded.size, loaded.size)
             }.onFailure {
                 channels = emptyList()
                 channelsUrl = ""
                 selected = emptySet()
-                message = context.getString(R.string.tv_source_error)
+                message = sourceErrorMessage
             }
         }
     }
@@ -736,7 +741,7 @@ private fun TvGuideSettingsDialog(
             return
         }
         if (channels.isNotEmpty() && channelsUrl != value) {
-            message = context.getString(R.string.tv_load_before_save)
+            message = loadBeforeSaveMessage
             return
         }
         onSave(value, selected, channels)

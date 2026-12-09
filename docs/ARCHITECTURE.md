@@ -368,6 +368,11 @@ key set as the source. Fastlane metadata exists for `en-US` and `fr-FR`.
   caches, typed network failures, vanished weather) are logged through
   `AppLog.warn` at their catch site: debug-only, because an exception
   message can embed a URL and with it the Nextcloud user name.
+- In a composable, read strings with `stringResource` /
+  `pluralStringResource` (hoisted above the effect or callback that uses
+  them) and the locale with `currentLocale` (`ui/ComposeLocale.kt`), never
+  `LocalContext.current.getString` or `Locale.getDefault`: those bypass
+  the observable Configuration and would not follow a locale change.
 - 48 dp touch targets; `clip` before `clickable`; page icons tinted with
   `Icon(painterResource(...), tint = ...)`.
 - Every network or provider page provides loading, empty, error and success

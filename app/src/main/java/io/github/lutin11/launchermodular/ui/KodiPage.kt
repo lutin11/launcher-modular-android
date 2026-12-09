@@ -627,6 +627,10 @@ private fun KodiSettingsDialog(
     var testing by remember { mutableStateOf(false) }
     var testResult by remember { mutableStateOf<String?>(null) }
     var testOk by remember { mutableStateOf(false) }
+    val invalidAddressMessage = stringResource(R.string.kodi_invalid_address)
+    val connectionOkMessage = stringResource(R.string.connection_ok)
+    val authFailedMessage = stringResource(R.string.kodi_auth_failed)
+    val connectionFailedMessage = stringResource(R.string.kodi_connection_failed)
 
     fun parsed(): KodiSettings? = parseKodiSettings(
         host = host,
@@ -639,7 +643,7 @@ private fun KodiSettingsDialog(
     fun test() {
         val target = parsed()
         if (target == null) {
-            error = context.getString(R.string.kodi_invalid_address)
+            error = invalidAddressMessage
             return
         }
         error = null
@@ -650,10 +654,9 @@ private fun KodiSettingsDialog(
             testing = false
             testOk = result.isSuccess
             testResult = when {
-                result.isSuccess -> context.getString(R.string.connection_ok)
-                result.exceptionOrNull() is KodiAuthException ->
-                    context.getString(R.string.kodi_auth_failed)
-                else -> context.getString(R.string.kodi_connection_failed)
+                result.isSuccess -> connectionOkMessage
+                result.exceptionOrNull() is KodiAuthException -> authFailedMessage
+                else -> connectionFailedMessage
             }
         }
     }
@@ -831,7 +834,7 @@ private fun KodiSettingsDialog(
                     TextButton(onClick = {
                         val target = parsed()
                         if (target == null) {
-                            error = context.getString(R.string.kodi_invalid_address)
+                            error = invalidAddressMessage
                         } else {
                             error = null
                             onSave(name, target)

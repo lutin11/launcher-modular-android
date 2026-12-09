@@ -516,6 +516,20 @@ dédié dans `StoreMappingTest` (absence silencieuse vs document tronqué).
   Les 24 entrées de retard de stack ont de fait disparu. À corriger écran
   par écran (lire dans le `composable`, pas avant ; locale observable)
   puis décrotter le baseline. Le baseline passe de 32 à 87 entrées.
+  **Corrigé (lot 19, 2026-12-09)** : les 29 sites sont traités dans les 11
+  écrans concernés — `stringResource`/`pluralStringResource` hissés avant
+  la fonction locale ou l'effet qui les utilise, `LocalResources.current`
+  quand la valeur dépend d'un état (pluriel, code HTTP), et un helper
+  `ui/ComposeLocale.kt` (`currentLocale`) pour la locale. Le remplacement
+  annoncé par lint (`LocalLocale.current`) n'existe pas dans Compose
+  1.13.1 : `LocalResources` porte la Configuration et reste observable.
+  Deux captures `remember { Locale.getDefault() }` de
+  `NextcloudCalendarViews.kt`, que lint ne voyait pas, sont tombées avec
+  elles. Les 29 entrées sont retirées du baseline (87 → 58, sans entrée
+  ajoutée) ; `lintDebug` ne remonte plus rien hors baseline. Les lectures
+  hors composition (`context.getString` des ViewModel, formateurs de date
+  en fonctions privées) sont consenties : `MainActivity` ne déclare aucun
+  `configChanges`, donc un changement de locale recrée l'activité.
 - `Music` : `MediaPlayer` sans `MediaSession` (gap documenté §14) ; si la
   lecture hors app devient une demande, viser Media3 plutôt que d'étendre le
   player actuel. **Tranché (2026-12-09)** : pas de lecture hors app, le

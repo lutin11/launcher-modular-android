@@ -2007,3 +2007,59 @@ retour ligne). Corrigé côté outillage :
 - `environmentValue` retire les espaces autour de la valeur, donc un
   alias collé avec un retour ligne ne casse plus la signature (vérifié :
   `assembleRelease` signe avec un alias suffixé `\n`).
+
+## Lot 19 : dette lint `LocalContext` / locale (2026-12-09)
+
+### Demande
+
+Les vérifications de la toolchain 2026 (lot 18) avaient ajouté 29 erreurs au
+baseline lint : 23 `LocalContextGetResourceValueCall`, 1
+`LocalContextResourcesRead` et 5 `NonObservableLocale`, tous dans des
+composables. Un vrai bug de recomposition : une ressource ou une locale lue
+hors du circuit observable ne se met pas à jour au changement de
+configuration.
+
+### Corrections
+
+- 11 fichiers touchés : CalendarPage, FoldersPage, HomeWidgets, KodiPage,
+  MediaPages, NextcloudCalendarPage, NotesPage, TvGuidePage, TvheadendPage.
+- Chaînes hissées avec `stringResource` / `pluralStringResource` avant la
+  fonction locale ou l'effet qui les utilise ; `LocalResources.current`
+  quand la valeur dépend d'un état (pluriel avec compte dynamique, code
+  HTTP).
+- Nouveau `ui/ComposeLocale.kt` : `currentLocale` lit la locale via
+  `LocalResources.current.configuration.locales[0]`. Le remplacement annoncé
+  par lint (`androidx.compose.ui.platform.LocalLocale`) n'existe pas dans
+  Compose 1.13.1 (seul `Locale.current`, déprécié, y renvoie) ; le helper
+  centralise l'expression et documente ce choix.
+- Deux captures `remember { Locale.getDefault() }` de
+  `NextcloudCalendarViews.kt` (vue semaine et vue mois) remplacées par
+  `currentLocale` : la locale y était figée à la première recomposition, et
+  lint ne voit pas l'appel quand il est dans un `remember`. Même dette,
+  invisible à l'outil.
+- Entrées retirées du baseline : 87 → 58, `lintDebug` sans erreur ni
+  avertissement hors baseline. `compileDebugKotlin`, 201 tests JVM verts.
+
+### Vérifications émulateur `lm30` (API 30)
+
+- Dialogues Kodi et Tvheadend : saisie invalide puis « Test connection » →
+  message rendu (`Enter a valid host and port.`, `Enter a valid URL, for
+  example https://tv.example.com.`), soit les valeurs hissées par
+  `stringResource`. Aucun `FATAL EXCEPTION`.
+- Non revérifié sur appareil : les autres messages retouchés (Notes, guide
+  TV, calendrier Nextcloud, dossiers, médias, accueil). Même chemin
+  `stringResource` : le compilateur garantit l'appel depuis la composition,
+  et lint ne remonte plus aucune lecture `LocalContext`.
+- Le chemin `LocalResources.getQuantityString` (pluriel « N chaînes trouvées
+  » du dialogue du guide) n'a pas été déclenché : il fallait une source
+  XMLTV, la maquette locale n'a pas été servie jusqu'au bout.
+
+### Limites consenties
+
+- Les `context.getString` des ViewModel (`HomeViewModel`,
+  `TvheadendViewModel`) et des fonctions hors composition (`formatEventDate`,
+  `formatDateTime`, `formatTvheadendDate`, `shareFiles`) restent tels quels :
+  lint ne les signale pas, ils sont relus à chaque recomposition ou hors
+  d'elle, et `MainActivity` ne déclare aucun `configChanges` — un changement
+  de locale recrée l'activité. La convention §13 ne vaut donc que pour
+  l'intérieur d'un composable.

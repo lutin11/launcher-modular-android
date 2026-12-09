@@ -47,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -590,7 +591,12 @@ private fun TvheadendSettingsDialog(
     onSave: (TvheadendSettings) -> Unit
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
+    val invalidUrlMessage = stringResource(R.string.tvh_invalid_url)
+    val connectionOkMessage = stringResource(R.string.connection_ok)
+    val authFailedMessage = stringResource(R.string.tvh_auth_failed)
+    val networkErrorMessage = stringResource(R.string.tvh_network_error)
     var url by remember { mutableStateOf(initial.baseUrl) }
     var user by remember { mutableStateOf(initial.user) }
     var password by remember { mutableStateOf(initial.password) }
@@ -611,7 +617,7 @@ private fun TvheadendSettingsDialog(
     fun test() {
         val target = parsed()
         if (target == null) {
-            error = context.getString(R.string.tvh_invalid_url)
+            error = invalidUrlMessage
             return
         }
         error = null
@@ -623,15 +629,14 @@ private fun TvheadendSettingsDialog(
             testOk = result.isSuccess
             val failure = result.exceptionOrNull()
             testResult = when {
-                result.isSuccess -> context.getString(R.string.connection_ok)
-                failure is TvheadendAuthException ->
-                    context.getString(R.string.tvh_auth_failed)
+                result.isSuccess -> connectionOkMessage
+                failure is TvheadendAuthException -> authFailedMessage
                 failure is TvheadendException && failure.message?.startsWith("HTTP ") == true ->
-                    context.getString(
+                    resources.getString(
                         R.string.tvh_server_error,
                         failure.message.orEmpty().removePrefix("HTTP ").toIntOrNull() ?: 0
                     )
-                else -> context.getString(R.string.tvh_network_error)
+                else -> networkErrorMessage
             }
         }
     }
@@ -761,7 +766,7 @@ private fun TvheadendSettingsDialog(
                     TextButton(onClick = {
                         val target = parsed()
                         if (target == null) {
-                            error = context.getString(R.string.tvh_invalid_url)
+                            error = invalidUrlMessage
                         } else {
                             error = null
                             onSave(target)

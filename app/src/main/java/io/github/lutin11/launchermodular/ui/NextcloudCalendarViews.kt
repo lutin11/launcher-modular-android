@@ -44,7 +44,6 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Date
-import java.util.Locale
 import kotlin.math.max
 import io.github.lutin11.launchermodular.R
 import io.github.lutin11.launchermodular.data.NcEvent
@@ -142,7 +141,7 @@ internal fun WeekCalendarView(
     modifier: Modifier = Modifier
 ) {
     val zone = remember { ZoneId.systemDefault() }
-    val locale = remember { Locale.getDefault() }
+    val locale = currentLocale
     val today = LocalDate.now()
     val weekStart = remember(date) { startOfWeek(date) }
     val days = remember(weekStart) {
@@ -393,7 +392,7 @@ internal fun MonthCalendarView(
     modifier: Modifier = Modifier
 ) {
     val zone = remember { ZoneId.systemDefault() }
-    val locale = remember { Locale.getDefault() }
+    val locale = currentLocale
     val today = LocalDate.now()
     val firstOfMonth = remember(date) { date.withDayOfMonth(1) }
     val gridStart = remember(firstOfMonth) { startOfWeek(firstOfMonth) }

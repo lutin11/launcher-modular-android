@@ -167,7 +167,7 @@ internal fun NotesPage() {
                 modifier = Modifier.padding(bottom = 4.dp)
             )
             lastSyncAt > 0L -> Text(
-                text = context.getString(
+                text = stringResource(
                     R.string.sync_last,
                     java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT)
                         .format(java.util.Date(lastSyncAt))

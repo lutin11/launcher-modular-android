@@ -23,60 +23,10 @@
             column="9"/>
     </issue>
 
-    <issue
-        id="NonObservableLocale"
-        message="Reading locale in a non-observable way in a composable function"
-        errorLine1="            text = name.trim().take(1).uppercase(Locale.getDefault()),"
-        errorLine2="                                                 ~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/lutin11/launchermodular/ui/HomeWidgets.kt"
-            line="458"
-            column="50"/>
-    </issue>
 
-    <issue
-        id="NonObservableLocale"
-        message="Reading locale in a non-observable way in a composable function"
-        errorLine1="                text = formatPeriodLabel(viewMode, currentDate, Locale.getDefault()),"
-        errorLine2="                                                                ~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/lutin11/launchermodular/ui/NextcloudCalendarPage.kt"
-            line="298"
-            column="65"/>
-    </issue>
 
-    <issue
-        id="NonObservableLocale"
-        message="Reading locale in a non-observable way in a composable function"
-        errorLine1="    val formatter = DateTimeFormatter.ofPattern(&quot;dd/MM HH:mm&quot;, Locale.getDefault())"
-        errorLine2="                                                               ~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/lutin11/launchermodular/ui/NextcloudCalendarPage.kt"
-            line="471"
-            column="64"/>
-    </issue>
 
-    <issue
-        id="NonObservableLocale"
-        message="Reading locale in a non-observable way in a composable function"
-        errorLine1="    val locale = Locale.getDefault()"
-        errorLine2="                 ~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/lutin11/launchermodular/ui/TvGuidePage.kt"
-            line="346"
-            column="18"/>
-    </issue>
 
-    <issue
-        id="NonObservableLocale"
-        message="Reading locale in a non-observable way in a composable function"
-        errorLine1="                            text = String.format(Locale.getDefault(), &quot;%02d:00&quot;, hour),"
-        errorLine2="                                                 ~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/lutin11/launchermodular/ui/TvGuidePage.kt"
-            line="465"
-            column="50"/>
-    </issue>
 
     <issue
         id="ConfigurationScreenWidthHeight"
@@ -89,269 +39,29 @@
             column="32"/>
     </issue>
 
-    <issue
-        id="LocalContextGetResourceValueCall"
-        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
-        errorLine1="                error = context.getString(R.string.calendar_query_error)"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/lutin11/launchermodular/ui/CalendarPage.kt"
-            line="129"
-            column="25"/>
-    </issue>
 
-    <issue
-        id="LocalContextGetResourceValueCall"
-        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
-        errorLine1="            error = context.getString(R.string.folder_access_lost)"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/lutin11/launchermodular/ui/FoldersPage.kt"
-            line="114"
-            column="21"/>
-    </issue>
 
-    <issue
-        id="LocalContextGetResourceValueCall"
-        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
-        errorLine1="            }.onFailure { error = context.getString(R.string.folders_error) }"
-        errorLine2="                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/lutin11/launchermodular/ui/FoldersPage.kt"
-            line="138"
-            column="35"/>
-    </issue>
 
-    <issue
-        id="LocalContextGetResourceValueCall"
-        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
-        errorLine1="                                            message = context.getString(R.string.folders_share_failed)"
-        errorLine2="                                                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/lutin11/launchermodular/ui/FoldersPage.kt"
-            line="318"
-            column="55"/>
-    </issue>
 
-    <issue
-        id="LocalContextGetResourceValueCall"
-        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
-        errorLine1="            error = context.getString(R.string.kodi_invalid_address)"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/lutin11/launchermodular/ui/KodiPage.kt"
-            line="642"
-            column="21"/>
-    </issue>
 
-    <issue
-        id="LocalContextGetResourceValueCall"
-        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
-        errorLine1="                result.isSuccess -> context.getString(R.string.connection_ok)"
-        errorLine2="                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/lutin11/launchermodular/ui/KodiPage.kt"
-            line="653"
-            column="37"/>
-    </issue>
 
-    <issue
-        id="LocalContextGetResourceValueCall"
-        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
-        errorLine1="                    context.getString(R.string.kodi_auth_failed)"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/lutin11/launchermodular/ui/KodiPage.kt"
-            line="655"
-            column="21"/>
-    </issue>
 
-    <issue
-        id="LocalContextGetResourceValueCall"
-        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
-        errorLine1="                else -> context.getString(R.string.kodi_connection_failed)"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/lutin11/launchermodular/ui/KodiPage.kt"
-            line="656"
-            column="25"/>
-    </issue>
 
-    <issue
-        id="LocalContextGetResourceValueCall"
-        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
-        errorLine1="                            error = context.getString(R.string.kodi_invalid_address)"
-        errorLine2="                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/lutin11/launchermodular/ui/KodiPage.kt"
-            line="834"
-            column="37"/>
-    </issue>
 
-    <issue
-        id="LocalContextGetResourceValueCall"
-        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
-        errorLine1="            }.onFailure { error = context.getString(R.string.media_query_error) }"
-        errorLine2="                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/lutin11/launchermodular/ui/MediaPages.kt"
-            line="156"
-            column="35"/>
-    </issue>
 
-    <issue
-        id="LocalContextGetResourceValueCall"
-        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
-        errorLine1="                                        message = context.getString(R.string.open_media_failed)"
-        errorLine2="                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/lutin11/launchermodular/ui/MediaPages.kt"
-            line="277"
-            column="51"/>
-    </issue>
 
-    <issue
-        id="LocalContextGetResourceValueCall"
-        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
-        errorLine1="            }.onFailure { error = context.getString(R.string.media_query_error) }"
-        errorLine2="                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/lutin11/launchermodular/ui/MediaPages.kt"
-            line="339"
-            column="35"/>
-    </issue>
 
-    <issue
-        id="LocalContextGetResourceValueCall"
-        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
-        errorLine1="                    error = context.getString(R.string.no_calendars_found)"
-        errorLine2="                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/lutin11/launchermodular/ui/NextcloudCalendarPage.kt"
-            line="651"
-            column="29"/>
-    </issue>
 
-    <issue
-        id="LocalContextGetResourceValueCall"
-        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
-        errorLine1="                error = context.getString(R.string.caldav_error)"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/lutin11/launchermodular/ui/NextcloudCalendarPage.kt"
-            line="660"
-            column="25"/>
-    </issue>
 
-    <issue
-        id="LocalContextGetResourceValueCall"
-        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
-        errorLine1="                text = context.getString("
-        errorLine2="                       ^">
-        <location
-            file="src/main/java/io/github/lutin11/launchermodular/ui/NotesPage.kt"
-            line="170"
-            column="24"/>
-    </issue>
 
-    <issue
-        id="LocalContextGetResourceValueCall"
-        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
-        errorLine1="                message = context.getString(R.string.tv_source_error)"
-        errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/lutin11/launchermodular/ui/TvGuidePage.kt"
-            line="727"
-            column="27"/>
-    </issue>
 
-    <issue
-        id="LocalContextGetResourceValueCall"
-        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
-        errorLine1="            message = context.getString(R.string.tv_load_before_save)"
-        errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/lutin11/launchermodular/ui/TvGuidePage.kt"
-            line="739"
-            column="23"/>
-    </issue>
 
-    <issue
-        id="LocalContextGetResourceValueCall"
-        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
-        errorLine1="            error = context.getString(R.string.tvh_invalid_url)"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/lutin11/launchermodular/ui/TvheadendPage.kt"
-            line="614"
-            column="21"/>
-    </issue>
 
-    <issue
-        id="LocalContextGetResourceValueCall"
-        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
-        errorLine1="                result.isSuccess -> context.getString(R.string.connection_ok)"
-        errorLine2="                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/lutin11/launchermodular/ui/TvheadendPage.kt"
-            line="626"
-            column="37"/>
-    </issue>
 
-    <issue
-        id="LocalContextGetResourceValueCall"
-        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
-        errorLine1="                    context.getString(R.string.tvh_auth_failed)"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/lutin11/launchermodular/ui/TvheadendPage.kt"
-            line="628"
-            column="21"/>
-    </issue>
 
-    <issue
-        id="LocalContextGetResourceValueCall"
-        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
-        errorLine1="                    context.getString("
-        errorLine2="                    ^">
-        <location
-            file="src/main/java/io/github/lutin11/launchermodular/ui/TvheadendPage.kt"
-            line="630"
-            column="21"/>
-    </issue>
 
-    <issue
-        id="LocalContextGetResourceValueCall"
-        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
-        errorLine1="                else -> context.getString(R.string.tvh_network_error)"
-        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/lutin11/launchermodular/ui/TvheadendPage.kt"
-            line="634"
-            column="25"/>
-    </issue>
 
-    <issue
-        id="LocalContextGetResourceValueCall"
-        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
-        errorLine1="                            error = context.getString(R.string.tvh_invalid_url)"
-        errorLine2="                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/lutin11/launchermodular/ui/TvheadendPage.kt"
-            line="764"
-            column="37"/>
-    </issue>
 
-    <issue
-        id="LocalContextResourcesRead"
-        message="Reading Resources using LocalContext.current.resources is not configuration-aware and may return stale values if the Configuration changes"
-        errorLine1="                message = context.resources.getQuantityString("
-        errorLine2="                          ~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/io/github/lutin11/launchermodular/ui/TvGuidePage.kt"
-            line="721"
-            column="27"/>
-    </issue>
 
     <issue
         id="PermissionImpliesUnsupportedChromeOsHardware"
