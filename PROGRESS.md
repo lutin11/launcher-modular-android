@@ -1960,3 +1960,37 @@ F-Droid) et on signe seulement quand un keystore est fourni.
 Générer le keystore, puis `gh secret set` pour
 `RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`,
 `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`.
+
+## Validation émulateur post-audit (2026-12-09)
+
+### Vérifications `lm30` (API 30, image google_apis x86_64)
+
+- Onboarding complet (trois écrans), puis 15 pages parcourues et rendues :
+  Home et ses widgets, Clock, Notes, Nextcloud folders, Todo, Calendar,
+  Videos, Pictures, Music, RSS, Folders, Nextcloud calendar, TV guide,
+  Kodi, Tvheadend. Aucun `FATAL EXCEPTION`, aucun `ANR in`.
+- Interactions : todo ajoutée et conservée après arrêt forcé, note Markdown
+  créée puis relue, recherche d'apps, calculatrice (`12*3+4 = 40`), flux RSS
+  réel (BBC) chargé via OkHttp 5 et article ouvert dans Chrome, lecture
+  musicale (MediaPlayer), fil de notifications (listener + `NotificationFeed`),
+  HOME par défaut, gestion des pages (retrait puis ré-ajout), rotation
+  paysage sans perte d'état.
+- Non testé volontairement : météo réelle (clé OpenWeatherMap), serveurs
+  Nextcloud, Kodi et Tvheadend réels (seuls les dialogues de configuration
+  sont rendus).
+- Bruit trouvé : `AppLog` journalisait un stack `ENOENT` complet pour chaque
+  lecture d'un cache TV guide absent, état normal d'une installation neuve.
+  Corrigé par `TvGuideStore.cacheText()` (null si le fichier n'existe pas,
+  log seulement si le fichier existe mais est illisible) et couvert par un
+  test dans `StoreMappingTest` (absence silencieuse, document tronqué
+  journalisé sous le tag `TvGuide`, via `ShadowLog`).
+
+### Vérifications `lm26` (API 26, smoke)
+
+- Onboarding, 15 pages présentes dans la barre ; Calendar et Videos après
+  octroi des permissions runtime ; Tv guide, Kodi, Tvheadend, RSS, Folders,
+  Nextcloud calendar, Pictures et Music rendent leur état vide/configuration.
+  Aucun `FATAL EXCEPTION`, aucun `ANR in`, aucune ligne `TvGuide` pour un
+  cache absent.
+- `./gradlew testDebugUnitTest assembleDebug lintDebug` : 201 tests, 0 échec,
+  lint sans erreur ni avertissement hors baseline.

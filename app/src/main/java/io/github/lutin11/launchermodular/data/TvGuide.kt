@@ -141,7 +141,8 @@ class TvGuideStore(context: Context) {
     }
 
     fun loadChannels(): List<TvChannel> = try {
-        val root = JSONObject(channelsFile().readText())
+        val text = cacheText(channelsFile()) ?: return emptyList()
+        val root = JSONObject(text)
         val array = root.optJSONArray("channels") ?: JSONArray()
         buildList {
             for (index in 0 until array.length()) {
@@ -158,7 +159,8 @@ class TvGuideStore(context: Context) {
     }
 
     fun channelsSourceUrl(): String = try {
-        JSONObject(channelsFile().readText()).optString("source")
+        val text = cacheText(channelsFile()) ?: return ""
+        JSONObject(text).optString("source")
     } catch (error: Exception) {
         AppLog.warn("TvGuide", error)
         ""
@@ -185,7 +187,8 @@ class TvGuideStore(context: Context) {
     }
 
     fun loadProgrammes(): List<TvProgramme> = try {
-        val root = JSONObject(programmesFile().readText())
+        val text = cacheText(programmesFile()) ?: return emptyList()
+        val root = JSONObject(text)
         val array = root.optJSONArray("programmes") ?: JSONArray()
         buildList {
             for (index in 0 until array.length()) {
@@ -222,6 +225,19 @@ class TvGuideStore(context: Context) {
     private fun channelsFile(): File = File(appContext.filesDir, "tvguide_channels.json")
 
     private fun programmesFile(): File = File(appContext.filesDir, "tvguide_programmes.json")
+
+    /**
+     * Text of a cache file, or null while the cache has never been written:
+     * a fresh install is a normal state, not a swallowed error, so it must
+     * stay out of the debug log. A file that exists but cannot be read is
+     * logged because that is a real failure.
+     */
+    private fun cacheText(file: File): String? = try {
+        if (file.isFile) file.readText() else null
+    } catch (error: IOException) {
+        AppLog.warn("TvGuide", error)
+        null
+    }
 
     private fun loadSelected(): Set<String> = try {
         val raw = preferences.getString(KEY_SELECTED, null) ?: return emptySet()

@@ -11,6 +11,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.shadows.ShadowLog
 import org.robolectric.annotation.Config
 
 /**
@@ -223,6 +224,31 @@ class StoreMappingTest {
 
         assertTrue(store.loadChannels().isEmpty())
         assertEquals("", store.channelsSourceUrl())
+    }
+
+    @Test
+    fun `an absent cache stays silent, a damaged one is logged`() {
+        // What: the line between a cache that was never written and a cache
+        // that cannot be understood (audit P3-10 refinement).
+        // How: delete both caches, read them, then write a truncated channels
+        // document; the debug log is read through Robolectric's ShadowLog.
+        // Expected: absence returns the defaults without any warning, damage
+        // still goes through AppLog under the TvGuide tag.
+        // Why: on the emulator a fresh install logged a full ENOENT stack for
+        // every cache read, drowning the warnings that do matter.
+        val store = TvGuideStore(context)
+        File(context.filesDir, "tvguide_channels.json").delete()
+        File(context.filesDir, "tvguide_programmes.json").delete()
+        ShadowLog.clear()
+
+        assertTrue(store.loadChannels().isEmpty())
+        assertEquals("", store.channelsSourceUrl())
+        assertTrue(store.loadProgrammes().isEmpty())
+        assertTrue(ShadowLog.getLogsForTag("TvGuide").isEmpty())
+
+        File(context.filesDir, "tvguide_channels.json").writeText("{tronque")
+        assertTrue(store.loadChannels().isEmpty())
+        assertEquals(1, ShadowLog.getLogsForTag("TvGuide").size)
     }
 
     @Test

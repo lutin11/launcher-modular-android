@@ -475,6 +475,12 @@ la validation de saisie de la calculatrice, et les trois lancements d'intents
 qui rendent un booléen consommé par l'écran. Vérification des écrans : les
 états d'erreur existent partout (migrés par les lots 6 à 15 ; toast sur la
 page d'information).
+**Complément (validation émulateur, 2026-12-09)** : les six lectures de cache
+du guide journalisaient un stack `ENOENT` au premier lancement, alors qu'un
+cache absent est l'état normal d'une installation neuve. `TvGuideStore` lit
+désormais par un seul `cacheText()` : null sans log si le fichier n'existe
+pas, `AppLog.warn` seulement si le fichier existe mais reste illisible. Test
+dédié dans `StoreMappingTest` (absence silencieuse vs document tronqué).
 
 ### P3-11 — Divers — effort S
 
