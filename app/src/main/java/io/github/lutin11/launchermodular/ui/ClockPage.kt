@@ -46,6 +46,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -80,6 +81,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.viewmodel.compose.viewModel
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -97,19 +99,15 @@ import io.github.lutin11.launchermodular.data.openAlarmSettings
 @Composable
 fun ClockPage(onEnterFullScreen: (ClockSettings) -> Unit) {
     val context = LocalContext.current
-    val store = appContainer(context).clockSettingsStore
+    val viewModel: ClockViewModel =
+        viewModel(factory = ClockViewModel.factory(appContainer(context)))
     val lifecycleOwner = LocalLifecycleOwner.current
-    var settings by remember { mutableStateOf(store.load()) }
+    val settings by viewModel.settings.collectAsState()
     var showSettings by remember { mutableStateOf(false) }
     val alarmManager = remember {
         context.getSystemService(AlarmManager::class.java)
     }
     var nextAlarm by remember { mutableStateOf<Long?>(null) }
-
-    fun updateSettings(updated: ClockSettings) {
-        settings = updated
-        store.save(updated)
-    }
 
     fun refreshAlarm() {
         nextAlarm = alarmManager?.nextAlarmClock?.triggerTime
@@ -182,7 +180,7 @@ fun ClockPage(onEnterFullScreen: (ClockSettings) -> Unit) {
     if (showSettings) {
         ClockSettingsDialog(
             settings = settings,
-            onChange = { updateSettings(it) },
+            onChange = { viewModel.update(it) },
             onDismiss = { showSettings = false }
         )
     }

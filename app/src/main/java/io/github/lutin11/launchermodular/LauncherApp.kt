@@ -72,7 +72,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.UUID
 import io.github.lutin11.launchermodular.data.BackgroundMode
-import io.github.lutin11.launchermodular.data.BackgroundSettings
 import io.github.lutin11.launchermodular.data.LauncherPage
 import io.github.lutin11.launchermodular.data.PageType
 import io.github.lutin11.launchermodular.data.blurWallpaper
@@ -209,8 +208,7 @@ fun LauncherApp() {
         permissionLauncher.launch(permissions)
     }
 
-    val backgroundStore = container.wallpaperStore
-    var background by remember { mutableStateOf(backgroundStore.load()) }
+    val background by viewModel.background.collectAsState()
     val wallpaperPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -221,11 +219,12 @@ fun LauncherApp() {
                     Intent.FLAG_GRANT_READ_URI_PERMISSION
                 )
             }
-            background = background.copy(
-                mode = BackgroundMode.IMAGE,
-                imageUri = uri.toString()
+            viewModel.updateBackground(
+                background.copy(
+                    mode = BackgroundMode.IMAGE,
+                    imageUri = uri.toString()
+                )
             )
-            backgroundStore.save(background)
         }
     }
     val wallpaper by produceState<ImageBitmap?>(
@@ -364,26 +363,26 @@ fun LauncherApp() {
                             )
                         }
                     }
-                    background = background.copy(
-                        mode = BackgroundMode.NONE,
-                        imageUri = null
+                    viewModel.updateBackground(
+                        background.copy(
+                            mode = BackgroundMode.NONE,
+                            imageUri = null
+                        )
                     )
-                    backgroundStore.save(background)
                 },
                 onColorSelected = { color ->
-                    background = background.copy(
-                        mode = BackgroundMode.COLOR,
-                        color = color
+                    viewModel.updateBackground(
+                        background.copy(
+                            mode = BackgroundMode.COLOR,
+                            color = color
+                        )
                     )
-                    backgroundStore.save(background)
                 },
                 onOverlayChange = { value ->
-                    background = background.copy(overlay = value)
-                    backgroundStore.save(background)
+                    viewModel.updateBackground(background.copy(overlay = value))
                 },
                 onBlurChange = { value ->
-                    background = background.copy(blur = value)
-                    backgroundStore.save(background)
+                    viewModel.updateBackground(background.copy(blur = value))
                 },
                 onResetBackground = {
                     background.imageUri?.let { stored ->
@@ -394,8 +393,7 @@ fun LauncherApp() {
                             )
                         }
                     }
-                    backgroundStore.reset()
-                    background = BackgroundSettings.DEFAULT
+                    viewModel.resetBackground()
                 },
                 onBack = { showHomeSettings = false },
                 onReplayOnboarding = {

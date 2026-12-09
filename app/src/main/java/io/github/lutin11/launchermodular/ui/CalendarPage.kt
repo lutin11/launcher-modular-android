@@ -38,6 +38,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,6 +56,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.viewmodel.compose.viewModel
 import java.text.SimpleDateFormat
 import java.time.LocalDate
 import java.time.ZoneId
@@ -94,10 +96,11 @@ private data class DeviceCalendarData(
 @Composable
 fun CalendarPage(onRequestPermissions: (Array<String>) -> Unit) {
     val context = LocalContext.current
-    val store = appContainer(context).calendarSettingsStore
+    val viewModel: CalendarViewModel =
+        viewModel(factory = CalendarViewModel.factory(appContainer(context)))
     val cache = appContainer(context).pageCache
     val scope = rememberCoroutineScope()
-    var settings by remember { mutableStateOf(store.load()) }
+    val settings by viewModel.settings.collectAsState()
     var granted by remember { mutableStateOf(context.hasPermission(Manifest.permission.READ_CALENDAR)) }
     val cacheKey = "device_calendar:" + settings
     val cachedData = remember(cacheKey) { cache.cached<DeviceCalendarData>(cacheKey) }
@@ -175,8 +178,7 @@ fun CalendarPage(onRequestPermissions: (Array<String>) -> Unit) {
             settings = settings,
             calendars = calendars,
             onSave = { updated ->
-                store.save(updated)
-                settings = updated
+                viewModel.update(updated)
                 showSettings = false
             },
             onDismiss = { showSettings = false }

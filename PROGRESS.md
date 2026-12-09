@@ -2063,3 +2063,45 @@ configuration.
   d'elle, et `MainActivity` ne déclare aucun `configChanges` — un changement
   de locale recrée l'activité. La convention §13 ne vaut donc que pour
   l'intérieur d'un composable.
+
+## Lot 20 — lectures synchrones dans la composition (P2-6, 2026-12-10)
+
+### Mesure avant écriture
+
+- Protocole : `am force-stop` puis `am start -W` sur `lm30` (API 30), temps
+  `Displayed` du journal système ; `cmd package bg-dexopt-job` rejoué après
+  chaque installation, sinon le profil ART périmé fait passer le démarrage
+  de ~700 ms à ~1300 ms (artefact constaté en cours de mesure).
+- Avant : médiane 698 ms sur 7 essais (684–727).
+- Sonde temporaire (journal `nanoTime` autour des cinq lectures de la
+  coquille, jamais commitée) : `loadPages` 5 ms, `onboarding`,
+  `releaseNotes`, `currentPage` et `wallpaper` 0 ms chacun. Les fichiers de
+  préférences sont petits et déjà relus par le cache fichier.
+
+### Corrections
+
+- `ui/ClockViewModel.kt` et `ui/CalendarViewModel.kt` (nouveaux) : réglages
+  lus une fois au création du ViewModel, exposés en `StateFlow`, persistés
+  par `update` ; mêmes patrons que les lots 6 à 15. `ClockPage` et
+  `CalendarPage` n'appellent plus `store.load()` dans un `remember` : à
+  chaque retour par swipe, la page ne relit plus le disque.
+- Fond d'écran de `LauncherApp` : `background` passe dans
+  `LauncherViewModel` (`StateFlow`, `updateBackground`, `resetBackground`) ;
+  l'écran observe et appelle, plus de `remember { mutableStateOf(
+  backgroundStore.load()) }` ni de `backgroundStore` dans la composition.
+- Choix assumé de ne pas préchauffer les magasins sur un thread au
+  démarrage de l'application : la sonde dit ≤ 5 ms, le fil compliquerait le
+  démarrage pour du bruit. Les quatre lectures de la coquille (pages,
+  onboarding, notes de version, page courante) restent dans la composition,
+  sous le seuil du « synchro assumée au démarrage » de l'option 1 de
+  l'audit ; réécrire l'état du pager pour 5 ms est un risque sans gain.
+
+### Vérifications
+
+- `testDebugUnitTest lintDebug` verts : 207 tests JVM (+6 : réglages initiaux
+  lus du magasin, défauts sans magasin, `update` persisté, pour chacun des
+  deux ViewModels), baseline lint inchangée (87 → 58 au lot 19, toujours
+  58), « No errors or warnings » hors baseline.
+- Après correctif : médiane 708 ms sur 5 essais — dans le bruit du point de
+  départ (698 ms), comme annoncé par la sonde ; le lot se justifie par les
+  relectures évitées à chaque entrée de page, pas par le cold start.

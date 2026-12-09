@@ -353,6 +353,21 @@ matériel de P1-2 et cela rend l'arborescence lisible sans réécrire le guide
 
 ### P2-6 — Lectures disque synchrones au main thread — effort S/M
 
+**Statut (lot 20, 2026-12-10)** : fait selon l'option 1, mesure à
+l'appui. Coût réel mesuré sur API 30 (`Displayed` après `bg-dexopt-job`,
+5 échantillons à profil ART égal) : démarrage complet ~700 ms, dont **5 ms**
+pour `loadPages()` (premier accès au fichier de préférences) et 0 ms pour les
+quatre autres lectures de la coquille (`onboarding`, `releaseNotes`,
+`currentPage`, `wallpaper`). La migration ne change pas le cold start de
+façon mesurable (698 → 708 ms, bruit) ; elle supprime la relecture disque à
+chaque retour par swipe sur `ClockPage` et `CalendarPage` (ViewModel dédiés)
+et donne le fond d'écran à `LauncherViewModel`. Les lectures restantes de la
+coquille (pages, onboarding, notes de version, page courante) restent dans
+la composition mais pèsent < 1 % du budget : « synchro assumée au
+démarrage », option du guide. Pas de préchauffage des magasins sur un thread
+d'arrière-plan : ≤ 5 ms gagnables, le fil et ses garde-fous ne les valent
+pas. L'option 2 (DataStore) reste écartée, comme motivée ci-dessous.
+
 `remember { mutableStateOf(store.load()) }` déclenche le premier accès
 `SharedPreferences` (lecture disque synchrone) pendant la composition, sur un
 **launcher** où le cold start est l'expérience utilisateur principale.
