@@ -75,7 +75,7 @@ home application.
 ## Build
 
 Requirements: Android 8.0 (API 26) or newer on the device, JDK 17, Android
-SDK `platform-tools`, `platforms;android-35` and `build-tools;35.0.0`. From
+SDK `platform-tools`, `platforms;android-37.1` and `build-tools;36.0.0`. From
 this directory:
 
 ```

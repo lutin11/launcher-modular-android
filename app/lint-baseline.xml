@@ -1,273 +1,361 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<issues format="6" by="lint 8.7.3" type="baseline" client="gradle" dependencies="false" name="AGP (8.7.3)" variant="all" version="8.7.3">
+<issues format="6" by="lint 9.5.3" type="baseline" client="gradle" dependencies="false" name="AGP (9.5.3)" variant="all" version="9.5.3">
 
     <issue
-        id="AndroidGradlePluginVersion" comment="Montee de stack budgetee en lot dedie (audit P3-11)."
-        message="A newer version of com.android.application than 8.7.3 is available: 9.5.3"
-        errorLine1="agp = &quot;8.7.3&quot;"
-        errorLine2="      ~~~~~~~">
+        id="EmptySuperCall"
+        message="No need to call `super.onCleared`; the super method is defined to be empty"
+        errorLine1="        super.onCleared()"
+        errorLine2="              ~~~~~~~~~">
         <location
-            file="$HOME/workspace/launcher-modular-android/gradle/libs.versions.toml"
-            line="2"
-            column="7"/>
+            file="src/main/java/io/github/lutin11/launchermodular/data/Music.kt"
+            line="691"
+            column="15"/>
     </issue>
 
     <issue
-        id="AndroidGradlePluginVersion" comment="Montee de stack budgetee en lot dedie (audit P3-11)."
-        message="A newer version of com.android.application than 8.7.3 is available: 9.5.3"
-        errorLine1="agp = &quot;8.7.3&quot;"
-        errorLine2="      ~~~~~~~">
+        id="OldTargetApi"
+        message="Not targeting the latest versions of Android; compatibility modes apply. Consider testing and updating this version. Consult the `android.os.Build.VERSION_CODES` javadoc for details."
+        errorLine1="        targetSdk = 35"
+        errorLine2="        ~~~~~~~~~~~~~~">
         <location
-            file="$HOME/workspace/launcher-modular-android/gradle/libs.versions.toml"
-            line="2"
-            column="7"/>
+            file="build.gradle.kts"
+            line="28"
+            column="9"/>
     </issue>
 
     <issue
-        id="AndroidGradlePluginVersion" comment="Montee de stack budgetee en lot dedie (audit P3-11)."
-        message="A newer version of com.android.application than 8.7.3 is available: 9.5.3"
-        errorLine1="agp = &quot;8.7.3&quot;"
-        errorLine2="      ~~~~~~~">
+        id="NonObservableLocale"
+        message="Reading locale in a non-observable way in a composable function"
+        errorLine1="            text = name.trim().take(1).uppercase(Locale.getDefault()),"
+        errorLine2="                                                 ~~~~~~~~~~~~~~~~~~~">
         <location
-            file="$HOME/workspace/launcher-modular-android/gradle/libs.versions.toml"
-            line="2"
-            column="7"/>
+            file="src/main/java/io/github/lutin11/launchermodular/ui/HomeWidgets.kt"
+            line="458"
+            column="50"/>
     </issue>
 
     <issue
-        id="GradleDependency" comment="Montee de stack budgetee en lot dedie (audit P3-11) ; ce rappel periodique n'est pas traitable dans un lot de revue."
-        message="A newer version of androidx.core:core-ktx than 1.13.1 is available: 1.19.1"
-        errorLine1="coreKtx = &quot;1.13.1&quot;"
-        errorLine2="          ~~~~~~~~">
+        id="NonObservableLocale"
+        message="Reading locale in a non-observable way in a composable function"
+        errorLine1="                text = formatPeriodLabel(viewMode, currentDate, Locale.getDefault()),"
+        errorLine2="                                                                ~~~~~~~~~~~~~~~~~~~">
         <location
-            file="$HOME/workspace/launcher-modular-android/gradle/libs.versions.toml"
-            line="4"
-            column="11"/>
+            file="src/main/java/io/github/lutin11/launchermodular/ui/NextcloudCalendarPage.kt"
+            line="298"
+            column="65"/>
     </issue>
 
     <issue
-        id="GradleDependency" comment="Montee de stack budgetee en lot dedie (audit P3-11) ; ce rappel periodique n'est pas traitable dans un lot de revue."
-        message="A newer version of androidx.core:core-ktx than 1.13.1 is available: 1.19.1"
-        errorLine1="coreKtx = &quot;1.13.1&quot;"
-        errorLine2="          ~~~~~~~~">
+        id="NonObservableLocale"
+        message="Reading locale in a non-observable way in a composable function"
+        errorLine1="    val formatter = DateTimeFormatter.ofPattern(&quot;dd/MM HH:mm&quot;, Locale.getDefault())"
+        errorLine2="                                                               ~~~~~~~~~~~~~~~~~~~">
         <location
-            file="$HOME/workspace/launcher-modular-android/gradle/libs.versions.toml"
-            line="4"
-            column="11"/>
+            file="src/main/java/io/github/lutin11/launchermodular/ui/NextcloudCalendarPage.kt"
+            line="471"
+            column="64"/>
     </issue>
 
     <issue
-        id="GradleDependency" comment="Montee de stack budgetee en lot dedie (audit P3-11) ; ce rappel periodique n'est pas traitable dans un lot de revue."
-        message="A newer version of androidx.core:core-ktx than 1.13.1 is available: 1.19.1"
-        errorLine1="coreKtx = &quot;1.13.1&quot;"
-        errorLine2="          ~~~~~~~~">
+        id="NonObservableLocale"
+        message="Reading locale in a non-observable way in a composable function"
+        errorLine1="    val locale = Locale.getDefault()"
+        errorLine2="                 ~~~~~~~~~~~~~~~~~~~">
         <location
-            file="$HOME/workspace/launcher-modular-android/gradle/libs.versions.toml"
-            line="4"
-            column="11"/>
+            file="src/main/java/io/github/lutin11/launchermodular/ui/TvGuidePage.kt"
+            line="346"
+            column="18"/>
     </issue>
 
     <issue
-        id="GradleDependency" comment="Montee de stack budgetee en lot dedie (audit P3-11) ; ce rappel periodique n'est pas traitable dans un lot de revue."
-        message="A newer version of androidx.lifecycle:lifecycle-runtime-compose than 2.8.7 is available: 2.11.1"
-        errorLine1="lifecycle = &quot;2.8.7&quot;"
-        errorLine2="            ~~~~~~~">
+        id="NonObservableLocale"
+        message="Reading locale in a non-observable way in a composable function"
+        errorLine1="                            text = String.format(Locale.getDefault(), &quot;%02d:00&quot;, hour),"
+        errorLine2="                                                 ~~~~~~~~~~~~~~~~~~~">
         <location
-            file="$HOME/workspace/launcher-modular-android/gradle/libs.versions.toml"
-            line="5"
-            column="13"/>
+            file="src/main/java/io/github/lutin11/launchermodular/ui/TvGuidePage.kt"
+            line="465"
+            column="50"/>
     </issue>
 
     <issue
-        id="GradleDependency" comment="Montee de stack budgetee en lot dedie (audit P3-11) ; ce rappel periodique n'est pas traitable dans un lot de revue."
-        message="A newer version of androidx.lifecycle:lifecycle-runtime-compose than 2.8.7 is available: 2.11.1"
-        errorLine1="lifecycle = &quot;2.8.7&quot;"
-        errorLine2="            ~~~~~~~">
+        id="ConfigurationScreenWidthHeight"
+        message="Using Configuration.screenHeightDp instead of LocalWindowInfo.current.containerSize"
+        errorLine1="            val maxDiameter = (configuration.screenHeightDp * 0.45f).dp"
+        errorLine2="                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="$HOME/workspace/launcher-modular-android/gradle/libs.versions.toml"
-            line="5"
-            column="13"/>
+            file="src/main/java/io/github/lutin11/launchermodular/ui/HomeClockWeather.kt"
+            line="69"
+            column="32"/>
     </issue>
 
     <issue
-        id="GradleDependency" comment="Montee de stack budgetee en lot dedie (audit P3-11) ; ce rappel periodique n'est pas traitable dans un lot de revue."
-        message="A newer version of androidx.lifecycle:lifecycle-runtime-compose than 2.8.7 is available: 2.11.1"
-        errorLine1="lifecycle = &quot;2.8.7&quot;"
-        errorLine2="            ~~~~~~~">
+        id="LocalContextGetResourceValueCall"
+        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
+        errorLine1="                error = context.getString(R.string.calendar_query_error)"
+        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="$HOME/workspace/launcher-modular-android/gradle/libs.versions.toml"
-            line="5"
-            column="13"/>
+            file="src/main/java/io/github/lutin11/launchermodular/ui/CalendarPage.kt"
+            line="129"
+            column="25"/>
     </issue>
 
     <issue
-        id="GradleDependency" comment="Montee de stack budgetee en lot dedie (audit P3-11) ; ce rappel periodique n'est pas traitable dans un lot de revue."
-        message="A newer version of androidx.lifecycle:lifecycle-runtime-ktx than 2.8.7 is available: 2.11.1"
-        errorLine1="lifecycle = &quot;2.8.7&quot;"
-        errorLine2="            ~~~~~~~">
+        id="LocalContextGetResourceValueCall"
+        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
+        errorLine1="            error = context.getString(R.string.folder_access_lost)"
+        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="$HOME/workspace/launcher-modular-android/gradle/libs.versions.toml"
-            line="5"
-            column="13"/>
+            file="src/main/java/io/github/lutin11/launchermodular/ui/FoldersPage.kt"
+            line="114"
+            column="21"/>
     </issue>
 
     <issue
-        id="GradleDependency" comment="Montee de stack budgetee en lot dedie (audit P3-11) ; ce rappel periodique n'est pas traitable dans un lot de revue."
-        message="A newer version of androidx.lifecycle:lifecycle-runtime-ktx than 2.8.7 is available: 2.11.1"
-        errorLine1="lifecycle = &quot;2.8.7&quot;"
-        errorLine2="            ~~~~~~~">
+        id="LocalContextGetResourceValueCall"
+        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
+        errorLine1="            }.onFailure { error = context.getString(R.string.folders_error) }"
+        errorLine2="                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="$HOME/workspace/launcher-modular-android/gradle/libs.versions.toml"
-            line="5"
-            column="13"/>
+            file="src/main/java/io/github/lutin11/launchermodular/ui/FoldersPage.kt"
+            line="138"
+            column="35"/>
     </issue>
 
     <issue
-        id="GradleDependency" comment="Montee de stack budgetee en lot dedie (audit P3-11) ; ce rappel periodique n'est pas traitable dans un lot de revue."
-        message="A newer version of androidx.lifecycle:lifecycle-runtime-ktx than 2.8.7 is available: 2.11.1"
-        errorLine1="lifecycle = &quot;2.8.7&quot;"
-        errorLine2="            ~~~~~~~">
+        id="LocalContextGetResourceValueCall"
+        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
+        errorLine1="                                            message = context.getString(R.string.folders_share_failed)"
+        errorLine2="                                                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="$HOME/workspace/launcher-modular-android/gradle/libs.versions.toml"
-            line="5"
-            column="13"/>
+            file="src/main/java/io/github/lutin11/launchermodular/ui/FoldersPage.kt"
+            line="318"
+            column="55"/>
     </issue>
 
     <issue
-        id="GradleDependency" comment="Montee de stack budgetee en lot dedie (audit P3-11) ; ce rappel periodique n'est pas traitable dans un lot de revue."
-        message="A newer version of androidx.lifecycle:lifecycle-viewmodel-compose than 2.8.7 is available: 2.11.1"
-        errorLine1="lifecycle = &quot;2.8.7&quot;"
-        errorLine2="            ~~~~~~~">
+        id="LocalContextGetResourceValueCall"
+        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
+        errorLine1="            error = context.getString(R.string.kodi_invalid_address)"
+        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="$HOME/workspace/launcher-modular-android/gradle/libs.versions.toml"
-            line="5"
-            column="13"/>
+            file="src/main/java/io/github/lutin11/launchermodular/ui/KodiPage.kt"
+            line="642"
+            column="21"/>
     </issue>
 
     <issue
-        id="GradleDependency" comment="Montee de stack budgetee en lot dedie (audit P3-11) ; ce rappel periodique n'est pas traitable dans un lot de revue."
-        message="A newer version of androidx.lifecycle:lifecycle-viewmodel-compose than 2.8.7 is available: 2.11.1"
-        errorLine1="lifecycle = &quot;2.8.7&quot;"
-        errorLine2="            ~~~~~~~">
+        id="LocalContextGetResourceValueCall"
+        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
+        errorLine1="                result.isSuccess -> context.getString(R.string.connection_ok)"
+        errorLine2="                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="$HOME/workspace/launcher-modular-android/gradle/libs.versions.toml"
-            line="5"
-            column="13"/>
+            file="src/main/java/io/github/lutin11/launchermodular/ui/KodiPage.kt"
+            line="653"
+            column="37"/>
     </issue>
 
     <issue
-        id="GradleDependency" comment="Montee de stack budgetee en lot dedie (audit P3-11) ; ce rappel periodique n'est pas traitable dans un lot de revue."
-        message="A newer version of androidx.lifecycle:lifecycle-viewmodel-compose than 2.8.7 is available: 2.11.1"
-        errorLine1="lifecycle = &quot;2.8.7&quot;"
-        errorLine2="            ~~~~~~~">
+        id="LocalContextGetResourceValueCall"
+        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
+        errorLine1="                    context.getString(R.string.kodi_auth_failed)"
+        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="$HOME/workspace/launcher-modular-android/gradle/libs.versions.toml"
-            line="5"
-            column="13"/>
+            file="src/main/java/io/github/lutin11/launchermodular/ui/KodiPage.kt"
+            line="655"
+            column="21"/>
     </issue>
 
     <issue
-        id="GradleDependency" comment="Montee de stack budgetee en lot dedie (audit P3-11) ; ce rappel periodique n'est pas traitable dans un lot de revue."
-        message="A newer version of androidx.lifecycle:lifecycle-viewmodel-ktx than 2.8.7 is available: 2.11.1"
-        errorLine1="lifecycle = &quot;2.8.7&quot;"
-        errorLine2="            ~~~~~~~">
+        id="LocalContextGetResourceValueCall"
+        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
+        errorLine1="                else -> context.getString(R.string.kodi_connection_failed)"
+        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="$HOME/workspace/launcher-modular-android/gradle/libs.versions.toml"
-            line="5"
-            column="13"/>
+            file="src/main/java/io/github/lutin11/launchermodular/ui/KodiPage.kt"
+            line="656"
+            column="25"/>
     </issue>
 
     <issue
-        id="GradleDependency" comment="Montee de stack budgetee en lot dedie (audit P3-11) ; ce rappel periodique n'est pas traitable dans un lot de revue."
-        message="A newer version of androidx.lifecycle:lifecycle-viewmodel-ktx than 2.8.7 is available: 2.11.1"
-        errorLine1="lifecycle = &quot;2.8.7&quot;"
-        errorLine2="            ~~~~~~~">
+        id="LocalContextGetResourceValueCall"
+        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
+        errorLine1="                            error = context.getString(R.string.kodi_invalid_address)"
+        errorLine2="                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="$HOME/workspace/launcher-modular-android/gradle/libs.versions.toml"
-            line="5"
-            column="13"/>
+            file="src/main/java/io/github/lutin11/launchermodular/ui/KodiPage.kt"
+            line="834"
+            column="37"/>
     </issue>
 
     <issue
-        id="GradleDependency" comment="Montee de stack budgetee en lot dedie (audit P3-11) ; ce rappel periodique n'est pas traitable dans un lot de revue."
-        message="A newer version of androidx.lifecycle:lifecycle-viewmodel-ktx than 2.8.7 is available: 2.11.1"
-        errorLine1="lifecycle = &quot;2.8.7&quot;"
-        errorLine2="            ~~~~~~~">
+        id="LocalContextGetResourceValueCall"
+        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
+        errorLine1="            }.onFailure { error = context.getString(R.string.media_query_error) }"
+        errorLine2="                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="$HOME/workspace/launcher-modular-android/gradle/libs.versions.toml"
-            line="5"
-            column="13"/>
+            file="src/main/java/io/github/lutin11/launchermodular/ui/MediaPages.kt"
+            line="156"
+            column="35"/>
     </issue>
 
     <issue
-        id="GradleDependency" comment="Montee de stack budgetee en lot dedie (audit P3-11) ; ce rappel periodique n'est pas traitable dans un lot de revue."
-        message="A newer version of androidx.activity:activity-compose than 1.9.3 is available: 1.13.0"
-        errorLine1="activityCompose = &quot;1.9.3&quot;"
-        errorLine2="                  ~~~~~~~">
+        id="LocalContextGetResourceValueCall"
+        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
+        errorLine1="                                        message = context.getString(R.string.open_media_failed)"
+        errorLine2="                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="$HOME/workspace/launcher-modular-android/gradle/libs.versions.toml"
-            line="6"
-            column="19"/>
+            file="src/main/java/io/github/lutin11/launchermodular/ui/MediaPages.kt"
+            line="277"
+            column="51"/>
     </issue>
 
     <issue
-        id="GradleDependency" comment="Montee de stack budgetee en lot dedie (audit P3-11) ; ce rappel periodique n'est pas traitable dans un lot de revue."
-        message="A newer version of androidx.activity:activity-compose than 1.9.3 is available: 1.13.0"
-        errorLine1="activityCompose = &quot;1.9.3&quot;"
-        errorLine2="                  ~~~~~~~">
+        id="LocalContextGetResourceValueCall"
+        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
+        errorLine1="            }.onFailure { error = context.getString(R.string.media_query_error) }"
+        errorLine2="                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="$HOME/workspace/launcher-modular-android/gradle/libs.versions.toml"
-            line="6"
-            column="19"/>
+            file="src/main/java/io/github/lutin11/launchermodular/ui/MediaPages.kt"
+            line="339"
+            column="35"/>
     </issue>
 
     <issue
-        id="GradleDependency" comment="Montee de stack budgetee en lot dedie (audit P3-11) ; ce rappel periodique n'est pas traitable dans un lot de revue."
-        message="A newer version of androidx.activity:activity-compose than 1.9.3 is available: 1.13.0"
-        errorLine1="activityCompose = &quot;1.9.3&quot;"
-        errorLine2="                  ~~~~~~~">
+        id="LocalContextGetResourceValueCall"
+        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
+        errorLine1="                    error = context.getString(R.string.no_calendars_found)"
+        errorLine2="                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="$HOME/workspace/launcher-modular-android/gradle/libs.versions.toml"
-            line="6"
-            column="19"/>
+            file="src/main/java/io/github/lutin11/launchermodular/ui/NextcloudCalendarPage.kt"
+            line="651"
+            column="29"/>
     </issue>
 
     <issue
-        id="GradleDependency" comment="Montee de stack budgetee en lot dedie (audit P3-11) ; ce rappel periodique n'est pas traitable dans un lot de revue."
-        message="A newer version of androidx.compose:compose-bom than 2024.10.01 is available: 2026.12.00"
-        errorLine1="composeBom = &quot;2024.10.01&quot;"
-        errorLine2="             ~~~~~~~~~~~~">
+        id="LocalContextGetResourceValueCall"
+        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
+        errorLine1="                error = context.getString(R.string.caldav_error)"
+        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="$HOME/workspace/launcher-modular-android/gradle/libs.versions.toml"
-            line="7"
-            column="14"/>
+            file="src/main/java/io/github/lutin11/launchermodular/ui/NextcloudCalendarPage.kt"
+            line="660"
+            column="25"/>
     </issue>
 
     <issue
-        id="GradleDependency" comment="Montee de stack budgetee en lot dedie (audit P3-11) ; ce rappel periodique n'est pas traitable dans un lot de revue."
-        message="A newer version of androidx.compose:compose-bom than 2024.10.01 is available: 2026.12.00"
-        errorLine1="composeBom = &quot;2024.10.01&quot;"
-        errorLine2="             ~~~~~~~~~~~~">
+        id="LocalContextGetResourceValueCall"
+        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
+        errorLine1="                text = context.getString("
+        errorLine2="                       ^">
         <location
-            file="$HOME/workspace/launcher-modular-android/gradle/libs.versions.toml"
-            line="7"
-            column="14"/>
+            file="src/main/java/io/github/lutin11/launchermodular/ui/NotesPage.kt"
+            line="170"
+            column="24"/>
     </issue>
 
     <issue
-        id="GradleDependency" comment="Montee de stack budgetee en lot dedie (audit P3-11) ; ce rappel periodique n'est pas traitable dans un lot de revue."
-        message="A newer version of androidx.compose:compose-bom than 2024.10.01 is available: 2026.12.00"
-        errorLine1="composeBom = &quot;2024.10.01&quot;"
-        errorLine2="             ~~~~~~~~~~~~">
+        id="LocalContextGetResourceValueCall"
+        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
+        errorLine1="                message = context.getString(R.string.tv_source_error)"
+        errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="$HOME/workspace/launcher-modular-android/gradle/libs.versions.toml"
-            line="7"
-            column="14"/>
+            file="src/main/java/io/github/lutin11/launchermodular/ui/TvGuidePage.kt"
+            line="727"
+            column="27"/>
     </issue>
 
     <issue
-        id="PermissionImpliesUnsupportedChromeOsHardware" comment="READ_EXTERNAL_STORAGE (maxSdkVersion 32) sert au scan des dossiers musique et photos sur terminaux anciens ; ChromeOS n'est pas une cible du launcher."
-        message="Permission exists without corresponding hardware `&lt;uses-feature android:name=&quot;android.hardware.telephony&quot; required=&quot;false&quot;>` tag"
+        id="LocalContextGetResourceValueCall"
+        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
+        errorLine1="            message = context.getString(R.string.tv_load_before_save)"
+        errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/ui/TvGuidePage.kt"
+            line="739"
+            column="23"/>
+    </issue>
+
+    <issue
+        id="LocalContextGetResourceValueCall"
+        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
+        errorLine1="            error = context.getString(R.string.tvh_invalid_url)"
+        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/ui/TvheadendPage.kt"
+            line="614"
+            column="21"/>
+    </issue>
+
+    <issue
+        id="LocalContextGetResourceValueCall"
+        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
+        errorLine1="                result.isSuccess -> context.getString(R.string.connection_ok)"
+        errorLine2="                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/ui/TvheadendPage.kt"
+            line="626"
+            column="37"/>
+    </issue>
+
+    <issue
+        id="LocalContextGetResourceValueCall"
+        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
+        errorLine1="                    context.getString(R.string.tvh_auth_failed)"
+        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/ui/TvheadendPage.kt"
+            line="628"
+            column="21"/>
+    </issue>
+
+    <issue
+        id="LocalContextGetResourceValueCall"
+        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
+        errorLine1="                    context.getString("
+        errorLine2="                    ^">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/ui/TvheadendPage.kt"
+            line="630"
+            column="21"/>
+    </issue>
+
+    <issue
+        id="LocalContextGetResourceValueCall"
+        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
+        errorLine1="                else -> context.getString(R.string.tvh_network_error)"
+        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/ui/TvheadendPage.kt"
+            line="634"
+            column="25"/>
+    </issue>
+
+    <issue
+        id="LocalContextGetResourceValueCall"
+        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
+        errorLine1="                            error = context.getString(R.string.tvh_invalid_url)"
+        errorLine2="                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/ui/TvheadendPage.kt"
+            line="764"
+            column="37"/>
+    </issue>
+
+    <issue
+        id="LocalContextResourcesRead"
+        message="Reading Resources using LocalContext.current.resources is not configuration-aware and may return stale values if the Configuration changes"
+        errorLine1="                message = context.resources.getQuantityString("
+        errorLine2="                          ~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/ui/TvGuidePage.kt"
+            line="721"
+            column="27"/>
+    </issue>
+
+    <issue
+        id="PermissionImpliesUnsupportedChromeOsHardware"
+        message="Permission exists without corresponding hardware `&lt;uses-feature android:name=&quot;android.hardware.telephony&quot; android:required=&quot;false&quot; />` tag"
         errorLine1="    &lt;uses-permission android:name=&quot;android.permission.READ_SMS&quot; />"
         errorLine2="     ~~~~~~~~~~~~~~~">
         <location
@@ -277,7 +365,7 @@
     </issue>
 
     <issue
-        id="InsecureBaseConfiguration" comment="usesCleartextTraffic=true : Nextcloud, Kodi et Tvheadend tournent souvent en HTTP simple sur le reseau local de l'utilisateur ; les builds debug restreignent la confiance a 10.0.2.2 via network_security_config."
+        id="InsecureBaseConfiguration"
         message="Insecure Base Configuration"
         errorLine1="    &lt;base-config cleartextTrafficPermitted=&quot;true&quot; />"
         errorLine2="                                            ~~~~">
@@ -288,45 +376,551 @@
     </issue>
 
     <issue
-        id="ObsoleteSdkInt" comment="Le qualificateur anydpi-v26 est redondant avec minSdk 26 mais c'est lui qui rend licite la coexistence icone adaptative + bitmaps de densite (fusionner en anydpi declenche IconXmlAndPng, verifie)."
+        id="ObsoleteSdkInt"
         message="This folder configuration (`v26`) is unnecessary; `minSdkVersion` is 26. Merge all the resources in this folder into `mipmap-anydpi`.">
         <location
             file="src/main/res/mipmap-anydpi-v26"/>
     </issue>
 
     <issue
-        id="IconLauncherShape" comment="Bitmaps d'icone heritage du projet parent Ubuntu Touch ; la forme moderne est fournie par l'icone adaptative de mipmap-anydpi-v26."
+        id="IconLauncherShape"
         message="Launcher icon used as round icon did not have a circular shape">
         <location
             file="src/main/res/mipmap-hdpi/ic_launcher.png"/>
     </issue>
 
     <issue
-        id="IconLauncherShape" comment="Bitmaps d'icone heritage du projet parent Ubuntu Touch ; la forme moderne est fournie par l'icone adaptative de mipmap-anydpi-v26."
+        id="IconLauncherShape"
         message="Launcher icon used as round icon did not have a circular shape">
         <location
             file="src/main/res/mipmap-mdpi/ic_launcher.png"/>
     </issue>
 
     <issue
-        id="IconLauncherShape" comment="Bitmaps d'icone heritage du projet parent Ubuntu Touch ; la forme moderne est fournie par l'icone adaptative de mipmap-anydpi-v26."
+        id="IconLauncherShape"
         message="Launcher icon used as round icon did not have a circular shape">
         <location
             file="src/main/res/mipmap-xhdpi/ic_launcher.png"/>
     </issue>
 
     <issue
-        id="IconLauncherShape" comment="Bitmaps d'icone heritage du projet parent Ubuntu Touch ; la forme moderne est fournie par l'icone adaptative de mipmap-anydpi-v26."
+        id="IconLauncherShape"
         message="Launcher icon used as round icon did not have a circular shape">
         <location
             file="src/main/res/mipmap-xxhdpi/ic_launcher.png"/>
     </issue>
 
     <issue
-        id="IconLauncherShape" comment="Bitmaps d'icone heritage du projet parent Ubuntu Touch ; la forme moderne est fournie par l'icone adaptative de mipmap-anydpi-v26."
+        id="IconLauncherShape"
         message="Launcher icon used as round icon did not have a circular shape">
         <location
             file="src/main/res/mipmap-xxxhdpi/ic_launcher.png"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        preferences.edit()"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/data/CalendarSettings.kt"
+            line="25"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        preferences.edit()"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/data/ClockSettings.kt"
+            line="112"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="        Uri.parse(&quot;package:${context.packageName}&quot;)"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/DefaultLauncher.kt"
+            line="40"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        preferences.edit().putString(&quot;tree_uri&quot;, uri).apply()"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/data/FoldersStore.kt"
+            line="12"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        preferences.edit().remove(&quot;tree_uri&quot;).apply()"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/data/FoldersStore.kt"
+            line="16"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(target)))"
+        errorLine2="                                                         ~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/ui/HomeSearch.kt"
+            line="194"
+            column="58"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        preferences.edit()"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/data/HomeSettings.kt"
+            line="76"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="                    context.contentResolver.openInputStream(Uri.parse(uri))?.use { stream ->"
+        errorLine2="                                                            ~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/ui/HomeWidgets.kt"
+            line="423"
+            column="61"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="            Intent(Intent.ACTION_DIAL, Uri.parse(&quot;tel:&quot; + Uri.encode(number)))"
+        errorLine2="                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/ui/HomeWidgets.kt"
+            line="468"
+            column="40"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))"
+        errorLine2="                                                ~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/ui/InfoPages.kt"
+            line="401"
+            column="49"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        preferences.edit().putString(&quot;configs&quot;, array.toString()).apply()"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/data/Kodi.kt"
+            line="85"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        preferences.edit().apply {"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/data/Kodi.kt"
+            line="91"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="        val uri = Uri.parse(value)"
+        errorLine2="                  ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/data/Kodi.kt"
+            line="372"
+            column="19"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="                    decodeWallpaper(context, Uri.parse(stored))?.let { decoded ->"
+        errorLine2="                                             ~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/LauncherApp.kt"
+            line="242"
+            column="46"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="                                Uri.parse(stored),"
+        errorLine2="                                ~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/LauncherApp.kt"
+            line="362"
+            column="33"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="                                Uri.parse(stored),"
+        errorLine2="                                ~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/LauncherApp.kt"
+            line="392"
+            column="33"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        preferences.edit().putString(KEY_PAGES, encoded).apply()"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/data/LauncherPage.kt"
+            line="58"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        preferences.edit().putInt(KEY_CURRENT_PAGE, index).apply()"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/data/LauncherPage.kt"
+            line="64"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        preferences.edit().putBoolean(&quot;seen&quot;, true).apply()"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/data/MarkdownTutorialStore.kt"
+            line="17"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        preferences.edit().putString(&quot;playlists&quot;, array.toString()).apply()"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/data/Music.kt"
+            line="89"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        preferences.edit()"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/data/NextcloudAccountStore.kt"
+            line="48"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        preferences.edit().clear().apply()"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/data/NextcloudAccountStore.kt"
+            line="56"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        preferences.edit().putString(pageId, config.toString()).apply()"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/data/NextcloudAccountStore.kt"
+            line="73"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        preferences.edit().remove(pageId).apply()"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/data/NextcloudAccountStore.kt"
+            line="77"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        preferences.edit().putString(KEY_NOTES, array.toString()).apply()"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/data/NotesStore.kt"
+            line="63"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        preferences.edit().putBoolean(KEY_DEMO_SEEDED, true).apply()"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/data/NotesStore.kt"
+            line="73"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        preferences.edit()"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/data/NotesStore.kt"
+            line="164"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        preferences.edit().putLong(&quot;last_sync&quot;, timestamp).apply()"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/data/NotesStore.kt"
+            line="172"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        preferences.edit().clear().apply()"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/data/NotesStore.kt"
+            line="177"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        preferences().edit().putString(ITEMS_KEY, array.toString()).apply()"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/NotificationListener.kt"
+            line="115"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        preferences.edit().putBoolean(&quot;completed&quot;, true).apply()"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/data/OnboardingStore.kt"
+            line="13"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        preferences.edit().putString(&quot;last_seen_version&quot;, version).apply()"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/data/ReleaseNotesStore.kt"
+            line="13"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)))"
+        errorLine2="                                                                                             ~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/ui/RssPage.kt"
+            line="187"
+            column="94"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        preferences.edit().putString(&quot;feeds&quot;, array.toString()).apply()"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/data/RssStore.kt"
+            line="59"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        preferences.edit().putString(&quot;todos&quot;, array.toString()).apply()"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/data/TodoStore.kt"
+            line="55"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        preferences.edit()"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/data/TvGuide.kt"
+            line="74"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        preferences.edit()"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/data/TvGuide.kt"
+            line="88"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        preferences.edit()"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/data/TvGuide.kt"
+            line="96"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        preferences.edit()"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/data/TvGuide.kt"
+            line="122"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        preferences.edit().putLong(KEY_FETCHED_AT, fetchedAt).apply()"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/data/TvGuide.kt"
+            line="184"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        preferences.edit().remove(KEY_FETCHED_AT).apply()"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/data/TvGuide.kt"
+            line="219"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        preferences.edit()"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/data/Tvheadend.kt"
+            line="66"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        preferences.edit()"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/data/Wallpaper.kt"
+            line="64"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        preferences.edit().clear().apply()"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/data/Wallpaper.kt"
+            line="74"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `Bitmap.scale` instead?"
+        errorLine1="    val small = Bitmap.createScaledBitmap(source, width, height, true)"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/data/Wallpaper.kt"
+            line="163"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `Bitmap.scale` instead?"
+        errorLine1="    val result = Bitmap.createScaledBitmap(small, source.width, source.height, true)"
+        errorLine2="                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/io/github/lutin11/launchermodular/data/Wallpaper.kt"
+            line="164"
+            column="18"/>
     </issue>
 
 </issues>

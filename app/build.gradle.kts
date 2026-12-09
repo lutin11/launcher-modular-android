@@ -1,12 +1,26 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
 plugins {
+    // AGP 9 embeds Kotlin support: the kotlin-android plugin is gone, only
+    // the Compose compiler plugin stays (it is still required).
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
+}
+
+// Kotlin 2.5 rejects android.kotlinOptions: the compiler DSL lives here.
+kotlin {
+    compilerOptions {
+        jvmTarget = JvmTarget.JVM_17
+    }
 }
 
 android {
     namespace = "io.github.lutin11.launchermodular"
-    compileSdk = 35
+    // compileSdk 37 : exige par les androidx 2026 ; targetSdk reste 35
+    // (la cible 36 impose l'edge-to-edge et reclame une verification
+    // appareil, reportee au lot de release).
+    compileSdk = 37
+    compileSdkMinor = 1
 
     defaultConfig {
         applicationId = "io.github.lutin11.launchermodular"
@@ -47,10 +61,6 @@ android {
         // Signalements preexistants enregistres dans le baseline : lint ne
         // bloque la construction que sur les nouveaux problemes.
         baseline = file("lint-baseline.xml")
-    }
-
-    kotlinOptions {
-        jvmTarget = "17"
     }
 
     buildFeatures {

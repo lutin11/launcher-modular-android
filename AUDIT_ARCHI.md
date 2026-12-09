@@ -491,6 +491,25 @@ page d'information).
 - Stack en retard de ~2 ans (Compose BOM 2024.10, AGP 8.7.3, Kotlin 2.0.21,
   OkHttp 4.12) : planifier un lot de montée de versions annuel, avec les
   mêmes vérifications de reproductibilité ; pas urgent mais à budgéter.
+  **Fait (lot 18, 2026-12-09)** : AGP 9.5.3 et Gradle 9.9.3 — AGP 9 embarque
+  Kotlin, donc plugin `kotlin-android` retiré (plugin Compose conservé) et
+  `kotlinOptions` remplacé par le DSL `compilerOptions` ; Kotlin 2.5,
+  Compose BOM 2026.12 (material3 1.5), core 1.19.1, lifecycle 2.11.1,
+  activity 1.13.0, OkHttp 5.5.1. `compileSdk` 37.1 (exigé par les androidx
+  2026) ; `targetSdk` volontairement 35 — la cible 36 impose l'edge-to-edge
+  et réclame une vérification appareil, reportée au lot de release.
+  200 tests JVM verts, trois builds release propres au même sha256
+  (5c6b8295…), lint vert hors baseline. Comportement Compose et OkHttp 5
+  non vérifiés sur appareil : à valider avant la prochaine release. Taille
+  d'APK +37 % (8,2 → 11,2 Mo), que R8 absorbera à son activation.
+- Dette créée par cette montée (2026-12-09) : les vérifications neuves de
+  la toolchain 2026 ajoutent 29 erreurs au baseline lint — 23
+  `LocalContextGetResourceValueCall`, 5 `NonObservableLocale`, 1
+  `LocalContextResourcesRead` : ressources et locale lues via
+  `LocalContext` dans des composables, un réel problème de recomposition.
+  Les 24 entrées de retard de stack ont de fait disparu. À corriger écran
+  par écran (lire dans le `composable`, pas avant ; locale observable)
+  puis décrotter le baseline. Le baseline passe de 32 à 87 entrées.
 - `Music` : `MediaPlayer` sans `MediaSession` (gap documenté §14) ; si la
   lecture hors app devient une demande, viser Media3 plutôt que d'étendre le
   player actuel. **Tranché (2026-12-09)** : pas de lecture hors app, le

@@ -1869,3 +1869,53 @@ dépendance nouvelle et sans jamais journaliser en release.
   de `docs/ARCHITECTURE.md` (la puce « remember { Store } », devenue
   fausse depuis la fin de P1-2, réécrite à l'état réel), statut P3-10
   dans `AUDIT_ARCHI.md`.
+
+## Lot 18 — montée de versions (P3-11, 2026-12-09)
+
+### Objectif
+
+Rattraper les ~2 ans de retard de stack pointés par l'audit, avec les
+mêmes vérifications de reproductibilité que d'habitude.
+
+### Choix de versions
+
+- AGP 8.7.3 → 9.5.3 et Gradle 8.10.2 → 9.9.3. Le saut 9.x s'est imposé de
+  lui-même : les androidx exigés par le BOM 2026 réclament `compileSdk`
+  37.1, que seul AGP 9 sait cibler (versions mineures de SDK).
+- AGP 9 embarque Kotlin : plugin `kotlin-android` retiré des deux fichiers
+  de build (plugin du compilateur Compose conservé, toujours requis) ;
+  Kotlin 2.5 interdit `android.kotlinOptions` → DSL `compilerOptions` avec
+  `JvmTarget.JVM_17` dans le bloc `kotlin`.
+- Kotlin 2.0.21 → 2.5.0 ; Compose BOM 2024.10.01 → 2026.12.00
+  (material3 1.5) ; core-ktx 1.13.1 → 1.19.1 ; lifecycle 2.8.7 → 2.11.1 ;
+  activity-compose 1.9.3 → 1.13.0 ; OkHttp 4.12.0 → 5.5.1 (MockWebServer
+  suit la même référence).
+- `compileSdk` 35 → 37 (+ `compileSdkMinor = 1`) ; `targetSdk` reste 35 :
+  la cible 36 impose l'edge-to-edge et demande une vérification appareil,
+  renvoyée au lot de release. JDK 17 inchangé (minimum d'AGP 9).
+- Baseline lint régénérée (`updateLintBaseline`) : les 24 entrées de retard
+  de stack disparaissent, les vérifications neuves ajoutent 29 erreurs de
+  lectures `LocalContext`/locale dans des composables, consignées comme
+  dette à corriger dans `AUDIT_ARCHI.md`.
+
+### Vérifications de ce lot
+
+- `./gradlew clean testDebugUnitTest assembleDebug lintDebug` : BUILD
+  SUCCESSFUL ; **200 tests, 0 échec** ; lint « No errors or warnings »
+  hors baseline (29 erreurs et 57 warnings filtrés).
+- Protocole de reproductibilité : trois `clean assembleRelease` propres,
+  trois sha256 identiques (`5c6b8295…`). APK 11 248 648 o contre
+  8 213 948 o avant (+37 %) — R8 le reprendra.
+- Wrapper régénéré en 9.9.3 (`gradlew wrapper`) puis repasse complète
+  verte par-dessus. Docs alignées : §1 de `docs/ARCHITECTURE.md` et la
+  liste des prérequis du README (`platforms;android-37.1`,
+  `build-tools;36.0.0`).
+
+### Limites assumées
+
+- Aucun appareil : la compilation et les tests JVM ne prouvent pas le
+  comportement runtime de Compose 1.13 ni d'OkHttp 5 (réseaux Nextcloud,
+  Kodi, Tvheadend, RSS) — à valider avant la prochaine release.
+- La recette F-Droid ne pingle rien (wrapper + JDK 17 toujours exacts)
+  mais le serveur de build devra disposer du platform 37.1 ; à confirmer
+  au moment de la prochaine publication.
