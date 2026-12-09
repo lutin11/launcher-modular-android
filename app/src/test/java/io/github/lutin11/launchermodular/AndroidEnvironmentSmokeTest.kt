@@ -13,7 +13,8 @@ import io.github.lutin11.launchermodular.data.TvProgramme
 /**
  * Checks that the Robolectric setup really provides the Android pieces the
  * parser and store tests rely on: a working XmlPullParser, a real Uri.decode,
- * SharedPreferences and the application files directory.
+ * SharedPreferences, the application files directory and android.util.Log
+ * behind the AppLog guard.
  *
  * The same APIs are exercised the way production uses them (`Xml` for the
  * XMLTV and WebDAV readers, `Uri.decode` for the WebDAV hrefs, a store writing
@@ -74,5 +75,18 @@ class AndroidEnvironmentSmokeTest {
         assertEquals(1, loaded.size)
         assertEquals("Journal", loaded.first().title)
         assertTrue(store.rawFile().parentFile!!.isDirectory)
+    }
+
+    @Test
+    fun `the swallowed-error funnel logs without throwing`() {
+        // What: AppLog, the single debug-only funnel of the audit P3-10.
+        // How: call warn through the public API on the Robolectric runtime,
+        // where android.util.Log works and BuildConfig.DEBUG is true for
+        // the debug variant under test.
+        // Expected: the call completes; logging never turns a swallowed
+        // error into a crash, whatever the guard answers.
+        // Why: 23 catch sites now call this funnel; a throwing logger
+        // would break every quiet fallback at once.
+        AppLog.warn("SmokeTest", RuntimeException("quiet"))
     }
 }

@@ -1,6 +1,7 @@
 package io.github.lutin11.launchermodular.data
 
 import android.content.Context
+import io.github.lutin11.launchermodular.AppLog
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
@@ -35,6 +36,7 @@ class TodoStore(context: Context) {
                 }
             }.sortedWith(compareByDescending<Todo> { it.createdAt }.thenByDescending { it.id })
         } catch (error: Exception) {
+            AppLog.warn("TodoStore", error)
             emptyList()
         }
     }

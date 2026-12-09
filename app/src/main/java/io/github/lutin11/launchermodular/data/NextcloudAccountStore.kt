@@ -1,6 +1,7 @@
 package io.github.lutin11.launchermodular.data
 
 import android.content.Context
+import io.github.lutin11.launchermodular.AppLog
 import org.json.JSONObject
 
 data class NextcloudAccount(
@@ -64,6 +65,7 @@ class PageConfigStore(context: Context) {
     fun load(pageId: String): JSONObject = try {
         JSONObject(preferences.getString(pageId, "{}") ?: "{}")
     } catch (error: Exception) {
+        AppLog.warn("NextcloudAccount", error)
         JSONObject()
     }
 

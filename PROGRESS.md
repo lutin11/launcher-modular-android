@@ -1816,3 +1816,56 @@ illisibles sans le `mapping.txt` du build). Gain consigné comme réel
 vérification appareil. `app/build.gradle.kts` est resté à
 `isMinifyEnabled = false` ; analyse consignée en P3-9 de l'audit et §12
 d'ARCHITECTURE.
+
+## Lot 16 — balayage P3-11 mécanique (2026-12-09)
+
+### Changements
+
+- `docs/ARCHITECTURE.md` §1 : « Material 2 » → « Material 3 » — la
+  dépendance est `androidx.compose.material3` (29 fichiers) ; seul
+  `material-icons-core` vient de l'ancien paquet, sans conséquence.
+- `.editorconfig` à la racine : UTF-8, LF, 4 espaces, fin de fichier,
+  rognage des fins de ligne ; yml à 2 espaces (workflows et recette
+  F-Droid en place), md sans rognage (deux espaces = retour forcé).
+
+### Vérifications
+
+- Largeur de l'`.editorconfig` contrôlée ; aucun autre endroit des docs
+  ne proclamait « Material 2 » (grep). Doc seule, aucun build nécessaire.
+
+## Lot 17 — journalisation des erreurs avalées (P3-10, 2026-12-09)
+
+### Objectif
+
+Que chaque erreur que l'app avale exprès laisse une trace en debug, sans
+dépendance nouvelle et sans jamais journaliser en release.
+
+### Changements
+
+- `AppLog.kt` (racine, 21 l.) : objet unique, `warn(tag, error)` sous
+  garde `BuildConfig.DEBUG` (génération activée dans `buildFeatures`, AGP 8
+  la désactive par défaut). Jamais en release : un message d'exception
+  réseau peut embarquer l'URL, donc le nom d'utilisateur Nextcloud.
+- 23 sites de `catch (Exception)` instrumentés : météo du ViewModel
+  d'accueil, six conversions en échec typé de `NextcloudFolders`, quatre
+  de `NotesSync` dont l'erreur XML ré-emballée sans cause, six lectures
+  de cache du guide TV, quatre magasins (`TodoStore`, `NotesStore`,
+  `RssStore`, compte Nextcloud partagé) dont un document abîmé vidait
+  l'écran sans trace, deux partages/ouvertures en échec.
+- Volontairement non instrumentés : dix replis
+  `ActivityNotFoundException` (destination optionnelle absente = état
+  normal sur certains appareils), la validation de saisie de la
+  calculatrice, trois lancements d'intents rendant un booléen déjà
+  consommé par l'écran (alarmes, calendrier, launcher par défaut).
+
+### Vérifications de ce lot
+
+- `./gradlew clean testDebugUnitTest assembleDebug lintDebug` : BUILD
+  SUCCESSFUL ; **200 tests, 0 échec** (1 nouveau dans
+  `AndroidEnvironmentSmokeTest` : le tunnel journalise sans jamais
+  transformer une erreur avalée en plantage) ; lint « 0 errors,
+  0 warnings » hors baseline.
+- Docs : ligne `AppLog.kt` en §2 et convention de journalisation en §13
+  de `docs/ARCHITECTURE.md` (la puce « remember { Store } », devenue
+  fausse depuis la fin de P1-2, réécrite à l'état réel), statut P3-10
+  dans `AUDIT_ARCHI.md`.

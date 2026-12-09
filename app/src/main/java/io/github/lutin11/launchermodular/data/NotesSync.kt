@@ -10,6 +10,7 @@ import java.util.concurrent.TimeUnit
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.UUID
+import io.github.lutin11.launchermodular.AppLog
 import okhttp3.Credentials
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.OkHttpClient
@@ -81,6 +82,7 @@ class NextcloudNotesClient(private val settings: NotesSyncSettings) {
         } catch (error: SyncException) {
             ConnectionResult(false, error.failure, error.httpCode)
         } catch (error: Exception) {
+            AppLog.warn("NotesSync", error)
             ConnectionResult(false, SyncFailure.NETWORK)
         }
     }
@@ -185,6 +187,7 @@ class NextcloudNotesClient(private val settings: NotesSyncSettings) {
         } catch (error: SyncException) {
             return SyncResult(local, failure = error.failure, httpCode = error.httpCode)
         } catch (error: Exception) {
+            AppLog.warn("NotesSync", error)
             return SyncResult(local, failure = SyncFailure.NETWORK)
         }
     }
@@ -217,6 +220,7 @@ class NextcloudNotesClient(private val settings: NotesSyncSettings) {
         } catch (error: SyncException) {
             ConnectionResult(false, error.failure, error.httpCode)
         } catch (error: Exception) {
+            AppLog.warn("NotesSync", error)
             ConnectionResult(false, SyncFailure.NETWORK)
         }
     }
@@ -304,6 +308,7 @@ class NextcloudNotesClient(private val settings: NotesSyncSettings) {
                 event = parser.next()
             }
         } catch (error: Exception) {
+            AppLog.warn("NotesSync", error)
             throw SyncException(SyncFailure.HTTP)
         }
         return result

@@ -1,6 +1,7 @@
 package io.github.lutin11.launchermodular.data
 
 import android.content.Context
+import io.github.lutin11.launchermodular.AppLog
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
@@ -42,6 +43,7 @@ class NotesStore(context: Context) {
                 }
             }
         } catch (error: Exception) {
+            AppLog.warn("NotesStore", error)
             emptyList()
         }
     }

@@ -70,6 +70,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.lutin11.launchermodular.AppLog
 import io.github.lutin11.launchermodular.R
 import io.github.lutin11.launchermodular.data.appContainer
 import io.github.lutin11.launchermodular.data.DavEntry
@@ -594,6 +595,7 @@ internal fun shareFiles(context: Context, files: List<File>): Boolean {
     } catch (error: ActivityNotFoundException) {
         false
     } catch (error: Exception) {
+        AppLog.warn("NextcloudFolders", error)
         false
     }
 }

@@ -35,6 +35,7 @@ network clients and caches under `data/`.
 | `LauncherViewModel.kt` | Ordered page list, add/reorder/remove, persisted. |
 | `DefaultLauncher.kt` | "Set as default launcher": `RoleManager` on API 29+, system Home settings below. |
 | `NotificationListener.kt` | `NotificationListenerService` feeding the notifications widget. |
+| `AppLog.kt` | Debug-only funnel for the errors the app swallows on purpose (§13). |
 | `ui/LauncherTheme.kt` | Compose theme, Lomiri orange accent. |
 | `ui/AppDrawer.kt` | All-applications drawer and application tile. |
 | `ui/ManagePages.kt` | Page-management dialog, page labels and icons (`pageTypeLabel`, `pageIconRes`). |
@@ -342,9 +343,12 @@ key set as the source. Fastlane metadata exists for `en-US` and `fr-FR`.
 
 ## 13. Conventions (inherited from the migration rules)
 
-- `remember { Store(context) }` for preferences, `mutableStateOf` for screen
-  state, `LaunchedEffect`/`produceState` for async work (images decoded off
-  the main thread).
+- Data state lives in a ViewModel as a `StateFlow<UiState>` over the
+  repositories of the container (§3); screens keep in `remember` only what
+  is purely visual. The errors the app degrades quietly from (damaged
+  caches, typed network failures, vanished weather) are logged through
+  `AppLog.warn` at their catch site: debug-only, because an exception
+  message can embed a URL and with it the Nextcloud user name.
 - 48 dp touch targets; `clip` before `clickable`; page icons tinted with
   `Icon(painterResource(...), tint = ...)`.
 - Every network or provider page provides loading, empty, error and success

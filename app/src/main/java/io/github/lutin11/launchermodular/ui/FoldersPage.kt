@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import io.github.lutin11.launchermodular.AppLog
 import io.github.lutin11.launchermodular.R
 import io.github.lutin11.launchermodular.data.appContainer
 import io.github.lutin11.launchermodular.data.cached
@@ -409,6 +410,7 @@ private fun shareFile(context: Context, entry: FolderEntry): Boolean {
         context.startActivity(Intent.createChooser(intent, null))
         true
     } catch (error: Exception) {
+        AppLog.warn("Folders", error)
         false
     }
 }

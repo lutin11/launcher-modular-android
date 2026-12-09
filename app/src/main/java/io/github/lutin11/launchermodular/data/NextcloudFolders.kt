@@ -2,6 +2,7 @@ package io.github.lutin11.launchermodular.data
 
 import android.net.Uri
 import android.util.Xml
+import io.github.lutin11.launchermodular.AppLog
 import okhttp3.Credentials
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.OkHttpClient
@@ -103,6 +104,7 @@ class NextcloudFoldersClient(
                 )
             )
         } catch (error: Exception) {
+            AppLog.warn("NextcloudFolders", error)
             return FoldersResult(failure = FoldersFailure.NETWORK)
         }
         if (response.code != 207 && response.code != 200)
@@ -110,6 +112,7 @@ class NextcloudFoldersClient(
         return try {
             FoldersResult(entries = parseEntries(response.body, path))
         } catch (error: Exception) {
+            AppLog.warn("NextcloudFolders", error)
             FoldersResult(failure = FoldersFailure.PARSE)
         }
     }
@@ -134,6 +137,7 @@ class NextcloudFoldersClient(
             else
                 FoldersTestResult(false, statusFailure(response.code), response.code)
         } catch (error: Exception) {
+            AppLog.warn("NextcloudFolders", error)
             FoldersTestResult(false, FoldersFailure.NETWORK)
         }
     }
@@ -156,6 +160,7 @@ class NextcloudFoldersClient(
                 FolderDownloadResult(true)
             }
         } catch (error: Exception) {
+            AppLog.warn("NextcloudFolders", error)
             FolderDownloadResult(false, FoldersFailure.NETWORK)
         }
     }
@@ -229,6 +234,7 @@ class NextcloudFoldersClient(
                 return FolderDownloadResult(false, FoldersFailure.NETWORK)
             return FolderDownloadResult(true)
         } catch (error: Exception) {
+            AppLog.warn("NextcloudFolders", error)
             return FolderDownloadResult(false, FoldersFailure.NETWORK)
         } finally {
             if (temporary.exists())
@@ -269,6 +275,7 @@ class NextcloudFoldersClient(
                 FolderDownloadResult(true)
             }
         } catch (error: Exception) {
+            AppLog.warn("NextcloudFolders", error)
             FolderDownloadResult(false, FoldersFailure.NETWORK)
         }
     }

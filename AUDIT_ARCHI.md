@@ -463,6 +463,19 @@ JSON). Ajouter un log central minimal (objet `AppLog` avec garde
 `BuildConfig.DEBUG` selon la politique du projet) et vérifier que chaque écran
 affiche bien son état d'erreur existant. Pas besoin de dépendance type Timber.
 
+**Statut (lot 17, 2026-12-09)** : fait. `AppLog` (racine, garde
+`BuildConfig.DEBUG`, génération activée dans `buildFeatures`) — 23 sites
+instrumentés : la météo, les six conversions en échec typé de
+`NextcloudFolders`, les quatre de `NotesSync` (dont l'erreur XML ré-emballée
+sans cause), les six lectures de cache du guide, les quatre magasins dont un
+document JSON abîmé vidait l'écran sans trace, et les deux partages/ouvertures
+en échec. Volontairement muets de calcul normal : les dix replis
+`ActivityNotFoundException` (destination optionnelle absente = état attendu),
+la validation de saisie de la calculatrice, et les trois lancements d'intents
+qui rendent un booléen consommé par l'écran. Vérification des écrans : les
+états d'erreur existent partout (migrés par les lots 6 à 15 ; toast sur la
+page d'information).
+
 ### P3-11 — Divers — effort S
 
 - Docs : ARCHITECTURE.md §1 annonce « Material 2 » alors que la dépendance est

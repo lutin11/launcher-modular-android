@@ -55,6 +55,8 @@ android {
 
     buildFeatures {
         compose = true
+        // AppLog guards on BuildConfig.DEBUG (audit P3-10).
+        buildConfig = true
     }
 
     packaging {

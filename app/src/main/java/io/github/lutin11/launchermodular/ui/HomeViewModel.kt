@@ -28,6 +28,7 @@ import java.net.URLEncoder
 import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
+import io.github.lutin11.launchermodular.AppLog
 import io.github.lutin11.launchermodular.R
 import io.github.lutin11.launchermodular.data.HomeSettings
 import io.github.lutin11.launchermodular.data.HomeSettingsStore
@@ -203,6 +204,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 pressure = context.getString(R.string.weather_pressure, main.optInt("pressure"))
             )
         } catch (error: Exception) {
+            AppLog.warn("Weather", error)
             null
         } finally {
             connection?.disconnect()

@@ -22,6 +22,7 @@ import java.util.zip.GZIPOutputStream
 import java.util.zip.ZipInputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import io.github.lutin11.launchermodular.AppLog
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
@@ -113,6 +114,7 @@ class TvGuideStore(context: Context) {
             }
         }
     } catch (error: Exception) {
+        AppLog.warn("TvGuide", error)
         null
     }
 
@@ -151,12 +153,14 @@ class TvGuideStore(context: Context) {
             }
         }
     } catch (error: Exception) {
+        AppLog.warn("TvGuide", error)
         emptyList()
     }
 
     fun channelsSourceUrl(): String = try {
         JSONObject(channelsFile().readText()).optString("source")
     } catch (error: Exception) {
+        AppLog.warn("TvGuide", error)
         ""
     }
 
@@ -206,6 +210,7 @@ class TvGuideStore(context: Context) {
             }
         }
     } catch (error: Exception) {
+        AppLog.warn("TvGuide", error)
         emptyList()
     }
 
@@ -229,6 +234,7 @@ class TvGuideStore(context: Context) {
             }
         }
     } catch (error: Exception) {
+        AppLog.warn("TvGuide", error)
         emptySet()
     }
 
@@ -362,6 +368,7 @@ class TvGuideRepository(context: Context) {
             store.markRawKept(selectedChannelIds)
             (before - file.length()).coerceAtLeast(0L)
         } catch (error: Exception) {
+            AppLog.warn("TvGuide", error)
             null
         } finally {
             temporary.delete()
