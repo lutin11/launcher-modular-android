@@ -98,6 +98,27 @@ jobs:
           echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > "$path"
           echo "RELEASE_KEYSTORE_PATH=$path" >> "$GITHUB_ENV"
 
+      # Un alias erroné ne se voit qu'à la fin du build, sous forme de
+      # stacktrace Gradle : on le vérifie tout de suite. Les alias d'un
+      # keystore ne sont pas secrets, les lister ne divulgue rien.
+      - name: Vérifie l'alias dans le keystore
+        if: env.RELEASE_KEYSTORE_BASE64 != ''
+        env:
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+        run: |
+          key_alias=$(printf '%s' "$RELEASE_KEY_ALIAS" |
+            sed 's/^[[:space:]]*//; s/[[:space:]]*$//')
+          if keytool -list -keystore "$RUNNER_TEMP/release.jks" \
+               -storepass "$RELEASE_KEYSTORE_PASSWORD" \
+               -alias "$key_alias" > /dev/null 2>&1; then
+            exit 0
+          fi
+          echo "::error::secret RELEASE_KEY_ALIAS absent du keystore"
+          keytool -list -keystore "$RUNNER_TEMP/release.jks" \
+            -storepass "$RELEASE_KEYSTORE_PASSWORD" 2>/dev/null || true
+          exit 1
+
       # assembleRelease produit un APK non signe quand les secrets de
       # signature sont absents (PR de forks, build local), signe sinon ;
       # lintDebug ne bloque pas sur les erreurs existantes, le rapport est de

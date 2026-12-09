@@ -1994,3 +1994,16 @@ Générer le keystore, puis `gh secret set` pour
   cache absent.
 - `./gradlew testDebugUnitTest assembleDebug lintDebug` : 201 tests, 0 échec,
   lint sans erreur ni avertissement hors baseline.
+
+### Incident du premier run : alias absent du keystore
+
+Échec de `packageRelease` : `No key with alias ... found in keystore`.
+Le secret `RELEASE_KEY_ALIAS` ne correspondait à aucun alias du keystore
+(valeur différente de celle saisie à la création, ou polluée par un
+retour ligne). Corrigé côté outillage :
+
+- étape `keytool -list -alias` avant le build : échec immédiat et liste
+  des alias du keystore, au lieu d'une stacktrace Gradle en fin de build ;
+- `environmentValue` retire les espaces autour de la valeur, donc un
+  alias collé avec un retour ligne ne casse plus la signature (vérifié :
+  `assembleRelease` signe avec un alias suffixé `\n`).

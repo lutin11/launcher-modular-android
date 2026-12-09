@@ -337,7 +337,11 @@ key set as the source. Fastlane metadata exists for `en-US` and `fr-FR`.
   `secrets.RELEASE_KEYSTORE_BASE64` into `$RUNNER_TEMP/release.jks`, passes
   the three other secrets, checks the result with `apksigner` and uploads
   `launchermodular-android-release`; without the secrets (fork pull
-  requests) it uploads the unsigned artefact instead. A build signed with a
+  requests) it uploads the unsigned artefact instead. Before compiling, a
+  `keytool -list -alias` step fails with the keystore alias list when
+  `RELEASE_KEY_ALIAS` is wrong, instead of a `KeytoolException` at the end
+  of `packageRelease`; surrounding whitespace in a secret value is trimmed
+  by the Gradle script and by that check. A build signed with a
   personal key cannot be installed over a F-Droid-signed one (different
   certificate): uninstall first.
 - **Reproducible builds** (F-Droid requirement): `archivesBaseName` fixed,

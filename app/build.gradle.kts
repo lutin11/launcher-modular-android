@@ -18,11 +18,16 @@ kotlin {
 ///
 /// GitHub Actions expose les secrets manquants (PR de forks) en variables
 /// vides, et un mot de passe vide ferait echouer la signature plus loin.
+/// Les espaces autour de la valeur (copie depuis un fichier, retour ligne
+/// collé par `gh secret set`) sont retirés : ils rendent un alias introuvable
+/// dans le keystore.
 ///
 /// @param name nom exact de la variable d'environnement
-/// @return sa valeur non vide, ou null
+/// @return sa valeur nettoyee non vide, ou null
 fun environmentValue(name: String): String? =
-    providers.environmentVariable(name).orNull?.takeIf { it.isNotBlank() }
+    providers.environmentVariable(name).orNull
+        ?.trim()
+        ?.takeIf { it.isNotBlank() }
 
 // Signature de release pilotee par l'environnement : la CI decode le
 // keystore depuis les secrets GitHub, un build local peut exporter les
