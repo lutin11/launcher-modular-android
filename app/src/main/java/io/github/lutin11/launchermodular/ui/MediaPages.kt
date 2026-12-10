@@ -5,7 +5,6 @@ import android.content.ActivityNotFoundException
 import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
-import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
@@ -94,6 +93,7 @@ import io.github.lutin11.launchermodular.R
 import io.github.lutin11.launchermodular.data.ThumbnailCache
 import io.github.lutin11.launchermodular.data.appContainer
 import io.github.lutin11.launchermodular.data.cached
+import io.github.lutin11.launchermodular.data.loadDownsampledBitmap
 
 data class MediaItem(
     val uri: Uri,
@@ -763,21 +763,4 @@ private fun queryMedia(context: Context, collection: Uri): List<MediaItem> {
         }
     }
     return result
-}
-
-internal fun loadDownsampledBitmap(context: Context, uri: Uri, maxSize: Int): android.graphics.Bitmap? {
-    val resolver = context.contentResolver
-    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    runCatching {
-        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-    }
-    if (bounds.outWidth <= 0 || bounds.outHeight <= 0)
-        return null
-    var sample = 1
-    while (bounds.outWidth / sample > maxSize || bounds.outHeight / sample > maxSize)
-        sample *= 2
-    val options = BitmapFactory.Options().apply { inSampleSize = sample }
-    return runCatching {
-        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
-    }.getOrNull()
 }

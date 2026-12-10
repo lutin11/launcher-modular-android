@@ -19,7 +19,6 @@ import okhttp3.Response
 import okhttp3.Route
 import org.json.JSONArray
 import org.json.JSONObject
-import io.github.lutin11.launchermodular.ui.message
 
 data class TvheadendSettings(
     val baseUrl: String = "",

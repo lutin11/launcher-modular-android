@@ -15,7 +15,6 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
-import io.github.lutin11.launchermodular.ui.message
 
 data class KodiSettings(
     val host: String = "",

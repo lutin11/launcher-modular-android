@@ -72,7 +72,6 @@ import kotlin.math.max
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import okhttp3.Request
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.lutin11.launchermodular.R
 import io.github.lutin11.launchermodular.data.CalendarEndpoint
