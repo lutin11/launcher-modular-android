@@ -2105,3 +2105,47 @@ configuration.
 - Après correctif : médiane 708 ms sur 5 essais — dans le bruit du point de
   départ (698 ms), comme annoncé par la sonde ; le lot se justifie par les
   relectures évitées à chaque entrée de page, pas par le cold start.
+
+## Lot 21 — préparation du lot de release (targetSdk 36 + R8, 2026-12-10)
+
+### Cible 36
+
+- `targetSdk` 35 → 36. Inventaire des comportements Android 16 (doc
+  officielle) : edge-to-edge déjà en place (`enableEdgeToEdge` + padding
+  `safeDrawing`/`navigationBars`, jamais d'exemption
+  `windowOptOutEdgeToEdgeEnforcement`) ; retour arrière uniquement par
+  `BackHandler` androidx, l'API supportée par le retour prédictif — le
+  manifeste déclare `android:enableOnBackInvokedCallback="true"` (déjà le
+  défaut en cible 36, explicite pour Android 13+) ; aucune orientation,
+  redimensionnalité ou proportion fixée n'est déclarée, la règle grands
+  écrans ne concerne pas le launcher ; pas de `scheduleAtFixedRate`, de
+  `MediaStore.getVersion`, de `onBackPressed` ni de `KEYCODE_BACK`.
+- `tools:ignore="UnusedAttribute"` sur l'attribut (aucun effet avant
+  API 33), même motif que `windowLightNavigationBar` dans `themes.xml`.
+
+### R8 activé
+
+- `isMinifyEnabled` + `isShrinkResources` sur `release`. Premier échec de
+  build révélateur : `proguard-rules.pro`, référencé depuis toujours,
+  n'existait pas — inerte tant que R8 était éteint. Créé : vide de règle
+  propre, et le commentaire explique pourquoi (inventaire P3-9 : aucune
+  réflexion par nom, composants gardés par les règles aapt, règles
+  consommateur OkHttp/Compose).
+- Taille de l'APK release non signé : 8 213 948 o → 2 348 171 o (−71 %).
+
+### Vérifications
+
+- `clean testDebugUnitTest assembleDebug assembleRelease lintDebug` :
+  207 tests JVM verts, lint « No errors or warnings » hors baseline
+  (l'entrée `OldTargetApi` devient obsolète, retirée au lot 22).
+- Reproductibilité rejouée config activée : `clean assembleRelease` × 3,
+  trois sha256 identiques `7a8247ea…`.
+- Runtime de l'APK minifié (signé d'une clé temporaire hors dépôt) : sur
+  `lm36` (API 36, Android 16) parcours complet onboarding → sélection des
+  14 pages → accueil rendu, 0 `FATAL EXCEPTION` ; sur `lm26` (API 26)
+  démarrage resumed sans `FATAL`. `mapping.txt` copié pour archivage.
+- Non vérifié : rôle HOME réel sur Android 16 (`cmd package
+  set-home-packageName` supprimé de l'émulateur, l'activité est lancée
+  directement) ; le message `lintVitalRelease` « 57 entrées du baseline
+  introuvables » est un artefact d'information : la passe « vital » ne
+  exécute pas les règles non bloquantes du baseline, elle ne bloque pas.

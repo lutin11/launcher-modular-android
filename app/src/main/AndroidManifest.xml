@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
@@ -28,9 +29,15 @@
         </intent>
     </queries>
 
+    <!-- Predictive back (targetSdk 36): enableOnBackInvokedCallback is a
+         no-op below API 33 and the targetSdk 36 default is already "true";
+         declaring it keeps the intent explicit for readers and for Android
+         13+ devices. -->
     <application
         android:name=".LauncherApplication"
         android:allowBackup="true"
+        android:enableOnBackInvokedCallback="true"
+        tools:ignore="UnusedAttribute"
         android:fullBackupContent="@xml/backup_rules"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"

@@ -46,16 +46,20 @@ val releaseSigningConfigured = listOf(
 
 android {
     namespace = "io.github.lutin11.launchermodular"
-    // compileSdk 37 : exige par les androidx 2026 ; targetSdk reste 35
-    // (la cible 36 impose l'edge-to-edge et reclame une verification
-    // appareil, reportee au lot de release).
+    // compileSdk 37 : exige par les androidx 2026. targetSdk 36 (lot de
+    // release) : l'app est deja edge-to-edge (enableEdgeToEdge + padding
+    // d'insets safeDrawing/navigationBars) et ne s'est jamais exemptee par
+    // windowOptOutEdgeToEdgeEnforcement ; le retour predictif passe par les
+    // BackHandler androidx, l'API supportee, activee explicitement dans le
+    // manifeste ; aucune orientation ni proportion fixee n'est declaree,
+    // done la regle 36 sur grands ecrans ne la concerne pas.
     compileSdk = 37
     compileSdkMinor = 1
 
     defaultConfig {
         applicationId = "io.github.lutin11.launchermodular"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 28
         versionName = "0.15.2"
     }
@@ -77,7 +81,13 @@ android {
         release {
             // null hors signature : l'APK sort en app-release-unsigned.apk.
             signingConfig = signingConfigs.findByName("release")
-            isMinifyEnabled = false
+            // R8 active (audit P3-9, lot de release) : -74 % sur l'APK
+            // mesure (8,2 Mo -> 2,1 Mo), builds reproductibles verifies au
+            // meme sha256 (protocole ARCHITECTURE §12), runtime verifie sur
+            // appareil avec l'APK minifie. Archiver mapping.txt avec le
+            // build publie : sans lui, les traces de crash sont illisibles.
+            isMinifyEnabled = true
+            isShrinkResources = true
             // Builds reproductibles (F-Droid) : ne pas embarquer le chemin
             // local du depot git dans META-INF/version-control-info.textproto.
             vcsInfo.include = false

@@ -471,6 +471,15 @@ traces de crash ne se relisent qu'avec le `mapping.txt` archivé pour le
 build correspondant. Réévaluer à la préparation de la release, avec la
 vérification appareil de l'APK minifié.
 
+**Fait (lot 21, 2026-12-10)** : activé (`isMinifyEnabled` +
+`isShrinkResources`), avec la création de `proguard-rules.pro` — le fichier
+référencé par le build n'existait jamais, inerte tant que R8 était éteint.
+Reproductibilité rejouée config activée : trois builds propres au même
+sha256 (`7a8247ea…`, targetSdk 36 inclus), APK 2 348 171 o (−71 %). Runtime
+vérifié sur l'APK minifié signé d'une clé temporaire : démarrage complet
+(onboarding → sélection des pages → accueil) sur API 36, démarrage sans
+`FATAL` sur API 26. Publication : archiver `mapping.txt` avec l'APK signé.
+
 ### P3-10 — 31 `catch (Exception)` silencieux — effort S
 
 Les erreurs réseau/provider sont avalées sans log (ex. `loadWeather`, caches
@@ -549,6 +558,13 @@ dédié dans `StoreMappingTest` (absence silencieuse vs document tronqué).
   lecture hors app devient une demande, viser Media3 plutôt que d'étendre le
   player actuel. **Tranché (2026-12-09)** : pas de lecture hors app, le
   player actuel est assumé ; Media3 seulement si la demande revient.
+- Ouvert pour la release effective (lot 21, 2026-12-10) : le batch de
+  publication reste à jouer quand l'utilisateur décide de publier —
+  `versionName`/`versionCode`, entrée `RELEASE_NOTES` + chaînes, recette
+  `fdroid/`, changelog Fastlane (protocole §12 d'`ARCHITECTURE.md`) ; et
+  surveillance des « local network protections » annoncées pour une
+  prochaine version d'Android (opt-in seulement en 2026) : l'accès LAN à
+  Kodi/Tvheadend/Nextcloud exigera alors la permission « nearby devices ».
 
 ## 5. Feuille de route proposée
 

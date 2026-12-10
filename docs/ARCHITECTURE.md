@@ -15,9 +15,11 @@ the source of truth for the Android app.
 
 - Kotlin 2.5 (embedded in AGP), Jetpack Compose (Material 3), single Gradle
   module `:app`.
-- `minSdk 26` (Android 8.0), `targetSdk` 35, `compileSdk` 37.1, AGP 9.5,
+- `minSdk 26` (Android 8.0), `targetSdk` 36, `compileSdk` 37.1, AGP 9.5,
   Gradle 9.9, JDK 17.
-- No NDK, no native code; R8 is disabled (the release APK is unminimized).
+- No NDK, no native code; R8 is enabled with resource shrinking (audit
+  P3-9): the release APK is minified, so `mapping.txt` must be archived
+  with every published build to read obfuscated crash traces.
 - UI text is French and English only (§11).
 - Network access with OkHttp (WebDAV needs `MKCOL`/`PROPFIND`, which Android's
   `HttpURLConnection` rejects).
@@ -346,12 +348,22 @@ key set as the source. Fastlane metadata exists for `en-US` and `fr-FR`.
   certificate): uninstall first.
 - **Reproducible builds** (F-Droid requirement): `archivesBaseName` fixed,
   `vcsInfo` off, baseline-profile tasks disabled; three builds from clean
-  trees produce identical unsigned APKs (verified in December 2026). A
-  feasibility run with `minify + shrinkResources` enabled also produced
-  three identical APKs, 74 % smaller with no R8 warnings (audit P3-9);
-  enabling R8 is deferred until release-readiness, because obfuscated
-  traces need the archived `mapping.txt` and the minified APK still needs
-  an on-device pass.
+  trees produce identical unsigned APKs (verified in December 2026). The
+  same protocol re-run with `minify + shrinkResources` on (audit P3-9,
+  release lot, December 2026) again produced three identical APKs
+  (`7a8247ea…`, 2 348 171 bytes); the minified APK booted on-device on
+  API 36 (full onboarding) and API 26 without a fatal exception. Archive
+  `mapping.txt` with every published build.
+- **targetSdk 36** (release lot, December 2026): the app was already
+  edge-to-edge (`enableEdgeToEdge` + `safeDrawing`/`navigationBars` inset
+  padding, never opted out), back navigation only uses Compose
+  `BackHandler` — the supported predictive-back API, enabled explicitly
+  with `android:enableOnBackInvokedCallback="true"` — and no orientation,
+  resizability or aspect-ratio restriction is declared, so the Android 16
+  enforcement for large screens does not concern it. Local network
+  protections are announced for a later release (opt-in only today):
+  Kodi/Tvheadend/Nextcloud LAN access will need the new nearby-devices
+  permission when enforcement lands — tracked in the audit.
 - A release bumps, together: `versionName`/`versionCode`
   (`app/build.gradle.kts`), a `RELEASE_NOTES` entry + strings (`ui/InfoPages.kt`
   and `strings.xml`), the `fdroid/` recipe, and the Fastlane
