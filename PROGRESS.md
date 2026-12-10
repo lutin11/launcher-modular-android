@@ -2202,3 +2202,47 @@ configuration.
 - Rendu de l'icône adaptative seule (sans PNG) vérifié sur API 26 :
   l'écran système « Select a Home app » affiche l'icône circulaire
   complète.
+
+## Recette fonctionnelle complète des lots 19-22 (2026-12-10)
+
+### lm30 (API 30, debug) — parcours exhaustif
+
+- Onboarding rejoué à zéro (`pm clear` implicite après désinstallation) :
+  les trois écrans puis sélection des 14 pages proposées, Finish. Accueil
+  rendu, 15 pages dans la barre dans l'ordre de l'enum.
+- Traversée des 15 pages par balayage : accueil, horloge, notes, dossiers
+  Nextcloud, todo, agenda, vidéos, images, musique, RSS, dossiers, agenda
+  Nextcloud, guide TV, Kodi, Tvheadend. Rendu conforme sur les 15, 0
+  `FATAL EXCEPTION`, 0 `ANR`.
+- Gestion des pages : déplacer Todo (monter/descendre, ordre vérifié),
+  la retirer (dialogue de confirmation vu), la retrouver dans « Available
+  pages », la réajouter, la replacer — ordre final identique au départ,
+  vérifié par un second parcours complet.
+- Rotation paysage/portrait sur l'accueil : activité recréée, cadran
+  analogique borné à la hauteur de fenêtre en paysage (c'est la cible de
+  la correction `LocalWindowInfo` du lot 22 — le bug « cadran plus grand
+  que l'écran » ne se reproduit pas), les 15 icônes tiennent dans la
+  barre en paysage.
+- Fond d'écran : réglages de l'accueil → « Choose an image » → sélecteur
+  système → image de test appliquée (pixels vérifiés), puis `am
+  force-stop` et reprise par HOME : fond rechargé (wiring lot 20 +
+  `toUri()` du lot 22 sur le chemin image). Retiré après test.
+- Incident d'automatisation, pas de l'app : le sélecteur de fichiers
+  système (DocumentsUI, API 30) ignorait tous les `input tap` sur les
+  lignes de sa liste (hamburger et recherche fonctionnaient) ; le fichier
+  a été sélectionné via Tab + `DPAD_CENTER`. Limitation du pilote, à
+  connaître pour les prochaines recettes.
+
+### lm36 (API 36, release minifiée R8)
+
+- Parcours des 15 pages : rendu conforme, 0 `FATAL`, 0 `ANR`.
+- Persistance sur build minifié : todo ajouté, survit au `am force-stop`
+  et à la reprise par HOME — le `edit {}` de `core-ktx` et le magasin de
+  pages survivent à R8. Todo de test supprimé après vérification.
+
+### lm26 (API 26, release minifiée R8)
+
+- Démarrage par HOME, icône adaptative seule rendue par l'écran système
+  de choix d'accueil, défaut HOME posé par `cmd package
+  set-home-activity` persistant, 0 `FATAL`. La traversée des pages n'est
+  pas rejouée là : les deux bornes 30 et 36 couvrent le runtime complet.
