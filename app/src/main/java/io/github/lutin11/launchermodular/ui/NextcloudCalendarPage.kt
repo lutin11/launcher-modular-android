@@ -1,11 +1,14 @@
 package io.github.lutin11.launchermodular.ui
 
 import android.content.Context
+import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowLeft
@@ -27,15 +31,22 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
@@ -60,7 +71,9 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.DayOfWeek
+import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.temporal.TemporalAdjusters
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -89,6 +102,22 @@ private enum class CalendarViewMode(val labelRes: Int) {
 
 internal fun startOfWeek(date: LocalDate): LocalDate =
     date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+
+/**
+ * Start proposed when the user taps the add button: the current half-hour on
+ * today, 9:00 on another displayed day.
+ */
+internal fun defaultCalendarSlot(
+    day: LocalDate,
+    now: LocalTime = LocalTime.now()
+): CalendarSlot {
+    val minutes = if (day == LocalDate.now()) {
+        (now.hour * 60 + now.minute) / 30 * 30
+    } else {
+        9 * 60
+    }
+    return CalendarSlot(day, minutes.coerceIn(0, 23 * 60 + 30))
+}
 
 internal fun dayStart(day: LocalDate, zone: ZoneId): Long =
     day.atStartOfDay(zone).toInstant().toEpochMilli()
@@ -226,8 +255,16 @@ fun NextcloudCalendarPage(pageId: String) {
             saving = state.creatingEvent,
             error = state.createEventError,
             onDismiss = { viewModel.dismissNewEvent() },
-            onCreate = { calendar, title, location, description, duration ->
-                viewModel.createEvent(calendar, title, location, description, slot, duration)
+            onCreate = { calendar, title, location, description, start, end, allDay ->
+                viewModel.createEvent(
+                    calendar = calendar,
+                    title = title,
+                    location = location,
+                    description = description,
+                    start = start,
+                    end = end,
+                    allDay = allDay
+                )
             }
         )
     }
@@ -244,6 +281,19 @@ fun NextcloudCalendarPage(pageId: String) {
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.weight(1f)
             )
+            if (endpoint.configured && selected.isNotEmpty()) {
+                IconButton(
+                    onClick = {
+                        viewModel.requestNewEvent(defaultCalendarSlot(currentDate))
+                    }
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = stringResource(R.string.calendar_new_event),
+                        tint = MaterialTheme.colorScheme.onBackground
+                    )
+                }
+            }
             IconButton(onClick = {
                 if (selected.isEmpty() || !endpoint.configured)
                     showSettings = true
@@ -447,6 +497,11 @@ fun NextcloudCalendarPage(pageId: String) {
 
 }
 
+private enum class EventTiming { DURATION, CUSTOM, ALL_DAY }
+
+private const val DEFAULT_EVENT_MINUTES = 60
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun NewCalendarEventDialog(
     slot: CalendarSlot,
@@ -455,21 +510,72 @@ private fun NewCalendarEventDialog(
     saving: Boolean,
     error: String?,
     onDismiss: () -> Unit,
-    onCreate: (NcCalendar, String, String, String, Int) -> Unit
+    onCreate: (NcCalendar, String, String, String, Long, Long, Boolean) -> Unit
 ) {
     var title by remember { mutableStateOf("") }
     var location by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
-    var duration by remember { mutableIntStateOf(60) }
+    var timing by remember { mutableStateOf(EventTiming.DURATION) }
+    var duration by remember { mutableIntStateOf(DEFAULT_EVENT_MINUTES) }
+    var startDate by remember { mutableStateOf(slot.day) }
+    var startMinutes by remember { mutableIntStateOf(slot.startMinutes) }
+    var endDate by remember {
+        mutableStateOf(
+            slot.day.atStartOfDay()
+                .plusMinutes((slot.startMinutes + DEFAULT_EVENT_MINUTES).toLong())
+                .toLocalDate()
+        )
+    }
+    var endMinutes by remember {
+        mutableIntStateOf((slot.startMinutes + DEFAULT_EVENT_MINUTES) % (24 * 60))
+    }
     var selectedHref by remember(calendars) {
         mutableStateOf(calendars.firstOrNull()?.href.orEmpty())
     }
+    var showStartDatePicker by remember { mutableStateOf(false) }
+    var showStartTimePicker by remember { mutableStateOf(false) }
+    var showEndDatePicker by remember { mutableStateOf(false) }
+    var showEndTimePicker by remember { mutableStateOf(false) }
+
     val locale = currentLocale
     val calendar = calendars.firstOrNull { it.href == selectedHref }
-    val start = slot.day.atStartOfDay(zone)
-        .plusMinutes(slot.startMinutes.toLong())
-    val end = start.plusMinutes(duration.toLong())
-    val formatter = DateTimeFormatter.ofPattern("dd/MM HH:mm", locale)
+    val startDateTime = startDate.atStartOfDay().plusMinutes(startMinutes.toLong())
+    val durationEnd = startDateTime.plusMinutes(duration.toLong())
+    val endDateTime = if (timing == EventTiming.CUSTOM)
+        endDate.atStartOfDay().plusMinutes(endMinutes.toLong())
+    else
+        durationEnd
+    val allDay = timing == EventTiming.ALL_DAY
+    // All-day events use UTC midnights, the convention of the ICS reader and
+    // of the week/month views; a local midnight would overlap two days east
+    // of UTC.
+    val startMillis = if (allDay)
+        startDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+    else
+        startDateTime.atZone(zone).toInstant().toEpochMilli()
+    val endMillis = if (allDay)
+        startDate.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+    else
+        endDateTime.atZone(zone).toInstant().toEpochMilli()
+    val rangeValid = allDay || endMillis > startMillis
+    val dateFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+        .withLocale(locale)
+    val rangeFormatter = DateTimeFormatter.ofPattern("dd/MM HH:mm", locale)
+
+    fun timeLabel(minutes: Int): String {
+        val normalized = ((minutes % (24 * 60)) + 24 * 60) % (24 * 60)
+        return LocalTime.of(normalized / 60, normalized % 60)
+            .format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale))
+    }
+
+    fun selectCustom() {
+        timing = EventTiming.CUSTOM
+        val currentEnd = startDate.atStartOfDay()
+            .plusMinutes(startMinutes.toLong())
+            .plusMinutes(duration.toLong())
+        endDate = currentEnd.toLocalDate()
+        endMinutes = currentEnd.hour * 60 + currentEnd.minute
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -477,12 +583,16 @@ private fun NewCalendarEventDialog(
         text = {
             Column(
                 modifier = Modifier
-                    .heightIn(max = 460.dp)
+                    .heightIn(max = 520.dp)
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = "${start.format(formatter)} – ${end.format(formatter)}",
+                    text = if (allDay)
+                        startDate.format(dateFormatter)
+                    else
+                        "${startDateTime.format(rangeFormatter)} – " +
+                            endDateTime.format(rangeFormatter),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp
                 )
@@ -522,7 +632,9 @@ private fun NewCalendarEventDialog(
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text(stringResource(R.string.calendar_event_title)) },
+                    label = {
+                        Text(stringResource(R.string.calendar_event_title) + " *")
+                    },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -546,17 +658,104 @@ private fun NewCalendarEventDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(30, 60, 90, 120).forEach { minutes ->
                         FilterChip(
-                            selected = duration == minutes,
-                            onClick = { duration = minutes },
+                            selected = timing == EventTiming.DURATION &&
+                                duration == minutes,
+                            onClick = {
+                                timing = EventTiming.DURATION
+                                duration = minutes
+                            },
                             label = {
                                 Text(stringResource(R.string.calendar_minutes, minutes))
                             }
                         )
                     }
+                    FilterChip(
+                        selected = timing == EventTiming.CUSTOM,
+                        onClick = { selectCustom() },
+                        label = { Text(stringResource(R.string.calendar_event_custom)) }
+                    )
+                    FilterChip(
+                        selected = timing == EventTiming.ALL_DAY,
+                        onClick = { timing = EventTiming.ALL_DAY },
+                        label = { Text(stringResource(R.string.all_day)) }
+                    )
                 }
+                when (timing) {
+                    EventTiming.CUSTOM -> {
+                        Text(
+                            text = stringResource(R.string.calendar_event_start),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 12.sp
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(
+                                onClick = { showStartDatePicker = true },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(
+                                    text = startDate.format(dateFormatter),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            OutlinedButton(
+                                onClick = { showStartTimePicker = true },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(text = timeLabel(startMinutes), maxLines = 1)
+                            }
+                        }
+                        Text(
+                            text = stringResource(R.string.calendar_event_end),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 12.sp
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(
+                                onClick = { showEndDatePicker = true },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(
+                                    text = endDate.format(dateFormatter),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            OutlinedButton(
+                                onClick = { showEndTimePicker = true },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(text = timeLabel(endMinutes), maxLines = 1)
+                            }
+                        }
+                        if (!rangeValid) {
+                            Text(
+                                text = stringResource(R.string.calendar_event_invalid_range),
+                                color = MaterialTheme.colorScheme.error,
+                                fontSize = 12.sp
+                            )
+                        }
+                    }
+                    EventTiming.ALL_DAY -> {
+                        Text(
+                            text = stringResource(R.string.calendar_event_start),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 12.sp
+                        )
+                        OutlinedButton(onClick = { showStartDatePicker = true }) {
+                            Text(text = startDate.format(dateFormatter))
+                        }
+                    }
+                    EventTiming.DURATION -> Unit
+                }
+                Text(
+                    text = stringResource(R.string.calendar_event_required),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 11.sp
+                )
                 error?.let {
                     Text(
                         text = it,
@@ -569,17 +768,22 @@ private fun NewCalendarEventDialog(
         confirmButton = {
             TextButton(
                 onClick = {
-                    if (calendar != null && title.isNotBlank()) {
+                    if (calendar != null && title.isNotBlank() && rangeValid) {
                         onCreate(
                             calendar,
                             title.trim(),
                             location.trim(),
                             description.trim(),
-                            duration
+                            startMillis,
+                            endMillis,
+                            allDay
                         )
                     }
                 },
-                enabled = !saving && title.isNotBlank() && calendar != null
+                enabled = !saving &&
+                    title.isNotBlank() &&
+                    calendar != null &&
+                    rangeValid
             ) {
                 Text(stringResource(R.string.calendar_event_create))
             }
@@ -587,6 +791,107 @@ private fun NewCalendarEventDialog(
         dismissButton = {
             TextButton(onClick = onDismiss) {
                 Text(stringResource(R.string.cancel))
+            }
+        }
+    )
+
+    if (showStartDatePicker) {
+        EventDatePickerDialog(
+            initial = startDate,
+            onPick = { startDate = it },
+            onDismiss = { showStartDatePicker = false }
+        )
+    }
+    if (showStartTimePicker) {
+        EventTimePickerDialog(
+            initialMinutes = startMinutes,
+            onPick = { startMinutes = it },
+            onDismiss = { showStartTimePicker = false }
+        )
+    }
+    if (showEndDatePicker) {
+        EventDatePickerDialog(
+            initial = endDate,
+            onPick = { endDate = it },
+            onDismiss = { showEndDatePicker = false }
+        )
+    }
+    if (showEndTimePicker) {
+        EventTimePickerDialog(
+            initialMinutes = endMinutes,
+            onPick = { endMinutes = it },
+            onDismiss = { showEndTimePicker = false }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun EventDatePickerDialog(
+    initial: LocalDate,
+    onPick: (LocalDate) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val state = rememberDatePickerState(
+        initialSelectedDateMillis = initial.atStartOfDay(ZoneOffset.UTC)
+            .toInstant()
+            .toEpochMilli()
+    )
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(onClick = {
+                state.selectedDateMillis?.let { millis ->
+                    onPick(Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate())
+                }
+                onDismiss()
+            }) {
+                Text(stringResource(R.string.save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.cancel))
+            }
+        }
+    ) {
+        DatePicker(state = state)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun EventTimePickerDialog(
+    initialMinutes: Int,
+    onPick: (Int) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    val state = rememberTimePickerState(
+        initialHour = initialMinutes / 60,
+        initialMinute = initialMinutes % 60,
+        is24Hour = DateFormat.is24HourFormat(context)
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(onClick = {
+                onPick(state.hour * 60 + state.minute)
+                onDismiss()
+            }) {
+                Text(stringResource(R.string.save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.cancel))
+            }
+        },
+        // Small screens and landscape clip the fixed-size dial: the dialog
+        // content scrolls instead of being cut.
+        text = {
+            Box(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                TimePicker(state = state)
             }
         }
     )

@@ -2,6 +2,8 @@ package io.github.lutin11.launchermodular.data
 
 import java.io.File
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
@@ -427,6 +429,48 @@ class NextcloudWebDavTest {
         assertTrue(body.contains("SUMMARY:Reunion\\, mensuelle"))
         assertTrue(body.contains("DTSTART:20261208T100000Z"))
         assertTrue(body.contains("DTEND:20261208T110000Z"))
+    }
+
+    /**
+     * What: a whole-day creation must use iCalendar DATE values, not UTC
+     * timestamps, otherwise Nextcloud shows a timed event at midnight.
+     *
+     * How: PUT a whole-day event whose bounds are local midnights and read
+     * the recorded request body.
+     *
+     * Expected: `DTSTART;VALUE=DATE:20261208` and an exclusive end on the
+     * next day, with no timed `DTSTART`.
+     *
+     * Why: the all-day option is new; a regression would silently create an
+     * event at the wrong time.
+     */
+    @Test
+    fun `a whole-day event is written with iCalendar dates`() {
+        server.enqueue(MockResponse().setResponseCode(201))
+        val start = LocalDate.of(2026, 12, 8).atStartOfDay(ZoneOffset.UTC)
+            .toInstant().toEpochMilli()
+        val end = LocalDate.of(2026, 12, 9).atStartOfDay(ZoneOffset.UTC)
+            .toInstant().toEpochMilli()
+
+        val created = NextcloudCalendarClient(
+            calendarHome(),
+            "alice",
+            "mot-de-passe"
+        ).createEvent(
+            calendar = NcCalendar("/remote.php/dav/calendars/alice/perso/", "Personnel"),
+            summary = "Journée portes ouvertes",
+            description = "",
+            location = "",
+            start = start,
+            end = end,
+            allDay = true
+        )
+
+        assertTrue(created)
+        val body = server.takeRequest().body.readUtf8()
+        assertTrue(body.contains("DTSTART;VALUE=DATE:20261208"))
+        assertTrue(body.contains("DTEND;VALUE=DATE:20261209"))
+        assertFalse(body.contains("DTSTART:2026"))
     }
 
     @Test

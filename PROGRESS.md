@@ -29,6 +29,24 @@ Revue de la PR #1 faite le 2026-12-10 : mergeable, corrections commitées.
 - Reste : tag `v0.16.0` (référencé par la recette F-Droid) puis
   publication.
 
+### Vérification Android 9 (API 28, 2026-12-10)
+
+- Émulateur `lm28` (API 28, google_apis x86_64) avec l'APK release signé et
+  minifié `launchermodular-android-release` (0.15.2) artifact CI :
+  installation, onboarding trois étapes, pose comme accueil, 15/15 pages
+  rendues, gestion des pages, permission de stockage accordée (la page
+  Vidéos se recharge), rotation, persistance après `force-stop` ; 0 FATAL,
+  0 ANR.
+- HTTP en clair (le changement de comportement d'Android 9) : un flux RSS
+  servi en `http://10.0.2.2:8123` (build debug 0.16.0, flux injecté par
+  `run-as`) est récupéré et affiché — `usesCleartextTraffic=true` couvre
+  bien l'API 28.
+- Statiquement attendu : tous les garde-fous de version sont à 29, 33 ou 34,
+  API 28 suit les mêmes chemins qu'API 26 (recette du lot 22), sans
+  `loadThumbnail` ni `RoleManager` (repli `ACTION_HOME_SETTINGS`).
+- Non vérifié : les dialogs d'autorisation SMS/appels sur 9 (même mécanisme
+  que la permission de stockage, vérifiée), et un appareil 9 physique.
+
 ### Faits antérieurs à l'audit (préparation F-Droid, commités et poussés)
 
 - [x] Builds reproductibles : dans `app/build.gradle.kts`, `vcsInfo.include =
@@ -51,12 +69,11 @@ Revue de la PR #1 faite le 2026-12-10 : mergeable, corrections commitées.
 
 ### Reste à faire (actions sur le dépôt distant / GitLab — accord requis)
 
-- [ ] Merger la PR #1 (`feature/review_archi` → `develop`) après poussée des
-      corrections de revue, puis `develop` → `master` à la release.
-- [ ] Batch de publication (protocole ARCHITECTURE §12) : montée de
-      `versionCode`/`versionName` (28 / 0.15.2 = l'état de `master`), notes
-      de version, mise à jour de la recette `fdroid/`, changelog Fastlane,
-      tag, archivage du mapping.txt du build publié (artefact CI désormais).
+- [x] Merger la PR #1 (`feature/review_archi` → `develop`) — fait le
+      2026-12-10 (merge `0c54643..` sur develop, CI verte).
+- [ ] Publication du 0.16.0 (protocole ARCHITECTURE §12) : re-exécution du
+      protocole de reproductibilité sur le nouveau binaire, tag `v0.16.0`,
+      archivage du mapping.txt du build publié (artefact CI en place).
 - [x] Pousser les commits et créer le tag `v0.15.2` — fait le 2026-12-07 sur
       `github.com/lutin11/launcher-modular-android` (CI verte sur `fea5650`,
       tag `v0.15.2` pointant sur la recette fdroiddata).

@@ -1,7 +1,11 @@
 package io.github.lutin11.launchermodular.ui
 
 import android.Manifest
+import android.content.Intent
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -34,7 +38,7 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -50,9 +54,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -69,15 +77,25 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.net.toUri
+import java.time.LocalDate
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import io.github.lutin11.launchermodular.AppEntry
 import io.github.lutin11.launchermodular.NotificationFeed
+import io.github.lutin11.launchermodular.findActivity
 import io.github.lutin11.launchermodular.isDefaultLauncher
+import io.github.lutin11.launchermodular.openAppInfo
+import io.github.lutin11.launchermodular.openHomeSettings
 import io.github.lutin11.launchermodular.requestDefaultLauncher
 import io.github.lutin11.launchermodular.R
 import io.github.lutin11.launchermodular.data.BackgroundMode
 import io.github.lutin11.launchermodular.data.BackgroundSettings
 import io.github.lutin11.launchermodular.data.SEARCH_ENGINES
+import io.github.lutin11.launchermodular.data.SettingsBackup
 import io.github.lutin11.launchermodular.data.WEATHER_ICON_STYLES
 import io.github.lutin11.launchermodular.data.WEATHER_STYLE_LIGHT
 import androidx.compose.runtime.getValue
@@ -130,6 +148,91 @@ fun HomeSettingsScreen(
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    // Weather is saved as the user types; the short pause avoids a network
+    // request on every keystroke.
+    LaunchedEffect(city, apiKey) {
+        val latest = homeViewModel.settings.value
+        if (latest.weatherCity != city || latest.weatherApiKey != apiKey) {
+            delay(500)
+            val current = homeViewModel.settings.value
+            if (current.weatherCity != city || current.weatherApiKey != apiKey)
+                homeViewModel.updateSettings(
+                    current.copy(weatherCity = city, weatherApiKey = apiKey)
+                )
+        }
+    }
+
+    // Leaving the screen before the pause expires must not drop the last
+    // keystrokes.
+    val latestCity by rememberUpdatedState(city)
+    val latestApiKey by rememberUpdatedState(apiKey)
+    DisposableEffect(Unit) {
+        onDispose {
+            val current = homeViewModel.settings.value
+            if (current.weatherCity != latestCity || current.weatherApiKey != latestApiKey)
+                homeViewModel.updateSettings(
+                    current.copy(weatherCity = latestCity, weatherApiKey = latestApiKey)
+                )
+        }
+    }
+
+    val scope = rememberCoroutineScope()
+    val backup = remember(context) { SettingsBackup(context) }
+    var pendingImport by remember { mutableStateOf<String?>(null) }
+    val exportedMessage = stringResource(R.string.backup_exported)
+    val exportFailedMessage = stringResource(R.string.backup_export_failed)
+    val invalidBackupMessage = stringResource(R.string.backup_import_invalid)
+    val restartMessage = stringResource(R.string.backup_restart_required)
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val written = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val json = backup.export()
+                        context.contentResolver.openOutputStream(uri)?.use {
+                            it.write(json.toByteArray())
+                        } ?: throw IllegalStateException("no output stream")
+                    }.isSuccess
+                }
+                Toast.makeText(
+                    context,
+                    if (written) exportedMessage else exportFailedMessage,
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
+
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val text = withContext(Dispatchers.IO) {
+                    runCatching {
+                        context.contentResolver.openInputStream(uri)
+                            ?.bufferedReader()
+                            ?.use { it.readText() }
+                    }.getOrNull()
+                }
+                if (text == null) {
+                    Toast.makeText(context, invalidBackupMessage, Toast.LENGTH_LONG).show()
+                    return@launch
+                }
+                val valid = withContext(Dispatchers.IO) {
+                    runCatching { backup.inspect(text) }.isSuccess
+                }
+                if (valid)
+                    pendingImport = text
+                else
+                    Toast.makeText(context, invalidBackupMessage, Toast.LENGTH_LONG).show()
+            }
+        }
     }
 
     BackHandler {
@@ -397,19 +500,23 @@ fun HomeSettingsScreen(
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
+            if (apiKey.isBlank()) {
+                TextButton(
+                    onClick = {
+                        val intent = Intent(
+                            Intent.ACTION_VIEW,
+                            "https://home.openweathermap.org/api_keys".toUri()
+                        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        runCatching { context.startActivity(intent) }
+                    }
+                ) {
+                    Text(stringResource(R.string.weather_api_key_link))
+                }
+            }
             SettingsSwitch(stringResource(R.string.use_fahrenheit), settings.imperialUnits) {
                 homeViewModel.updateSettings(
                     settings.copy(weatherCity = city, weatherApiKey = apiKey, imperialUnits = it)
                 )
-            }
-            Button(
-                onClick = {
-                    homeViewModel.updateSettings(
-                        settings.copy(weatherCity = city, weatherApiKey = apiKey)
-                    )
-                }
-            ) {
-                Text(stringResource(R.string.save_weather))
             }
 
             // Saved immediately, like the other widgets and the search engine.
@@ -493,17 +600,48 @@ fun HomeSettingsScreen(
             )
 
             SettingsSectionTitle(stringResource(R.string.launcher))
-            SettingsActionRow(
-                icon = if (defaultLauncher) Icons.Default.Check else Icons.Default.Settings,
-                title = stringResource(R.string.default_launcher),
-                subtitle = if (defaultLauncher)
-                    stringResource(R.string.default_launcher_active)
-                else
-                    stringResource(R.string.default_launcher_set),
-                onClick = {
-                    if (!defaultLauncher)
+            SettingsSwitch(stringResource(R.string.default_launcher), defaultLauncher) { checked ->
+                if (checked) {
+                    if (!isDefaultLauncher(context))
                         requestDefaultLauncher(context)
+                } else {
+                    // Android has no API to release the home role: send the
+                    // user to the system screen where another launcher can be
+                    // chosen.
+                    openHomeSettings(context)
                 }
+            }
+
+            SettingsSectionTitle(stringResource(R.string.backup))
+            Text(
+                text = stringResource(R.string.backup_hint),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 12.sp
+            )
+            SettingsActionRow(
+                icon = Icons.Default.Share,
+                title = stringResource(R.string.export_settings),
+                subtitle = stringResource(R.string.export_settings_hint),
+                onClick = {
+                    exportLauncher.launch(
+                        "launchermodular-settings-${LocalDate.now()}.json"
+                    )
+                }
+            )
+            SettingsActionRow(
+                icon = Icons.Default.Refresh,
+                title = stringResource(R.string.import_settings),
+                subtitle = stringResource(R.string.import_settings_hint),
+                onClick = {
+                    importLauncher.launch(
+                        arrayOf("application/json", "text/plain", "application/octet-stream")
+                    )
+                }
+            )
+            Text(
+                text = stringResource(R.string.backup_contains_secrets),
+                color = MaterialTheme.colorScheme.error,
+                fontSize = 12.sp
             )
 
             SettingsSectionTitle(stringResource(R.string.help_and_information))
@@ -542,6 +680,48 @@ fun HomeSettingsScreen(
                 showFavoriteApps = false
             },
             onDismiss = { showFavoriteApps = false }
+        )
+    }
+
+    pendingImport?.let { json ->
+        AlertDialog(
+            onDismissRequest = { pendingImport = null },
+            title = { Text(stringResource(R.string.import_confirm_title)) },
+            text = { Text(stringResource(R.string.import_confirm_text)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingImport = null
+                    scope.launch {
+                        val restored = withContext(Dispatchers.IO) {
+                            runCatching { backup.restore(json) }.isSuccess
+                        }
+                        if (!restored) {
+                            Toast.makeText(
+                                context,
+                                invalidBackupMessage,
+                                Toast.LENGTH_LONG
+                            ).show()
+                            return@launch
+                        }
+                        val activity = context.findActivity()
+                        if (activity != null)
+                            activity.recreate()
+                        else
+                            Toast.makeText(
+                                context,
+                                restartMessage,
+                                Toast.LENGTH_LONG
+                            ).show()
+                    }
+                }) {
+                    Text(stringResource(R.string.restore))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingImport = null }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
         )
     }
 }
@@ -620,7 +800,33 @@ private fun PermissionSetting(
     onRequestPermissions: (Array<String>) -> Unit
 ) {
     val context = LocalContext.current
-    val granted = context.hasPermission(permission)
+    val activity = remember(context) { context.findActivity() }
+    var granted by remember(permission) {
+        mutableStateOf(context.hasPermission(permission))
+    }
+    var asked by rememberSaveable(permission) { mutableStateOf(false) }
+    // The permission dialog pauses and resumes the activity without changing
+    // the Compose state when the answer is still "denied": tick forces the
+    // row to read the new system state on every return.
+    var tick by remember(permission) { mutableIntStateOf(0) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    DisposableEffect(lifecycleOwner, permission) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                granted = context.hasPermission(permission)
+                tick++
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    val permanentlyDenied = remember(granted, asked, tick, activity) {
+        asked && !granted && activity != null &&
+            !activity.shouldShowRequestPermissionRationale(permission)
+    }
+
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
@@ -637,8 +843,21 @@ private fun PermissionSetting(
                 tint = MaterialTheme.colorScheme.primary
             )
         } else {
-            TextButton(onClick = { onRequestPermissions(arrayOf(permission)) }) {
-                Text(stringResource(R.string.grant))
+            TextButton(
+                onClick = {
+                    if (permanentlyDenied) {
+                        openAppInfo(context, context.packageName)
+                    } else {
+                        asked = true
+                        onRequestPermissions(arrayOf(permission))
+                    }
+                }
+            ) {
+                Text(
+                    stringResource(
+                        if (permanentlyDenied) R.string.open_settings else R.string.grant
+                    )
+                )
             }
         }
     }

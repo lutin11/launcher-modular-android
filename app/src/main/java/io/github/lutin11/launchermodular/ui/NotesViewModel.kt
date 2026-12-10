@@ -55,8 +55,7 @@ class NotesViewModel(
         _state.value = UiState(
             notes = notes,
             syncSettings = repository.loadSyncSettings(),
-            lastSyncAt = repository.loadLastSync(),
-            showMarkdownHelp = !repository.hasSeenMarkdownHelp()
+            lastSyncAt = repository.loadLastSync()
         )
     }
 
@@ -195,6 +194,16 @@ class NotesViewModel(
 
     fun requestMarkdownHelp() {
         _state.value = _state.value.copy(showMarkdownHelp = true)
+    }
+
+    /**
+     * Shows the Markdown example the first time the page is actually visited.
+     * The page calls this when it becomes the current page: merely adding it
+     * from the page picker must not open the tutorial behind the dialog.
+     */
+    fun showMarkdownHelpOnFirstVisit() {
+        if (!repository.hasSeenMarkdownHelp())
+            _state.value = _state.value.copy(showMarkdownHelp = true)
     }
 
     fun dismissMarkdownHelp() {

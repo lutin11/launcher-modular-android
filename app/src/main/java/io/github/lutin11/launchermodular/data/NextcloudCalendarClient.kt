@@ -76,7 +76,8 @@ internal class NextcloudCalendarClient(
         description: String,
         location: String,
         start: Long,
-        end: Long
+        end: Long,
+        allDay: Boolean = false
     ): Boolean {
         if (summary.isBlank())
             return false
@@ -90,8 +91,13 @@ internal class NextcloudCalendarClient(
             append("BEGIN:VEVENT\r\n")
             append("UID:").append(uid).append("\r\n")
             append("DTSTAMP:").append(utcStamp(System.currentTimeMillis())).append("\r\n")
-            append("DTSTART:").append(utcStamp(start)).append("\r\n")
-            append("DTEND:").append(utcStamp(end)).append("\r\n")
+            if (allDay) {
+                append("DTSTART;VALUE=DATE:").append(dateStamp(start)).append("\r\n")
+                append("DTEND;VALUE=DATE:").append(dateStamp(end)).append("\r\n")
+            } else {
+                append("DTSTART:").append(utcStamp(start)).append("\r\n")
+                append("DTEND:").append(utcStamp(end)).append("\r\n")
+            }
             append("SUMMARY:").append(escapeIcs(summary)).append("\r\n")
             if (location.isNotBlank())
                 append("LOCATION:").append(escapeIcs(location)).append("\r\n")
@@ -286,6 +292,15 @@ internal class NextcloudCalendarClient(
 
     private fun utcStamp(millis: Long): String =
         DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'")
+            .withZone(ZoneOffset.UTC)
+            .format(java.time.Instant.ofEpochMilli(millis))
+
+    /**
+     * iCalendar DATE value, in UTC like [parseIcsDate]: an all-day event is
+     * stored and displayed as a UTC day, never shifted by the local zone.
+     */
+    private fun dateStamp(millis: Long): String =
+        DateTimeFormatter.ofPattern("yyyyMMdd")
             .withZone(ZoneOffset.UTC)
             .format(java.time.Instant.ofEpochMilli(millis))
 

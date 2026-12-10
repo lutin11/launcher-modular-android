@@ -1,9 +1,7 @@
 package io.github.lutin11.launchermodular.ui
 
-import android.app.Activity
 import android.app.AlarmManager
 import android.content.Context
-import android.content.ContextWrapper
 import android.graphics.Color as AndroidColor
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
@@ -88,6 +86,7 @@ import java.time.format.FormatStyle
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import io.github.lutin11.launchermodular.R
+import io.github.lutin11.launchermodular.findActivity
 import io.github.lutin11.launchermodular.data.ClockFont
 import io.github.lutin11.launchermodular.data.ClockFontStyle
 import io.github.lutin11.launchermodular.data.ClockSettings
@@ -624,14 +623,4 @@ private fun rememberNow(): LocalDateTime {
         }
     }
     return now
-}
-
-private fun Context.findActivity(): Activity? {
-    var current: Context = this
-    while (current is ContextWrapper) {
-        if (current is Activity)
-            return current
-        current = current.baseContext
-    }
-    return current as? Activity
 }

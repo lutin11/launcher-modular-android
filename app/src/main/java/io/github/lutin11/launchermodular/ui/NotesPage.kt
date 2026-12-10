@@ -29,6 +29,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,7 +57,7 @@ import io.github.lutin11.launchermodular.R
 import io.github.lutin11.launchermodular.data.appContainer
 
 @Composable
-internal fun NotesPage() {
+internal fun NotesPage(autoShowHelp: Boolean = false) {
     val context = LocalContext.current
     val viewModel: NotesViewModel =
         viewModel(factory = NotesViewModel.factory(appContainer(context)))
@@ -69,6 +70,11 @@ internal fun NotesPage() {
     val lastSyncAt = state.lastSyncAt
     var editingNote by remember { mutableStateOf<Note?>(null) }
     var noteToDelete by remember { mutableStateOf<Note?>(null) }
+
+    LaunchedEffect(autoShowHelp) {
+        if (autoShowHelp)
+            viewModel.showMarkdownHelpOnFirstVisit()
+    }
 
     Column(
         modifier = Modifier

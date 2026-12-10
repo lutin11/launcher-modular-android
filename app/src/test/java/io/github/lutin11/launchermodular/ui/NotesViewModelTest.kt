@@ -28,7 +28,8 @@ import org.robolectric.annotation.Config
  * Expected: the demo note is in the initial state; upsert stamps
  * `updatedAt`, replaces by id or appends, and persists; `removeNote`
  * persists; saving settings updates the state and zeroes the last-sync stamp;
- * clearing resets everything; closing the Markdown help persists the flag.
+ * clearing resets everything; the Markdown help only opens on an explicit
+ * first visit and closing it persists the flag.
  *
  * Why: these rules lived in the composable; the ViewModel must not shift
  * them, and no coroutine test dependency is needed to pin them.
@@ -116,11 +117,15 @@ class NotesViewModelTest {
     }
 
     @Test
-    fun `closing the markdown help persists the flag and hides the dialog`() {
+    fun `markdown help opens on first visit and stays closed once dismissed`() {
+        // Creating the page from the picker must not open the dialog by
+        // itself; only the explicit first visit does.
+        assertFalse(viewModel.state.value.showMarkdownHelp)
+        viewModel.showMarkdownHelpOnFirstVisit()
         assertTrue(viewModel.state.value.showMarkdownHelp)
         viewModel.dismissMarkdownHelp()
         assertFalse(viewModel.state.value.showMarkdownHelp)
-        // A fresh ViewModel must not ask again.
+        // A fresh ViewModel must not ask again, even on a first visit.
         val context = RuntimeEnvironment.getApplication()
         val reopened = NotesViewModel(
             context,
@@ -130,6 +135,8 @@ class NotesViewModelTest {
                 MarkdownTutorialStore(context)
             )
         )
+        assertFalse(reopened.state.value.showMarkdownHelp)
+        reopened.showMarkdownHelpOnFirstVisit()
         assertFalse(reopened.state.value.showMarkdownHelp)
     }
 }

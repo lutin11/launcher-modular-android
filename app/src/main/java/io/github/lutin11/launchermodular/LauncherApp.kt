@@ -1,7 +1,9 @@
 package io.github.lutin11.launchermodular
 
+import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -256,6 +258,9 @@ fun LauncherApp() {
     var query by rememberSaveable { mutableStateOf("") }
     var showManagePages by remember { mutableStateOf(false) }
     var pageToRemove by remember { mutableStateOf<LauncherPage?>(null) }
+    // Adding the Notes page from the picker must not open its tutorial: the
+    // page is shown behind the dialog, so wait for a later real visit.
+    var justAddedNotesPageId by remember { mutableStateOf<String?>(null) }
 
     // Applications installed or removed while the launcher is in the
     // background appear when the user comes back.
@@ -273,6 +278,9 @@ fun LauncherApp() {
 
     LaunchedEffect(pagerState.currentPage) {
         repository.saveCurrentPage(pagerState.currentPage)
+        val currentId = pages.getOrNull(pagerState.currentPage)?.id
+        if (currentId != justAddedNotesPageId)
+            justAddedNotesPageId = null
     }
     LaunchedEffect(pages.size) {
         if (pages.isNotEmpty() && pagerState.currentPage > pages.lastIndex)
@@ -282,8 +290,11 @@ fun LauncherApp() {
     fun addPage(type: PageType) {
         if (type == PageType.HOME && pages.any { it.type == PageType.HOME })
             return
-        pages.add(LauncherPage(UUID.randomUUID().toString(), type))
+        val page = LauncherPage(UUID.randomUUID().toString(), type)
+        pages.add(page)
         repository.savePages(pages)
+        if (type == PageType.NOTES)
+            justAddedNotesPageId = page.id
         scope.launch { pagerState.animateScrollToPage(pages.lastIndex) }
     }
 
@@ -434,7 +445,14 @@ fun LauncherApp() {
                                 apps = apps,
                                 onOpenSettings = { showHomeSettings = true },
                                 onRequestPermissions = requestPermissions,
-                                onEnterClockFullScreen = { clockFullScreenSettings = it }
+                                onEnterClockFullScreen = { clockFullScreenSettings = it },
+                                // Do not open the Notes tutorial while the
+                                // page picker is covering the page, nor right
+                                // after the page was added from it.
+                                autoShowNotesHelp = page.type == PageType.NOTES &&
+                                    pageIndex == pagerState.currentPage &&
+                                    !showManagePages &&
+                                    page.id != justAddedNotesPageId
                             )
                         }
                     }
@@ -493,7 +511,8 @@ private fun PageContent(
     apps: List<AppEntry>,
     onOpenSettings: () -> Unit,
     onRequestPermissions: (Array<String>) -> Unit,
-    onEnterClockFullScreen: (ClockSettings) -> Unit
+    onEnterClockFullScreen: (ClockSettings) -> Unit,
+    autoShowNotesHelp: Boolean
 ) {
     when (page.type) {
         PageType.HOME -> HomePage(
@@ -503,7 +522,7 @@ private fun PageContent(
             onRequestPermissions = onRequestPermissions
         )
         PageType.CLOCK -> ClockPage(onEnterFullScreen = onEnterClockFullScreen)
-        PageType.NOTES -> NotesPage()
+        PageType.NOTES -> NotesPage(autoShowHelp = autoShowNotesHelp)
         PageType.NEXTCLOUD_FOLDERS -> NextcloudFoldersPage(page.id)
         PageType.TODO -> TodoPage()
         PageType.CALENDAR -> CalendarPage(onRequestPermissions)
@@ -607,4 +626,11 @@ internal fun openAppInfo(context: Context, packageName: String) {
     } catch (error: ActivityNotFoundException) {
         // No system settings activity: nothing else to offer.
     }
+}
+
+/** Unwraps the activity behind a Compose [Context]. */
+internal tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
