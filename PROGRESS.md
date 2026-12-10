@@ -13,6 +13,22 @@ au lot 22 (SHA-256 `bc11cced…`). Les corrections de revue changent le
 binaire (`a5f72e47…`) : à re-soumettre au protocole §12 à la publication.
 Revue de la PR #1 faite le 2026-12-10 : mergeable, corrections commitées.
 
+### Centralisation de la version (2026-12-10)
+
+- Source unique : `gradle.properties` (`VERSION_NAME=0.16.0`,
+  `VERSION_CODE=29`). `app/build.gradle.kts` en dérive `versionCode`,
+  `versionName` et le nom de l'APK ; `BuildConfig.VERSION_NAME` alimente
+  l'écran À propos et l'en-tête des nouveautés (plus de « 0.15.2 » en dur).
+- APK produit : `launchermodular-android-0.16.0-<variante>.apk` dans
+  `app/build/outputs/apk/` ; `exportApks` le copie dans `out/`.
+- CI : changelog Fastlane 29 présent (en-US, fr-FR) et recette F-Droid
+  (`CurrentVersion`/`CurrentVersionCode`) contrôlée contre
+  `gradle.properties`.
+- Vérifié : `assembleDebug exportDebugApk`, `assembleRelease
+  exportReleaseApk`, `testDebugUnitTest`, `lintDebug`.
+- Reste : tag `v0.16.0` (référencé par la recette F-Droid) puis
+  publication.
+
 ### Faits antérieurs à l'audit (préparation F-Droid, commités et poussés)
 
 - [x] Builds reproductibles : dans `app/build.gradle.kts`, `vcsInfo.include =

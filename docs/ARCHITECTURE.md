@@ -280,7 +280,9 @@ key set as the source. Fastlane metadata exists for `en-US` and `fr-FR`.
 
 - `./gradlew assembleDebug` / `assembleRelease`; lint with `lintDebug`
   (baseline in `app/lint-baseline.xml`); JVM unit tests with
-  `testDebugUnitTest`. CI
+  `testDebugUnitTest`. Gradle writes the APK as
+  `launchermodular-android-<VERSION_NAME>-<variant>.apk` in
+  `app/build/outputs/apk/`; `exportApks` copies it to `out/`. CI
   (`.github/workflows/android-build.yml`) runs the tests, builds debug+release
   and runs lint on pushes to `main`.
 - **JVM tests** (`app/src/test/java/…`, JUnit 4, no device): the search-bar
@@ -336,10 +338,12 @@ key set as the source. Fastlane metadata exists for `en-US` and `fr-FR`.
   store or OTA. Signing is driven by four environment variables:
   `RELEASE_KEYSTORE_PATH`, `RELEASE_KEYSTORE_PASSWORD`,
   `RELEASE_KEY_ALIAS` and `RELEASE_KEY_PASSWORD`. When all four are set,
-  the `release` signing config produces `app-release.apk`; otherwise the
-  output stays `app-release-unsigned.apk` and no signing task exists, so a
-  missing key never breaks the build. `RELEASE_KEYSTORE_PATH` is resolved
-  against `app/`: use an absolute path. `android-build.yml` decodes
+  the `release` signing config produces
+  `launchermodular-android-<VERSION_NAME>-release.apk`; otherwise the output
+  stays `launchermodular-android-<VERSION_NAME>-release-unsigned.apk` and no
+  signing task exists, so a missing key never breaks the build.
+  `RELEASE_KEYSTORE_PATH` is resolved against `app/`: use an absolute path.
+  `android-build.yml` decodes
   `secrets.RELEASE_KEYSTORE_BASE64` into `$RUNNER_TEMP/release.jks`, passes
   the three other secrets, checks the result with `apksigner` and uploads
   `launchermodular-android-release`; without the secrets (fork pull
@@ -370,13 +374,16 @@ key set as the source. Fastlane metadata exists for `en-US` and `fr-FR`.
   protections are announced for a later release (opt-in only today):
   Kodi/Tvheadend/Nextcloud LAN access will need the new nearby-devices
   permission when enforcement lands — tracked in the audit.
-- A release bumps, together: `versionName`/`versionCode`
-  (`app/build.gradle.kts`), a `RELEASE_NOTES` entry + strings (`ui/InfoPages.kt`
-  and `strings.xml`), the `fdroid/` recipe, and the Fastlane
-  `changelogs/<versionCode>.txt`. Translations pulled back from Weblate and
-  the removal of obsolete strings land in this same release batch; the CI
-  key-parity step (§11) guarantees no locale drifts from
-  `values/strings.xml` in between.
+- A release bumps, together: `VERSION_NAME`/`VERSION_CODE`
+  (`gradle.properties`, the single source), the release-note strings
+  (`ui/InfoPages.kt` and `strings.xml`), the `fdroid/` recipe, and the
+  Fastlane `changelogs/<versionCode>.txt`. `BuildConfig.VERSION_NAME` feeds
+  the About screen and the release-notes label, so neither is edited by hand;
+  CI fails when the Fastlane changelog or the recipe's
+  `CurrentVersion`/`CurrentVersionCode` lags behind `gradle.properties`.
+  Translations pulled back from Weblate and the removal of obsolete strings
+  land in this same release batch; the CI key-parity step (§11) guarantees
+  no locale drifts from `values/strings.xml` in between.
 
 ## 13. Conventions (inherited from the migration rules)
 

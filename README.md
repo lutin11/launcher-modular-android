@@ -82,12 +82,18 @@ this directory:
 ./gradlew assembleDebug
 ```
 
-The APK is written to `app/build/outputs/apk/debug/app-debug.apk`. Install
-and set as home:
+The APK is written to
+`app/build/outputs/apk/debug/launchermodular-android-<version>-debug.apk`,
+where `<version>` is `VERSION_NAME` from `gradle.properties`. `./gradlew
+exportApks` also copies the debug and release builds to `out/`. Install and
+set as home:
 
 ```
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+./gradlew exportDebugApk
+adb install -r out/launchermodular-android-<version>-debug.apk
 ```
+
+Replace `<version>` with the `VERSION_NAME` from `gradle.properties`.
 
 Then choose **Launcher Modular** when Android asks for the home application,
 or in Settings → Applications → Default applications → Home app.
