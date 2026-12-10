@@ -55,8 +55,8 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.m2/repository/org/robolectric
-          key: robolectric-${{ runner.os }}-sdk35-${{ hashFiles('gradle/libs.versions.toml') }}
-          restore-keys: robolectric-${{ runner.os }}-sdk35-
+          key: robolectric-${{ runner.os }}-sdk26-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: robolectric-${{ runner.os }}-sdk26-
 
       # Tests JVM (aucun appareil necessaire) : fonctions pures, parseurs
       # XMLTV/RSS/CalDAV/WebDAV et stores JSON, avec le framework Android
@@ -159,6 +159,16 @@ jobs:
         with:
           name: launchermodular-android-release
           path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+
+      # R8 : sans mapping.txt archive, les traces de crash du build publie sont
+      # illegibles (protocole ARCHITECTURE §12) : la CI le conserve a chaque
+      # run, signee ou non.
+      - name: Artefact mapping R8 (release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: r8-mapping-release
+          path: app/build/outputs/mapping/release/mapping.txt
           if-no-files-found: error
 
       - name: Artefact rapport lint

@@ -21,12 +21,12 @@ Weblate's *Android string resources* format expects exactly this layout:
 
 ## Repository workflow (continuous localization)
 
-Translations and code share one repository; Weblate never pushes to `main`
-(`ANGENTS.md` forbids it) — it opens **pull requests**:
+Translations and code share one repository; Weblate never pushes to `master`
+or `develop` — it opens **pull requests**:
 
-1. A new or changed string in `values/strings.xml` is pushed to `main` and
-   the repository webhook tells Weblate to pull; the new string appears as
-   needing translation.
+1. A new or changed string in `values/strings.xml` reaches `master`, the
+   branch Weblate tracks, and the repository webhook tells Weblate to pull;
+   the new string appears as needing translation.
 2. Translators work in the Weblate UI (Weblate adds new keys to each
    `values-<lang>/strings.xml` on commit — never hand-edit these files except
    as a maintainer fixing a sync issue).

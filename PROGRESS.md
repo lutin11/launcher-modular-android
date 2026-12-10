@@ -2,13 +2,18 @@
 
 Fichier de reprise en cas d'interruption. Mis à jour à chaque étape.
 
-## Demande en cours (préparation publication F-Droid)
+## Demande en cours (audit architectural terminé — publication en attente)
 
-Objectif : rendre l'app disponible sur F-Droid. Google Play est traité à part
-(migration API 36 et politique SMS/appels non faites ici — le `targetSdk 35`
-actuel suffit pour F-Droid).
+Objectif : merger la PR #1 (`feature/review_archi` → `develop`), puis
+publier. L'audit `AUDIT_ARCHI.md` est exécuté jusqu'au lot 22 : 207 tests
+JVM au vert, lint sans nouveau signal (2 trade-offs en baseline), recette
+fonctionnelle complète le 2026-12-10 sur émulateurs API 26/30/36 (0 FATAL,
+0 ANR), `targetSdk 36` et R8 activé, builds release reproductibles vérifiés
+au lot 22 (SHA-256 `bc11cced…`). Les corrections de revue changent le
+binaire (`a5f72e47…`) : à re-soumettre au protocole §12 à la publication.
+Revue de la PR #1 faite le 2026-12-10 : mergeable, corrections commitées.
 
-### Fait (commités sur `main`, non poussés)
+### Faits antérieurs à l'audit (préparation F-Droid, commités et poussés)
 
 - [x] Builds reproductibles : dans `app/build.gradle.kts`, `vcsInfo.include =
       false` (release) et désactivation des tâches `ArtProfile` (baseline
@@ -30,6 +35,12 @@ actuel suffit pour F-Droid).
 
 ### Reste à faire (actions sur le dépôt distant / GitLab — accord requis)
 
+- [ ] Merger la PR #1 (`feature/review_archi` → `develop`) après poussée des
+      corrections de revue, puis `develop` → `master` à la release.
+- [ ] Batch de publication (protocole ARCHITECTURE §12) : montée de
+      `versionCode`/`versionName` (28 / 0.15.2 = l'état de `master`), notes
+      de version, mise à jour de la recette `fdroid/`, changelog Fastlane,
+      tag, archivage du mapping.txt du build publié (artefact CI désormais).
 - [x] Pousser les commits et créer le tag `v0.15.2` — fait le 2026-12-07 sur
       `github.com/lutin11/launcher-modular-android` (CI verte sur `fea5650`,
       tag `v0.15.2` pointant sur la recette fdroiddata).
@@ -37,17 +48,17 @@ actuel suffit pour F-Droid).
       dans `metadata/` sur une branche `io.github.lutin11.launchermodular`,
       pousser, vérifier le pipeline, ouvrir la MR. Les relecteurs demanderont
       probablement une entrée `AllowedPermissions:` pour READ_SMS/READ_CALL_LOG.
-- [ ] (Facultatif, plus tard pour Google Play) migration targetSdk 36, flavor
-      sans SMS/appels, AAB, politique de confidentialité, formulaire sécurité
-      des données.
+- [ ] (Facultatif, plus tard pour Google Play) flavor sans SMS/appels, AAB,
+      politique de confidentialité, formulaire sécurité des données
+      (la migration targetSdk 36 est faite au lot 21).
 
 ### Notes
 
-- `targetSdk 35` fonctionne sur Android 8 (API 26) à Android 16 ; le Pixel 3 /
-  Android 12 de l'utilisateur reste compatible (c'est `minSdk`, pas `targetSdk`,
-  qui borne l'installation).
-- Fichier parasite `ANGENTS.md` à la racine (copie du AGENTS.md du dépôt parent,
-  coquille sur le nom) — non commité, à supprimer ou renommer par l'utilisateur.
+- `targetSdk 36` (lot 21) fonctionne sur Android 8 (API 26) à Android 16 ;
+  l'app est déjà edge-to-edge et le retour predictif est activé dans le
+  manifeste ; c'est `minSdk`, pas `targetSdk`, qui borne l'installation.
+- Le fichier parasite `ANGENTS.md` de la racine n'a jamais été commité ; la
+  référence qui lui restait dans `docs/WEBLATE.md` est retirée le 2026-12-10.
 - Vérifications faites : builds reproductibles (3×, même SHA), `assembleRelease`
   et `assembleDebug` OK, capture écran sur émulateur API 26. Non testé : le
   pipeline fdroiddata lui-même (nécessite un compte GitLab).
