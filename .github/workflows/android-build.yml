@@ -48,6 +48,33 @@ jobs:
           done
           exit $status
 
+      # La version ne vit que dans gradle.properties : le changelog Fastlane
+      # doit porter le numero versionCode, sinon la release partirait sans
+      # notes.
+      - name: Changelog Fastlane de la version courante
+        run: |
+          code=$(sed -n 's/^VERSION_CODE=//p' gradle.properties)
+          for locale in en-US fr-FR; do
+            if [ ! -f "fastlane/metadata/android/$locale/changelogs/$code.txt" ]; then
+              echo "::error::changelogs/$code.txt manquant pour $locale"
+              exit 1
+            fi
+          done
+
+      # Meme garde pour la recette fdroiddata : un oubli laisserait F-Droid
+      # construire l'ancien tag alors que gradle.properties annonce le nouveau.
+      - name: Cohérence de la recette F-Droid
+        run: |
+          version=$(sed -n 's/^VERSION_NAME=//p' gradle.properties)
+          code=$(sed -n 's/^VERSION_CODE=//p' gradle.properties)
+          recipe=fdroid/io.github.lutin11.launchermodular.yml
+          recipe_version=$(sed -n "s/^CurrentVersion: '\(.*\)'/\1/p" "$recipe")
+          recipe_code=$(sed -n 's/^CurrentVersionCode: //p' "$recipe")
+          if [ "$recipe_version" != "$version" ] || [ "$recipe_code" != "$code" ]; then
+            echo "::error::$recipe annonce $recipe_version/$recipe_code, gradle.properties $version/$code"
+            exit 1
+          fi
+
       # Robolectric telecharge le SDK Android simule (~200 Mo) dans ~/.m2, en
       # dehors du cache Gradle : sans cette etape, chaque execution le
       # re-telecharge depuis le reseau.
@@ -128,7 +155,7 @@ jobs:
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
-        run: ./gradlew assembleDebug assembleRelease lintDebug
+        run: ./gradlew assembleDebug assembleRelease exportApks lintDebug
 
       # Preuve que l'APK publie est bien signe : la CI ne se contente pas de
       # supposer que la configuration Gradle a ete prise en compte.
@@ -136,13 +163,18 @@ jobs:
         if: env.RELEASE_KEYSTORE_BASE64 != ''
         run: |
           apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
-          "$apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk
+          version=$(sed -n 's/^VERSION_NAME=//p' gradle.properties)
+          "$apksigner" verify --print-certs \
+            "app/build/outputs/apk/release/launchermodular-android-$version-release.apk"
 
+      # Les artefactes viennent de out/ : les fichiers exportApks portent le
+      # nom de l'app et la version, telechargement et piece jointe d'issue
+      # sont parlants sans renommage manuel.
       - name: Artefact APK debug
         uses: actions/upload-artifact@v4
         with:
           name: launchermodular-android-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: out/launchermodular-android-*-debug.apk
           if-no-files-found: error
 
       - name: Artefact APK release (non signé)
@@ -150,7 +182,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: launchermodular-android-release-unsigned
-          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          path: out/launchermodular-android-*-release-unsigned.apk
           if-no-files-found: error
 
       - name: Artefact APK release (signé)
@@ -158,7 +190,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: launchermodular-android-release
-          path: app/build/outputs/apk/release/app-release.apk
+          path: out/launchermodular-android-*-release.apk
           if-no-files-found: error
 
       # R8 : sans mapping.txt archive, les traces de crash du build publie sont

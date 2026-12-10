@@ -1,0 +1,12 @@
+Nouveautés
+- Écran d'accueil en trois étapes avec choix des pages et compte Nextcloud optionnel
+- Widgets d'accueil : alarmes, appels, messages, événements, contacts favoris
+- Éditeur de notes Markdown plein écran avec synchronisation Nextcloud et guide de syntaxe
+- Calendrier Nextcloud en vues jour, semaine et mois, création d'événement et cache
+- Toutes les polices DSEG7 d'origine, styles, date et orange par défaut
+- Icônes météo de l'origine, recherche web avec le globe
+- Actions « définir comme accueil », aide, nouveautés, à propos et contributeurs
+
+Corrections
+- Événements en double dans le calendrier Nextcloud
+- Clavier ouvert d'office sur la page d'accueil

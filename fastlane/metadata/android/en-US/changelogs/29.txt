@@ -1,0 +1,12 @@
+New
+- Three-step welcome screen with page selection and optional Nextcloud account
+- Home widgets: alarms, calls, messages, events, starred contacts and favourites
+- Full-screen Markdown note editor with Nextcloud sync and a syntax guide
+- Nextcloud calendar with day, week and month views, event creation and cache
+- All original DSEG7 clock fonts, styles, date toggle and the orange default
+- Weather glyphs from the original launcher, globe web search
+- Set-as-default action, help, what's new, about and contributors pages
+
+Fixes
+- Duplicate events in the Nextcloud calendar
+- Keyboard opening by itself on the home page

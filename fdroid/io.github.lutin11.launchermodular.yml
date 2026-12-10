@@ -13,6 +13,12 @@ RepoType: git
 Repo: https://github.com/lutin11/launcher-modular-android.git
 
 Builds:
+  - versionName: '0.16.0'
+    versionCode: 29
+    commit: v0.16.0
+    submodules: false
+    gradle:
+      - assembleRelease
   - versionName: '0.15.2'
     versionCode: 28
     commit: v0.15.2
@@ -22,8 +28,8 @@ Builds:
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: '0.15.2'
-CurrentVersionCode: 28
+CurrentVersion: '0.16.0'
+CurrentVersionCode: 29
 
 MaintainerNotes: |-
   Home-screen launcher (category HOME in the manifest). READ_SMS and
