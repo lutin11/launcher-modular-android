@@ -192,7 +192,13 @@ class TvheadendClient(private val settings: TvheadendSettings) {
                             id = id,
                             name = if (channelName.isBlank()) id
                             else if (number > 0) "$number · $channelName"
-                            else channelName
+                            else channelName,
+                            // The grid sends `/imagecache/<id>` paths, served
+                            // anonymously by Tvheadend (webui.c).
+                            icon = resolveChannelIcon(
+                                settings.baseUrl,
+                                entry.valueString("channelIcon")
+                            )
                         )
                         channelNumbers[id] = number
                     }
