@@ -18,16 +18,16 @@ jobs:
       RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: JDK 17
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"
 
       - name: Gradle (avec cache)
-        uses: gradle/actions/setup-gradle@v5
+        uses: gradle/actions/setup-gradle@v6
 
       # Les traductions (Weblate ou dépôts directs) ne doivent jamais casser
       # la parité des clés avec la source anglaise values/strings.xml.
@@ -79,7 +79,7 @@ jobs:
       # dehors du cache Gradle : sans cette etape, chaque execution le
       # re-telecharge depuis le reseau.
       - name: Cache SDK simule (Robolectric)
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: ~/.m2/repository/org/robolectric
           key: robolectric-${{ runner.os }}-sdk26-${{ hashFiles('gradle/libs.versions.toml') }}
@@ -92,7 +92,7 @@ jobs:
         run: ./gradlew testDebugUnitTest
 
       - name: Artefact rapport de tests
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: test-reports
           path: app/build/reports/tests/testDebugUnitTest
@@ -171,7 +171,7 @@ jobs:
       # nom de l'app et la version, telechargement et piece jointe d'issue
       # sont parlants sans renommage manuel.
       - name: Artefact APK debug
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: launchermodular-android-debug
           path: out/launchermodular-android-*-debug.apk
@@ -179,7 +179,7 @@ jobs:
 
       - name: Artefact APK release (non signé)
         if: env.RELEASE_KEYSTORE_BASE64 == ''
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: launchermodular-android-release-unsigned
           path: out/launchermodular-android-*-release-unsigned.apk
@@ -187,7 +187,7 @@ jobs:
 
       - name: Artefact APK release (signé)
         if: env.RELEASE_KEYSTORE_BASE64 != ''
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: launchermodular-android-release
           path: out/launchermodular-android-*-release.apk
@@ -197,14 +197,14 @@ jobs:
       # illegibles (protocole ARCHITECTURE §12) : la CI le conserve a chaque
       # run, signee ou non.
       - name: Artefact mapping R8 (release)
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: r8-mapping-release
           path: app/build/outputs/mapping/release/mapping.txt
           if-no-files-found: error
 
       - name: Artefact rapport lint
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: lint-report
           path: app/build/reports/lint-results-debug.*
