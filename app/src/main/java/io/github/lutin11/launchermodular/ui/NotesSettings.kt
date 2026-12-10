@@ -140,6 +140,10 @@ internal fun NotesSyncSettingsDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+                // TODO: la bascule afficher/masquer s'appuie encore sur
+                // VisualTransformation, déprécié au profit des champs
+                // "secure" state-based ; à migrer sans perdre le masque.
+                @Suppress("DEPRECATION")
                 OutlinedTextField(
                     value = password,
                     onValueChange = {

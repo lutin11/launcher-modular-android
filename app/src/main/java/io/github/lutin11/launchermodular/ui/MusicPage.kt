@@ -20,10 +20,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
@@ -35,6 +35,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -175,7 +176,7 @@ fun MusicPage(onRequestPermissions: (Array<String>) -> Unit) {
                 }
                 IconButton(onClick = { showPlaylists = true }) {
                     Icon(
-                        imageVector = Icons.Default.List,
+                        imageVector = Icons.AutoMirrored.Filled.List,
                         contentDescription = stringResource(R.string.playlists),
                         tint = MaterialTheme.colorScheme.onBackground
                     )
@@ -578,14 +579,17 @@ private fun PlayerBar(
             }
 
             Slider(
-                value = (dragPosition ?: viewModel.position.toFloat())
-                    .coerceIn(0f, sliderMax.toFloat()),
+                state = rememberSliderState(
+                    (dragPosition ?: viewModel.position.toFloat())
+                        .coerceIn(0f, sliderMax.toFloat()),
+                    0,
+                    0f..sliderMax.toFloat()
+                ),
                 onValueChange = { dragPosition = it },
                 onValueChangeFinished = {
                     dragPosition?.let { viewModel.seekTo(it.toLong()) }
                     dragPosition = null
                 },
-                valueRange = 0f..sliderMax.toFloat(),
                 enabled = viewModel.duration > 0,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -681,7 +685,7 @@ private fun PlayerBar(
                 }
                 IconButton(onClick = onShowPlaylists, modifier = Modifier.size(40.dp)) {
                     Icon(
-                        imageVector = Icons.Default.List,
+                        imageVector = Icons.AutoMirrored.Filled.List,
                         contentDescription = stringResource(R.string.playlists),
                         tint = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(22.dp)
@@ -787,7 +791,7 @@ private fun PlaylistsPanel(
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.List,
+                            imageVector = Icons.AutoMirrored.Filled.List,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary
                         )

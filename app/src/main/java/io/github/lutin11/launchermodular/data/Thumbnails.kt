@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Build
 import android.util.LruCache
 import android.util.Size
+import io.github.lutin11.launchermodular.AppLog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -75,8 +76,11 @@ object ThumbnailCache {
 internal fun loadDownsampledBitmap(context: Context, uri: Uri, maxSize: Int): Bitmap? {
     val resolver = context.contentResolver
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    runCatching {
+    try {
         resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+    } catch (error: Exception) {
+        // Les dimensions resteront à zéro : l'appelant rendra null.
+        AppLog.warn("Thumbnails", error)
     }
     if (bounds.outWidth <= 0 || bounds.outHeight <= 0)
         return null

@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import io.github.lutin11.launchermodular.AppLog
 import io.github.lutin11.launchermodular.NotificationEntry
 import io.github.lutin11.launchermodular.R
 import io.github.lutin11.launchermodular.data.openCalendarEvent
@@ -251,10 +252,13 @@ private fun openNotificationApp(context: android.content.Context, packageName: S
     if (packageName.isBlank())
         return
     val intent = context.packageManager.getLaunchIntentForPackage(packageName) ?: return
-    runCatching {
+    try {
         context.startActivity(
             intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
         )
+    } catch (error: Exception) {
+        // L'application cible a pu être désinstallée entre-temps.
+        AppLog.warn("Notifications", error)
     }
 }
 
@@ -470,6 +474,7 @@ internal fun dial(context: Context, number: String) {
         )
     } catch (error: ActivityNotFoundException) {
         // No dialer.
+        AppLog.warn("HomeWidgets", error)
     }
 }
 
@@ -485,6 +490,7 @@ internal fun message(context: Context, number: String) {
             )
         } catch (fallbackError: ActivityNotFoundException) {
             // No messaging application.
+            AppLog.warn("HomeWidgets", fallbackError)
         }
     }
 }

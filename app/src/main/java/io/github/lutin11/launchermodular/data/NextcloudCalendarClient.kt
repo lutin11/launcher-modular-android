@@ -277,7 +277,7 @@ internal class NextcloudCalendarClient(
         val contentType = headers["Content-Type"]?.toMediaTypeOrNull()
         val request = builder.method(method, body.toRequestBody(contentType)).build()
         client.newCall(request).execute().use { response ->
-            return response.code to response.body?.string().orEmpty()
+            return response.code to response.body.string()
         }
     }
 

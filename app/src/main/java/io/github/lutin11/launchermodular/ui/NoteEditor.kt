@@ -41,6 +41,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import io.github.lutin11.launchermodular.AppLog
 import io.github.lutin11.launchermodular.data.Note
 import io.github.lutin11.launchermodular.ui.MarkdownPreview
 import androidx.compose.runtime.getValue
@@ -64,7 +65,12 @@ internal fun NoteEditorScreen(
     val bodyFocusRequester = remember { FocusRequester() }
 
     LaunchedEffect(note.id) {
-        runCatching { bodyFocusRequester.requestFocus() }
+        try {
+            // Le champ peut ne pas être encore attaché à la fenêtre.
+            bodyFocusRequester.requestFocus()
+        } catch (error: Exception) {
+            AppLog.warn("Notes", error)
+        }
     }
 
     fun updatedNote() = note.copy(title = title, body = body)
@@ -112,6 +118,10 @@ internal fun NoteEditorScreen(
                             tint = MaterialTheme.colorScheme.onBackground
                         )
                     }
+                    // TODO: migrer l'éditeur de notes vers l'API state
+                    // (rememberTextFieldState) ; la surcharge
+                    // value/onValueChange est dépréciée.
+                    @Suppress("DEPRECATION")
                     BasicTextField(
                         value = title,
                         onValueChange = { title = it },
@@ -194,7 +204,9 @@ internal fun NoteEditorScreen(
                     ) {
                         MarkdownPreview(body)
                     }
-                    else -> BasicTextField(
+                    // TODO: idem champ titre : surcharge dépréciée en
+                    // attente de la migration vers l'API state.
+                    else -> @Suppress("DEPRECATION") BasicTextField(
                         value = body,
                         onValueChange = { body = it },
                         modifier = Modifier

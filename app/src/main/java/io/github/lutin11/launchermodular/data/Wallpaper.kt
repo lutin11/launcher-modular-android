@@ -11,6 +11,7 @@ import android.media.ExifInterface
 import android.net.Uri
 import androidx.core.content.edit
 import androidx.core.graphics.scale
+import io.github.lutin11.launchermodular.AppLog
 import kotlin.math.max
 
 enum class BackgroundMode { NONE, IMAGE, COLOR }
@@ -87,8 +88,11 @@ class WallpaperStore(context: Context) {
 internal fun decodeWallpaper(context: Context, uri: Uri): Bitmap? {
     val resolver = context.contentResolver
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    runCatching {
+    try {
         resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+    } catch (error: Exception) {
+        // Une uri éteinte ou sans autorisation donne un fond par défaut.
+        AppLog.warn("Wallpaper", error)
     }
     if (bounds.outWidth <= 0 || bounds.outHeight <= 0)
         return null

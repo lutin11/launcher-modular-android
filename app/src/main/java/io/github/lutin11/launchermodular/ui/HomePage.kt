@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
 import io.github.lutin11.launchermodular.AppEntry
+import io.github.lutin11.launchermodular.AppLog
 import io.github.lutin11.launchermodular.NotificationEntry
 import io.github.lutin11.launchermodular.NotificationFeed
 import io.github.lutin11.launchermodular.launchApp
@@ -104,7 +105,12 @@ fun HomePage(
 
     LaunchedEffect(searchActive) {
         if (searchActive)
-            runCatching { searchFocusRequester.requestFocus() }
+            try {
+                // Le champ peut ne pas être encore attaché à la fenêtre.
+                searchFocusRequester.requestFocus()
+            } catch (error: Exception) {
+                AppLog.warn("Home", error)
+            }
     }
 
     LaunchedEffect(query) {
@@ -157,6 +163,10 @@ fun HomePage(
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp)
                     )
+                        // TODO: migrer vers l'API state (rememberTextFieldState) quand
+                        // la sauvegarde de la requête (rememberSaveable) aura un
+                        // équivalent ; la surcharge value/onValueChange est dépréciée.
+                        @Suppress("DEPRECATION")
                         BasicTextField(
                             value = query,
                             onValueChange = { query = it },

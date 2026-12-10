@@ -207,7 +207,7 @@ fun NextcloudFoldersPage(pageId: String) {
 
         if (error != null && entries.isNotEmpty()) {
             Text(
-                text = error!!,
+                text = error,
                 color = MaterialTheme.colorScheme.error,
                 fontSize = 12.sp,
                 modifier = Modifier.padding(vertical = 4.dp)
@@ -254,7 +254,7 @@ fun NextcloudFoldersPage(pageId: String) {
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = error!!,
+                            text = error,
                             color = MaterialTheme.colorScheme.error,
                             fontSize = 13.sp
                         )
@@ -462,6 +462,10 @@ private fun FoldersSettingsDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+                // TODO: la bascule afficher/masquer s'appuie encore sur
+                // VisualTransformation, déprécié au profit des champs
+                // "secure" state-based ; à migrer sans perdre le masque.
+                @Suppress("DEPRECATION")
                 OutlinedTextField(
                     value = password,
                     onValueChange = {

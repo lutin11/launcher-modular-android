@@ -364,7 +364,7 @@ class TvheadendClient(private val settings: TvheadendSettings) {
                 throw TvheadendAuthException()
             if (!response.isSuccessful)
                 throw TvheadendException("HTTP ${response.code}")
-            val text = response.body?.string().orEmpty()
+            val text = response.body.string()
             if (text.isBlank())
                 return JSONObject()
             return runCatching { JSONObject(text) }
@@ -388,7 +388,7 @@ class TvheadendClient(private val settings: TvheadendSettings) {
                 throw TvheadendAuthException()
             if (!response.isSuccessful)
                 throw TvheadendException("HTTP ${response.code}")
-            val text = response.body?.string().orEmpty()
+            val text = response.body.string()
             if (text.isBlank())
                 return JSONObject()
             return runCatching { JSONObject(text) }.getOrDefault(JSONObject())

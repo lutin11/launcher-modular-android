@@ -1,6 +1,7 @@
 package io.github.lutin11.launchermodular.data
 
 import android.content.Context
+import io.github.lutin11.launchermodular.AppLog
 import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
@@ -50,7 +51,11 @@ class NextcloudCalendarCache(context: Context) {
 
     fun clear(pageId: String) {
         entries.remove(pageId)
-        runCatching { cacheFile(pageId).delete() }
+        try {
+            cacheFile(pageId).delete()
+        } catch (error: Exception) {
+            AppLog.warn("NextcloudCalendar", error)
+        }
     }
 
     private fun cacheFile(pageId: String): File {
@@ -64,7 +69,7 @@ class NextcloudCalendarCache(context: Context) {
     }
 
     private fun write(key: CalendarCacheKey, events: List<NcEvent>) {
-        runCatching {
+        try {
             val eventArray = JSONArray()
             events.forEach { event ->
                 eventArray.put(
@@ -91,6 +96,10 @@ class NextcloudCalendarCache(context: Context) {
                 file.writeText(root.toString(), Charsets.UTF_8)
                 temp.delete()
             }
+        } catch (error: Exception) {
+            // L'écriture du cache est facultative : le prochain
+            // rechargement le reconstruira.
+            AppLog.warn("NextcloudCalendar", error)
         }
     }
 

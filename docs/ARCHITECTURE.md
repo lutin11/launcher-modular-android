@@ -238,9 +238,11 @@ pad; connection test in settings.
   redirect target. Non-authenticated fetchers (RSS, XMLTV, weather, OpenStreet
   Nominatim) keep the default behaviour.
 - **Backups**: `res/xml/backup_rules.xml` (and its data-extraction
-  equivalent) exclude the preference files holding secrets or private content:
-  Nextcloud, Kodi and Tvheadend credentials, the weather API key and
-  notification texts.
+  equivalent) exclude the preference files holding account passwords
+  (Nextcloud, Kodi, Tvheadend) or private content (notification texts).
+  `launcher_home.xml` is deliberately included so the favourites, the
+  calendar tile, the weather city, icon style and API key survive a cloud
+  backup or a device transfer (user decision, API key included).
 - **Cleartext HTTP** is permitted by the base network security policy: Kodi,
   Tvheadend and some XMLTV sources are commonly served over plain HTTP on a
   LAN. Debug builds additionally trust only `10.0.2.2` (emulator mock

@@ -19,7 +19,7 @@ internal fun fetchArticles(client: OkHttpClient, feed: RssFeed): List<RssArticle
     client.newCall(request).execute().use { response ->
         if (!response.isSuccessful)
             throw IllegalStateException("HTTP ${response.code}")
-        val body = response.body?.string().orEmpty()
+        val body = response.body.string()
         if (body.length > 2_000_000)
             throw IllegalStateException("Feed too large")
         // An address that points at a web site rather than at a feed answers

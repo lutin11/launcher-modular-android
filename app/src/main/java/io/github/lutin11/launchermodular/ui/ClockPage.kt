@@ -36,6 +36,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
@@ -469,12 +470,10 @@ private fun ClockSettingsDialog(
                     fontSize = 12.sp
                 )
                 Slider(
-                    value = settings.sizePercent.toFloat(),
+                    state = rememberSliderState(settings.sizePercent.toFloat(), 7, 20f..100f),
                     onValueChange = {
                         onChange(settings.copy(sizePercent = it.roundToInt().coerceIn(20, 100)))
-                    },
-                    valueRange = 20f..100f,
-                    steps = 7
+                    }
                 )
 
                 Row(
@@ -525,11 +524,10 @@ private fun ClockSettingsDialog(
 
                 val customColor = Color.hsv(currentHue, 0.8f, 1f)
                 Slider(
-                    value = currentHue,
+                    state = rememberSliderState(currentHue, 0, 0f..360f),
                     onValueChange = {
                         onChange(settings.copy(fontColor = Color.hsv(it, 0.8f, 1f).toArgb()))
                     },
-                    valueRange = 0f..360f,
                     colors = SliderDefaults.colors(
                         thumbColor = customColor,
                         activeTrackColor = customColor,

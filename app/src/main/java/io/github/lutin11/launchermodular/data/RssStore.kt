@@ -95,7 +95,7 @@ class RssStore(context: Context) {
     }.getOrNull()
 
     fun saveArticles(feedUrls: Set<String>, articles: List<RssArticle>) {
-        runCatching {
+        try {
             val array = JSONArray()
             articles.forEach {
                 array.put(
@@ -117,11 +117,19 @@ class RssStore(context: Context) {
                 file.writeText(root.toString(), Charsets.UTF_8)
                 temp.delete()
             }
+        } catch (error: Exception) {
+            // L'écriture du cache est facultative : le prochain
+            // rafraîchissement le reconstruira.
+            AppLog.warn("RssStore", error)
         }
     }
 
     fun clearArticles() {
-        runCatching { articlesFile().delete() }
+        try {
+            articlesFile().delete()
+        } catch (error: Exception) {
+            AppLog.warn("RssStore", error)
+        }
     }
 
     private fun articlesFile(): File = File(appContext.filesDir, "rss_articles.json")

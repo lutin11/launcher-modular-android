@@ -116,7 +116,7 @@ fun RssPage() {
         }
         if (error != null && articles.isNotEmpty()) {
             Text(
-                text = error!!,
+                text = error,
                 color = MaterialTheme.colorScheme.error,
                 fontSize = 12.sp,
                 modifier = Modifier.padding(top = 4.dp)
@@ -156,7 +156,7 @@ fun RssPage() {
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(error!!, color = MaterialTheme.colorScheme.error)
+                        Text(error, color = MaterialTheme.colorScheme.error)
                         TextButton(onClick = { viewModel.load() }) {
                             Text(stringResource(R.string.retry))
                         }

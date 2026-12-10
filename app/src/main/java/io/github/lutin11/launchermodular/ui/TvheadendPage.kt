@@ -29,9 +29,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -136,7 +136,7 @@ fun TvheadendPage() {
             }
         }
 
-        TabRow(
+        PrimaryTabRow(
             selectedTabIndex = tab,
             containerColor = MaterialTheme.colorScheme.background,
             contentColor = MaterialTheme.colorScheme.primary
@@ -692,6 +692,10 @@ private fun TvheadendSettingsDialog(
                         .fillMaxWidth()
                         .padding(top = 8.dp)
                 )
+                // TODO: la bascule afficher/masquer s'appuie encore sur
+                // VisualTransformation, déprécié au profit des champs
+                // "secure" state-based ; à migrer sans perdre le masque.
+                @Suppress("DEPRECATION")
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it },
