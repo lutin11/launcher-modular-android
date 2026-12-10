@@ -51,6 +51,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.net.toUri
 import androidx.lifecycle.viewmodel.compose.viewModel
 import java.util.UUID
 import io.github.lutin11.launchermodular.R
@@ -184,7 +185,7 @@ fun RssPage() {
                                     val link = article.link
                                     if (link.startsWith("http://") || link.startsWith("https://")) {
                                         try {
-                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)))
+                                            context.startActivity(Intent(Intent.ACTION_VIEW, link.toUri()))
                                         } catch (error: ActivityNotFoundException) {
                                             viewModel.reportOpenLinkFailed()
                                         }

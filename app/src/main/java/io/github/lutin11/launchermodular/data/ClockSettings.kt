@@ -1,6 +1,7 @@
 package io.github.lutin11.launchermodular.data
 
 import android.content.Context
+import androidx.core.content.edit
 import io.github.lutin11.launchermodular.R
 
 enum class ClockFontStyle(val key: String) {
@@ -109,13 +110,13 @@ class ClockSettingsStore(context: Context) {
 
     fun save(settings: ClockSettings) {
         val font = settings.font
-        preferences.edit()
-            .putString("font_key", font.key)
-            .putString("font_style", settings.fontStyle.key)
-            .putString("font_family", if (font == ClockFont.SYSTEM) "system" else "dseg7")
-            .putInt("size_percent", settings.sizePercent)
-            .putInt("font_color", settings.fontColor)
-            .putBoolean("show_date", settings.showDate)
-            .apply()
+        preferences.edit {
+            putString("font_key", font.key)
+            putString("font_style", settings.fontStyle.key)
+            putString("font_family", if (font == ClockFont.SYSTEM) "system" else "dseg7")
+            putInt("size_percent", settings.sizePercent)
+            putInt("font_color", settings.fontColor)
+            putBoolean("show_date", settings.showDate)
+        }
     }
 }

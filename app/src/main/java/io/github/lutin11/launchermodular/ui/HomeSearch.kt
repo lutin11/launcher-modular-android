@@ -3,7 +3,6 @@ package io.github.lutin11.launchermodular.ui
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -33,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.net.toUri
 import java.net.URLEncoder
 import io.github.lutin11.launchermodular.AppEntry
 import io.github.lutin11.launchermodular.launchApp
@@ -191,7 +191,7 @@ internal fun openWebSearch(context: Context, query: String, searchEngine: String
         searchEngine + URLEncoder.encode(query, "UTF-8")
     }
     try {
-        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(target)))
+        context.startActivity(Intent(Intent.ACTION_VIEW, target.toUri()))
     } catch (error: ActivityNotFoundException) {
         // No browser installed.
     }

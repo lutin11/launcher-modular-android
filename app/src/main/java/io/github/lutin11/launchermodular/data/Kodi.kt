@@ -1,7 +1,8 @@
 package io.github.lutin11.launchermodular.data
 
 import android.content.Context
-import android.net.Uri
+import androidx.core.content.edit
+import androidx.core.net.toUri
 import java.io.IOException
 import java.util.Locale
 import java.util.concurrent.TimeUnit
@@ -82,15 +83,15 @@ class KodiStore(context: Context) {
                     .put("secure", config.settings.secure)
             )
         }
-        preferences.edit().putString("configs", array.toString()).apply()
+        preferences.edit { putString("configs", array.toString()) }
     }
 
     fun loadSelectedId(): String? = preferences.getString("selected_id", null)
 
     fun saveSelectedId(id: String?) {
-        preferences.edit().apply {
+        preferences.edit {
             if (id == null) remove("selected_id") else putString("selected_id", id)
-        }.apply()
+        }
     }
 
     private fun parseConfigs(raw: String): List<KodiConfig> {
@@ -369,7 +370,7 @@ fun parseKodiSettings(
     if (value.startsWith("http://", ignoreCase = true) ||
         value.startsWith("https://", ignoreCase = true)
     ) {
-        val uri = Uri.parse(value)
+        val uri = value.toUri()
         useSecure = uri.scheme.equals("https", ignoreCase = true)
         value = uri.host.orEmpty()
         portFromHost = uri.port.takeIf { it in 1..65535 }

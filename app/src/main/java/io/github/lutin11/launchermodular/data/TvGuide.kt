@@ -2,6 +2,7 @@ package io.github.lutin11.launchermodular.data
 
 import android.content.Context
 import android.util.Xml
+import androidx.core.content.edit
 import java.io.BufferedInputStream
 import java.io.File
 import java.io.FileInputStream
@@ -71,10 +72,10 @@ class TvGuideStore(context: Context) {
     )
 
     fun saveSettings(settings: TvGuideSettings) {
-        preferences.edit()
-            .putString(KEY_SOURCE, settings.sourceUrl)
-            .putString(KEY_SELECTED, JSONArray(settings.selectedChannelIds.toList()).toString())
-            .apply()
+        preferences.edit {
+            putString(KEY_SOURCE, settings.sourceUrl)
+            putString(KEY_SELECTED, JSONArray(settings.selectedChannelIds.toList()).toString())
+        }
     }
 
     fun rawFile(): File = File(appContext.filesDir, "tvguide_source.dat")
@@ -85,18 +86,18 @@ class TvGuideStore(context: Context) {
         url.isNotBlank() && rawSourceUrl() == url && rawFile().isFile()
 
     fun markRawSource(url: String) {
-        preferences.edit()
-            .putString(KEY_RAW_URL, url)
-            .remove(KEY_RAW_CHANNELS)
-            .apply()
+        preferences.edit {
+            putString(KEY_RAW_URL, url)
+            remove(KEY_RAW_CHANNELS)
+        }
     }
 
     fun clearRawSource() {
         runCatching { rawFile().delete() }
-        preferences.edit()
-            .remove(KEY_RAW_URL)
-            .remove(KEY_RAW_CHANNELS)
-            .apply()
+        preferences.edit {
+            remove(KEY_RAW_URL)
+            remove(KEY_RAW_CHANNELS)
+        }
     }
 
     /**
@@ -119,9 +120,9 @@ class TvGuideStore(context: Context) {
     }
 
     fun markRawKept(channels: Set<String>) {
-        preferences.edit()
-            .putString(KEY_RAW_CHANNELS, JSONArray(channels.toList()).toString())
-            .apply()
+        preferences.edit {
+            putString(KEY_RAW_CHANNELS, JSONArray(channels.toList()).toString())
+        }
     }
 
     fun lastFetchedAt(): Long = preferences.getLong(KEY_FETCHED_AT, 0L)
@@ -183,7 +184,7 @@ class TvGuideStore(context: Context) {
         writeJson(programmesFile(), JSONObject()
             .put("fetchedAt", fetchedAt)
             .put("programmes", array))
-        preferences.edit().putLong(KEY_FETCHED_AT, fetchedAt).apply()
+        preferences.edit { putLong(KEY_FETCHED_AT, fetchedAt) }
     }
 
     fun loadProgrammes(): List<TvProgramme> = try {
@@ -219,7 +220,7 @@ class TvGuideStore(context: Context) {
 
     fun clearProgrammes() {
         runCatching { programmesFile().delete() }
-        preferences.edit().remove(KEY_FETCHED_AT).apply()
+        preferences.edit { remove(KEY_FETCHED_AT) }
     }
 
     private fun channelsFile(): File = File(appContext.filesDir, "tvguide_channels.json")

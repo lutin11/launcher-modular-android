@@ -1,6 +1,7 @@
 package io.github.lutin11.launchermodular.data
 
 import android.content.Context
+import androidx.core.content.edit
 import io.github.lutin11.launchermodular.AppLog
 import org.json.JSONArray
 import org.json.JSONObject
@@ -60,7 +61,7 @@ class NotesStore(context: Context) {
                     .put("remoteName", note.remoteName)
             )
         }
-        preferences.edit().putString(KEY_NOTES, array.toString()).apply()
+        preferences.edit { putString(KEY_NOTES, array.toString()) }
     }
 
     /**
@@ -70,7 +71,7 @@ class NotesStore(context: Context) {
     fun isDemoSeeded(): Boolean = preferences.getBoolean(KEY_DEMO_SEEDED, false)
 
     fun markDemoSeeded() {
-        preferences.edit().putBoolean(KEY_DEMO_SEEDED, true).apply()
+        preferences.edit { putBoolean(KEY_DEMO_SEEDED, true) }
     }
 
     private companion object {
@@ -161,19 +162,19 @@ class NotesSyncSettingsStore(context: Context) {
         accountStore.save(
             NextcloudAccount(settings.url, settings.user, settings.password)
         )
-        preferences.edit()
-            .putString("folder", settings.folder)
-            .apply()
+        preferences.edit {
+            putString("folder", settings.folder)
+        }
     }
 
     fun loadLastSync(): Long = preferences.getLong("last_sync", 0L)
 
     fun saveLastSync(timestamp: Long) {
-        preferences.edit().putLong("last_sync", timestamp).apply()
+        preferences.edit { putLong("last_sync", timestamp) }
     }
 
     fun clear() {
         accountStore.clear()
-        preferences.edit().clear().apply()
+        preferences.edit { clear() }
     }
 }

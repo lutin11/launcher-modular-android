@@ -61,6 +61,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -238,7 +239,7 @@ fun LauncherApp() {
         } else {
             background.imageUri?.let { stored ->
                 withContext(Dispatchers.IO) {
-                    decodeWallpaper(context, Uri.parse(stored))?.let { decoded ->
+                    decodeWallpaper(context, stored.toUri())?.let { decoded ->
                         val blurred = blurWallpaper(decoded, background.blur)
                         if (blurred !== decoded)
                             decoded.recycle()
@@ -358,7 +359,7 @@ fun LauncherApp() {
                     background.imageUri?.let { stored ->
                         runCatching {
                             context.contentResolver.releasePersistableUriPermission(
-                                Uri.parse(stored),
+                                stored.toUri(),
                                 Intent.FLAG_GRANT_READ_URI_PERMISSION
                             )
                         }
@@ -388,7 +389,7 @@ fun LauncherApp() {
                     background.imageUri?.let { stored ->
                         runCatching {
                             context.contentResolver.releasePersistableUriPermission(
-                                Uri.parse(stored),
+                                stored.toUri(),
                                 Intent.FLAG_GRANT_READ_URI_PERMISSION
                             )
                         }

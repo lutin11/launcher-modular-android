@@ -18,6 +18,14 @@
          system clock application. This is a normal permission. -->
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
 
+    <!-- READ_CALL_LOG and READ_SMS imply telephony hardware, which would
+         keep the launcher off tablets and Wi-Fi devices: declare the
+         feature optional, the call and message widgets simply stay
+         unavailable there. -->
+    <uses-feature
+        android:name="android.hardware.telephony"
+        android:required="false" />
+
     <uses-feature
         android:name="android.software.home_screen"
         android:required="true" />
@@ -42,7 +50,6 @@
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
-        android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
         android:theme="@style/Theme.LauncherModular"
         android:usesCleartextTraffic="true">

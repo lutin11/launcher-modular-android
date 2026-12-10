@@ -1,6 +1,5 @@
 package io.github.lutin11.launchermodular.ui
 
-import android.content.res.Configuration
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
@@ -29,7 +28,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -63,16 +63,20 @@ internal fun ClockWidget(
         if (analog) {
             // A square filling the widget works in portrait, but in landscape
             // the home row is as wide as the screen: the dial then became
-            // taller than the screen. Cap it to a share of the screen height
+            // taller than the screen. Cap it to a share of the window height
             // there so it stays a widget instead of a full-screen circle.
-            val configuration = LocalConfiguration.current
-            val maxDiameter = (configuration.screenHeightDp * 0.45f).dp
+            // LocalWindowInfo rather than Configuration: observable, it
+            // recomposes on resize (lint ConfigurationScreenWidthHeight);
+            // its size is in pixels, converted through the density.
+            val windowSize = LocalWindowInfo.current.containerSize
+            val maxDiameter =
+                with(LocalDensity.current) { (windowSize.height * 0.45f).toDp() }
             BoxWithConstraints(
                 modifier = Modifier.fillMaxWidth(),
                 contentAlignment = Alignment.Center
             ) {
                 val diameter =
-                    if (configuration.orientation == Configuration.ORIENTATION_LANDSCAPE)
+                    if (windowSize.width > windowSize.height)
                         minOf(maxWidth, maxDiameter)
                     else
                         maxWidth

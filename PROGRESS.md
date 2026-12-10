@@ -2149,3 +2149,56 @@ configuration.
   directement) ; le message `lintVitalRelease` « 57 entrées du baseline
   introuvables » est un artefact d'information : la passe « vital » ne
   exécute pas les règles non bloquantes du baseline, elle ne bloque pas.
+
+
+## Lot 22 — nettoyage du baseline lint (2026-12-10)
+
+### Corrections mécaniques (58 → 2 entrées)
+
+- 46 `UseKtx` convertis par script puis vérifiés à la compilation : 34
+  chaînes `SharedPreferences.edit()` → `edit {}` de `core-ktx` (forme
+  mono-ligne ou bloc selon le nombre d'opérations), 10 `Uri.parse` →
+  `toUri()`, 2 `Bitmap.createScaledBitmap(..., true)` → `scale`. Deux
+  corrections manuelles : la concat `("tel:" + Uri.encode(number))` a
+  demandé des parenthèses avant `toUri()` (`HomeWidgets`), et les
+  imports KTX insérés triés à la main.
+- `EmptySuperCall` : appel `super.onCleared()` retiré (`Music`),
+  l'implémentation de base est vide.
+- `ConfigurationScreenWidthHeight` : le cap du cadran analogique de
+  l'accueil se lit désormais dans `LocalWindowInfo` converti par la
+  densité (observable, se recompose au redimensionnement) ; l'orientation
+  se déduit du rapport largeur/hauteur, plus de `Configuration`.
+- `PermissionImpliesUnsupportedChromeOsHardware` : téléphonie déclarée
+  optionnelle dans le manifeste. Le motif du lot 5 (« ChromeOS non
+  ciblé ») pénalisait en réalité les tablettes et objets sans radio.
+- `ObsoleteSdkInt` et 5 `IconLauncherShape` : suppression des PNG denses
+  de l'icône, fusion de `mipmap-anydpi-v26` dans `mipmap-anydpi`, retrait
+  de `android:roundIcon` qui pointait sur le même mipmap non rond. Le
+  blocage `IconXmlAndPng` du lot 5 venait des PNG : les supprimer
+  libérait la fusion.
+
+### Baseline régénérée
+
+- Ancien fichier supprimé, AGP le régénère à la passe suivante : 2 entrées
+  seulement, trade-offs assumés et commentés — `OldTargetApi` (cible 36,
+  compileSdk 37.1 est pré-release) et `InsecureBaseConfiguration` (HTTP
+  local, variante debug uniquement).
+- `clean testDebugUnitTest assembleDebug assembleRelease lintDebug` :
+  207 tests verts, lint « No errors or warnings » (2 filtrées baseline).
+- Reproductibilité rejouée après ces changements : trois builds propres
+  au même sha256 (`bc11cced…`, 2 322 855 o).
+
+### Appareils — erratum et vérifications
+
+- Erratum : la seconde borne « API 26 » du lot 21 était en réalité
+  `lm30` (API 30), étiquette d'AVD mal relue. Depuis, le niveau d'API est
+  lu via `ro.build.version.sdk` sur chaque appareil avant conclusion.
+- L'APK release minifié (clé temporaire) est vérifié sur le vrai `lm26`
+  (API 26) : démarrage resumed, 0 `FATAL`.
+- Rôle HOME, restant du lot 21, vérifié par le moyen supporté :
+  `cmd package set-home-activity` existe aux trois bornes 26, 30 et 36
+  (l'ancienne `set-home-packageName` a disparu) ; HOME fait reprendre
+  `MainActivity` et le défaut persiste sur les trois appareils.
+- Rendu de l'icône adaptative seule (sans PNG) vérifié sur API 26 :
+  l'écran système « Select a Home app » affiche l'icône circulaire
+  complète.

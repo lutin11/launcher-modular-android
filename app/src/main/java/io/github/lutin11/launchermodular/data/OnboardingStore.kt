@@ -1,6 +1,7 @@
 package io.github.lutin11.launchermodular.data
 
 import android.content.Context
+import androidx.core.content.edit
 
 class OnboardingStore(context: Context) {
 
@@ -10,6 +11,6 @@ class OnboardingStore(context: Context) {
     fun isCompleted(): Boolean = preferences.getBoolean("completed", false)
 
     fun complete() {
-        preferences.edit().putBoolean("completed", true).apply()
+        preferences.edit { putBoolean("completed", true) }
     }
 }

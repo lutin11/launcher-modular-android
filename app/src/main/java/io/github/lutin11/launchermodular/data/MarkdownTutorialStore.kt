@@ -1,6 +1,7 @@
 package io.github.lutin11.launchermodular.data
 
 import android.content.Context
+import androidx.core.content.edit
 
 /*
  * Whether the Markdown tutorial has already been shown. Moved from
@@ -14,6 +15,6 @@ class MarkdownTutorialStore(context: Context) {
     fun hasSeen(): Boolean = preferences.getBoolean("seen", false)
 
     fun markSeen() {
-        preferences.edit().putBoolean("seen", true).apply()
+        preferences.edit { putBoolean("seen", true) }
     }
 }

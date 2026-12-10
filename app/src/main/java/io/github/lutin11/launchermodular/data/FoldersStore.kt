@@ -1,6 +1,7 @@
 package io.github.lutin11.launchermodular.data
 
 import android.content.Context
+import androidx.core.content.edit
 
 class FoldersStore(context: Context) {
     private val preferences =
@@ -9,10 +10,10 @@ class FoldersStore(context: Context) {
     fun treeUri(): String? = preferences.getString("tree_uri", null)
 
     fun saveTree(uri: String) {
-        preferences.edit().putString("tree_uri", uri).apply()
+        preferences.edit { putString("tree_uri", uri) }
     }
 
     fun clearTree() {
-        preferences.edit().remove("tree_uri").apply()
+        preferences.edit { remove("tree_uri") }
     }
 }

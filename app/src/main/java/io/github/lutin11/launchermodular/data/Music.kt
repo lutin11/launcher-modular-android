@@ -11,6 +11,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.content.edit
+import androidx.core.net.toUri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import java.io.File
@@ -86,7 +88,7 @@ class PlaylistStore(context: Context) {
             }
             array.put(JSONObject().put("name", playlist.name).put("tracks", tracks))
         }
-        preferences.edit().putString("playlists", array.toString()).apply()
+        preferences.edit { putString("playlists", array.toString()) }
     }
 
     private fun parse(raw: String): List<SavedPlaylist> {
@@ -106,7 +108,7 @@ class PlaylistStore(context: Context) {
                     continue
                 tracks.add(
                     AudioItem(
-                        uri = Uri.parse(uri),
+                        uri = uri.toUri(),
                         title = track.optString("title"),
                         artist = track.optString("artist"),
                         album = track.optString("album"),
@@ -688,6 +690,5 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
 
     override fun onCleared() {
         releasePlayer()
-        super.onCleared()
     }
 }

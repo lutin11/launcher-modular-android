@@ -253,8 +253,12 @@ pad; connection test in settings.
 
 ## 10. Assets and fonts
 
-- Launcher icon from the parent project's `assets/logo.svg` (adaptive icon
-  API 26+ plus legacy mipmaps).
+- Launcher icon from the parent project's `assets/logo.svg`: adaptive icon
+  only (`mipmap-anydpi/ic_launcher.xml` + `drawable/ic_launcher_logo.png`).
+  The legacy density mipmaps shipped by the parent project were deleted in
+  December 2026: under minSdk 26 an adaptive icon is the only form the
+  platform uses, and their presence forced lint `IconXmlAndPng` errors
+  (audit P2-7).
 - Page icons `ic_page_*` and the web-search globe come from the QML sources;
   `tools/svg_to_vectordrawable.py` regenerates them from the parent
   repository's assets (the generated VectorDrawables are committed here).
@@ -351,9 +355,11 @@ key set as the source. Fastlane metadata exists for `en-US` and `fr-FR`.
   trees produce identical unsigned APKs (verified in December 2026). The
   same protocol re-run with `minify + shrinkResources` on (audit P3-9,
   release lot, December 2026) again produced three identical APKs
-  (`7a8247ea…`, 2 348 171 bytes); the minified APK booted on-device on
-  API 36 (full onboarding) and API 26 without a fatal exception. Archive
-  `mapping.txt` with every published build.
+  (`7a8247ea…`, 2 348 171 bytes; re-checked after the baseline cleanup,
+  three identical `bc11cced…`, 2 322 855 bytes). The minified APK booted
+  on-device on API 36 (full onboarding) and API 26, and is set as the
+  default home with `cmd package set-home-activity` on API 26, 30 and 36.
+  Archive `mapping.txt` with every published build.
 - **targetSdk 36** (release lot, December 2026): the app was already
   edge-to-edge (`enableEdgeToEdge` + `safeDrawing`/`navigationBars` inset
   padding, never opted out), back navigation only uses Compose

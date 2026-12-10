@@ -7,6 +7,7 @@ import android.content.Intent
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -112,7 +113,7 @@ class NotificationFeed(context: Context) {
                     .put("posted", entry.postedAt)
             )
         }
-        preferences().edit().putString(ITEMS_KEY, array.toString()).apply()
+        preferences().edit { putString(ITEMS_KEY, array.toString()) }
     }
 
     private fun parse(raw: String): List<NotificationEntry> {

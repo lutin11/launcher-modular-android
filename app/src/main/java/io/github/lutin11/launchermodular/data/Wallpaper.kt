@@ -9,6 +9,8 @@ import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
+import androidx.core.content.edit
+import androidx.core.graphics.scale
 import kotlin.math.max
 
 enum class BackgroundMode { NONE, IMAGE, COLOR }
@@ -61,17 +63,17 @@ class WallpaperStore(context: Context) {
     }
 
     fun save(settings: BackgroundSettings) {
-        preferences.edit()
-            .putString("mode", settings.mode.name)
-            .putInt("color", settings.color)
-            .putFloat("overlay", settings.overlay)
-            .putFloat("blur", settings.blur)
-            .putString("image_uri", settings.imageUri)
-            .apply()
+        preferences.edit {
+            putString("mode", settings.mode.name)
+            putInt("color", settings.color)
+            putFloat("overlay", settings.overlay)
+            putFloat("blur", settings.blur)
+            putString("image_uri", settings.imageUri)
+        }
     }
 
     fun reset() {
-        preferences.edit().clear().apply()
+        preferences.edit { clear() }
     }
 }
 
@@ -160,8 +162,8 @@ internal fun blurWallpaper(source: Bitmap, radius: Float): Bitmap {
     val scale = 1f + radius / 5f
     val width = max(1, (source.width / scale).toInt())
     val height = max(1, (source.height / scale).toInt())
-    val small = Bitmap.createScaledBitmap(source, width, height, true)
-    val result = Bitmap.createScaledBitmap(small, source.width, source.height, true)
+    val small = source.scale(width, height)
+    val result = small.scale(source.width, source.height)
     if (small !== source && small !== result)
         small.recycle()
     return result

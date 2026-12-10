@@ -426,6 +426,31 @@ lot Weblate).
 Objectif : baseline réduite aux seuls trade-offs assumés et commentés, pour
 que lint redevienne un signal utile sur les nouveaux lots.
 
+**Statut (lot 22, 2026-12-10)** : objectif atteint, baseline régénérée à 2
+entrées (58 → 2). Corrections livrées : 46 `UseKtx` (34 `edit()` →
+`edit {}` de `core-ktx`, 10 `Uri.parse` → `toUri()`, 2
+`Bitmap.createScaledBitmap` → `scale`), `EmptySuperCall` (`Music`),
+`ConfigurationScreenWidthHeight` (cadran analogique de l'accueil : capteur
+de taille lu via `LocalWindowInfo` + densité, plus observable que
+`Configuration`), `PermissionImpliesUnsupportedChromeOsHardware`
+(téléphonie déclarée `required="false"` : l'app s'installe désormais
+sans téléphone, les widgets appel/SMS restant simplement indisponibles —
+le motif « non ciblé » du lot 5 ne justifiait pas de se priver des
+tablettes), `ObsoleteSdkInt` et
+les 5 `IconLauncherShape` (les PNG denses `mipmap-*/ic_launcher.png` sont
+supprimés — non ronds, c'est exactement ce que signalait lint, et caducs
+depuis l'adaptative —
+et `mipmap-anydpi-v26` fusionné dans `mipmap-anydpi` : ce que le lot 5
+avait tenté et bloqué par `IconXmlAndPng` ; c'est la suppression des PNG
+qui débloquait la fusion). Restent les deux trade-offs commentés :
+`OldTargetApi` (cible 36, dernière version stable testable — compileSdk
+37.1 est pré-release) et `InsecureBaseConfiguration` (HTTP local en debug
+seulement). `android:roundIcon` supprimé du manifeste : sous API 26+,
+l'adaptative fournit la forme ronde, l'attribut pointait sur le même
+mipmap non rond ; rendu vérifié sur API 26 et 36 (screenshot sélecteur
+d'accueil, icône circulaire correcte).
+
+
 ### P3-8 — Thème : sombre uniquement, sans `values-night` — effort S/M
 
 Hérité du design d'origine, mais le guide recommande de supporter le mode
@@ -478,7 +503,17 @@ Reproductibilité rejouée config activée : trois builds propres au même
 sha256 (`7a8247ea…`, targetSdk 36 inclus), APK 2 348 171 o (−71 %). Runtime
 vérifié sur l'APK minifié signé d'une clé temporaire : démarrage complet
 (onboarding → sélection des pages → accueil) sur API 36, démarrage sans
-`FATAL` sur API 26. Publication : archiver `mapping.txt` avec l'APK signé.
+`FATAL` sur la seconde borne. Publication : archiver `mapping.txt` avec
+l'APK signé.
+
+**Erratum + suite (lot 22, 2026-12-10)** : la « seconde borne » du lot 21
+était en réalité `lm30` (API 30), pas API 26 — erreur d'étiquetage relevée
+en vérifiant `ro.build.version.sdk` par appareil. L'APK minifié (lot 22,
+même clé temporaire) a été vérifié depuis sur le vrai `lm26` (API 26) :
+démarrage resumed sans `FATAL`. Rôle HOME également vérifié par le moyen
+supporté, `cmd package set-home-activity`, sur les trois bornes 26, 30 et
+36 : HOME fait reprendre `MainActivity`, défaut persistant. La limite « le
+rôle HOME n'est pas vérifié » du lot 21 est donc levée.
 
 ### P3-10 — 31 `catch (Exception)` silencieux — effort S
 

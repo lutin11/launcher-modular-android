@@ -1,6 +1,7 @@
 package io.github.lutin11.launchermodular.data
 
 import android.content.Context
+import androidx.core.content.edit
 import java.io.IOException
 import java.security.MessageDigest
 import java.util.Locale
@@ -63,12 +64,12 @@ class TvheadendStore(context: Context) {
     )
 
     fun save(settings: TvheadendSettings) {
-        preferences.edit()
-            .putString("base_url", settings.baseUrl)
-            .putString("user", settings.user)
-            .putString("password", settings.password)
-            .putInt("max_channels", settings.maxChannels)
-            .apply()
+        preferences.edit {
+            putString("base_url", settings.baseUrl)
+            putString("user", settings.user)
+            putString("password", settings.password)
+            putInt("max_channels", settings.maxChannels)
+        }
     }
 }
 

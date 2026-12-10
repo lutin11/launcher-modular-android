@@ -51,6 +51,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.net.toUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import io.github.lutin11.launchermodular.NotificationEntry
@@ -419,7 +420,7 @@ internal fun ContactAvatar(contact: ContactEntry, size: Int) {
         val loaded = withContext(Dispatchers.IO) {
             contact.photoUri?.let { uri ->
                 runCatching {
-                    context.contentResolver.openInputStream(Uri.parse(uri))?.use { stream ->
+                    context.contentResolver.openInputStream(uri.toUri())?.use { stream ->
                         BitmapFactory.decodeStream(stream)?.asImageBitmap()
                     }
                 }.getOrNull()
@@ -465,7 +466,7 @@ private fun InitialAvatar(name: String, size: Int) {
 internal fun dial(context: Context, number: String) {
     try {
         context.startActivity(
-            Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(number)))
+            Intent(Intent.ACTION_DIAL, ("tel:" + Uri.encode(number)).toUri())
         )
     } catch (error: ActivityNotFoundException) {
         // No dialer.

@@ -1,6 +1,7 @@
 package io.github.lutin11.launchermodular.data
 
 import android.content.Context
+import androidx.core.content.edit
 
 data class HomeSettings(
     val showClock: Boolean = true,
@@ -73,25 +74,25 @@ class HomeSettingsStore(context: Context) {
     )
 
     fun save(settings: HomeSettings) {
-        preferences.edit()
-            .putBoolean("show_clock", settings.showClock)
-            .putBoolean("show_weather", settings.showWeather)
-            .putBoolean("show_alarms", settings.showAlarms)
-            .putBoolean("show_calls", settings.showCalls)
-            .putBoolean("show_messages", settings.showMessages)
-            .putBoolean("show_calendar", settings.showCalendar)
-            .putBoolean("show_notifications", settings.showNotifications)
-            .putBoolean("show_favorite_contacts", settings.showFavoriteContacts)
-            .putBoolean("show_favorite_apps", settings.showFavoriteApps)
-            .putBoolean("show_all_apps", settings.showAllApps)
-            .putInt("items_per_widget", settings.itemsPerWidget)
-            .putBoolean("analog_clock", settings.analogClock)
-            .putString("weather_api_key", settings.weatherApiKey)
-            .putString("weather_city", settings.weatherCity)
-            .putBoolean("weather_imperial", settings.imperialUnits)
-            .putString("weather_icon_style", settings.weatherIconStyle)
-            .putString("search_engine", settings.searchEngine)
-            .putStringSet("favorite_apps", settings.favoriteApps)
-            .apply()
+        preferences.edit {
+            putBoolean("show_clock", settings.showClock)
+            putBoolean("show_weather", settings.showWeather)
+            putBoolean("show_alarms", settings.showAlarms)
+            putBoolean("show_calls", settings.showCalls)
+            putBoolean("show_messages", settings.showMessages)
+            putBoolean("show_calendar", settings.showCalendar)
+            putBoolean("show_notifications", settings.showNotifications)
+            putBoolean("show_favorite_contacts", settings.showFavoriteContacts)
+            putBoolean("show_favorite_apps", settings.showFavoriteApps)
+            putBoolean("show_all_apps", settings.showAllApps)
+            putInt("items_per_widget", settings.itemsPerWidget)
+            putBoolean("analog_clock", settings.analogClock)
+            putString("weather_api_key", settings.weatherApiKey)
+            putString("weather_city", settings.weatherCity)
+            putBoolean("weather_imperial", settings.imperialUnits)
+            putString("weather_icon_style", settings.weatherIconStyle)
+            putString("search_engine", settings.searchEngine)
+            putStringSet("favorite_apps", settings.favoriteApps)
+        }
     }
 }

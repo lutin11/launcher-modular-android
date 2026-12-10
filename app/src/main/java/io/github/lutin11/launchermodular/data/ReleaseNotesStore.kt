@@ -1,6 +1,7 @@
 package io.github.lutin11.launchermodular.data
 
 import android.content.Context
+import androidx.core.content.edit
 
 class ReleaseNotesStore(context: Context) {
 
@@ -10,6 +11,6 @@ class ReleaseNotesStore(context: Context) {
     fun lastSeen(): String? = preferences.getString("last_seen_version", null)
 
     fun markSeen(version: String) {
-        preferences.edit().putString("last_seen_version", version).apply()
+        preferences.edit { putString("last_seen_version", version) }
     }
 }

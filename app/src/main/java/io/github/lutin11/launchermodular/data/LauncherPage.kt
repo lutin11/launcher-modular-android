@@ -1,6 +1,7 @@
 package io.github.lutin11.launchermodular.data
 
 import android.content.Context
+import androidx.core.content.edit
 import java.util.UUID
 
 enum class PageType(val key: String) {
@@ -55,13 +56,13 @@ class PageRepository(context: Context) {
 
     fun savePages(pages: List<LauncherPage>) {
         val encoded = pages.joinToString(",") { "${it.id}|${it.type.key}" }
-        preferences.edit().putString(KEY_PAGES, encoded).apply()
+        preferences.edit { putString(KEY_PAGES, encoded) }
     }
 
     fun loadCurrentPage(): Int = preferences.getInt(KEY_CURRENT_PAGE, 0)
 
     fun saveCurrentPage(index: Int) {
-        preferences.edit().putInt(KEY_CURRENT_PAGE, index).apply()
+        preferences.edit { putInt(KEY_CURRENT_PAGE, index) }
     }
 
     private companion object {

@@ -1,6 +1,7 @@
 package io.github.lutin11.launchermodular.data
 
 import android.content.Context
+import androidx.core.content.edit
 import io.github.lutin11.launchermodular.AppLog
 import org.json.JSONArray
 import org.json.JSONObject
@@ -52,7 +53,7 @@ class TodoStore(context: Context) {
                     .put("createdAt", todo.createdAt)
             )
         }
-        preferences.edit().putString("todos", array.toString()).apply()
+        preferences.edit { putString("todos", array.toString()) }
     }
 
     fun create(name: String): Todo =

@@ -1,6 +1,7 @@
 package io.github.lutin11.launchermodular.data
 
 import android.content.Context
+import androidx.core.content.edit
 import io.github.lutin11.launchermodular.AppLog
 import org.json.JSONObject
 
@@ -45,15 +46,15 @@ class NextcloudAccountStore(context: Context) {
     }
 
     fun save(account: NextcloudAccount) {
-        preferences.edit()
-            .putString("url", account.url)
-            .putString("user", account.user)
-            .putString("password", account.password)
-            .apply()
+        preferences.edit {
+            putString("url", account.url)
+            putString("user", account.user)
+            putString("password", account.password)
+        }
     }
 
     fun clear() {
-        preferences.edit().clear().apply()
+        preferences.edit { clear() }
     }
 }
 
@@ -70,10 +71,10 @@ class PageConfigStore(context: Context) {
     }
 
     fun save(pageId: String, config: JSONObject) {
-        preferences.edit().putString(pageId, config.toString()).apply()
+        preferences.edit { putString(pageId, config.toString()) }
     }
 
     fun remove(pageId: String) {
-        preferences.edit().remove(pageId).apply()
+        preferences.edit { remove(pageId) }
     }
 }

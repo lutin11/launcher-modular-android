@@ -1,6 +1,7 @@
 package io.github.lutin11.launchermodular.data
 
 import android.content.Context
+import androidx.core.content.edit
 import io.github.lutin11.launchermodular.AppLog
 import org.json.JSONArray
 import org.json.JSONObject
@@ -56,7 +57,7 @@ class RssStore(context: Context) {
                     .put("title", it.title)
             )
         }
-        preferences.edit().putString("feeds", array.toString()).apply()
+        preferences.edit { putString("feeds", array.toString()) }
     }
 
     /**
