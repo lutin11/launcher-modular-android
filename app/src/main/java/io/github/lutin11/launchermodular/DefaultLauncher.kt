@@ -30,7 +30,15 @@ fun requestDefaultLauncher(context: Context) {
         if (requestHomeRole(context))
             return
     }
+    openHomeSettings(context)
+}
 
+/**
+ * Opens the Android home settings, where the user can pick another launcher.
+ * Android has no API to release the home role programmatically, so this is
+ * the only way to turn the setting off.
+ */
+fun openHomeSettings(context: Context) {
     val homeSettings = Intent(Settings.ACTION_HOME_SETTINGS)
     if (context.launchSafely(homeSettings))
         return

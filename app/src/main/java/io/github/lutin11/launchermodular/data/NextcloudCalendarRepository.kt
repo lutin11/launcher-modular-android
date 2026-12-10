@@ -115,7 +115,8 @@ class NextcloudCalendarRepository(
         description: String,
         location: String,
         start: Long,
-        end: Long
+        end: Long,
+        allDay: Boolean = false
     ): Result<Boolean> = withContext(Dispatchers.IO) {
         runCatching {
             NextcloudCalendarClient(
@@ -128,7 +129,8 @@ class NextcloudCalendarRepository(
                 description = description,
                 location = location,
                 start = start,
-                end = end
+                end = end,
+                allDay = allDay
             )
         }
     }

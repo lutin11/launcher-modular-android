@@ -54,9 +54,10 @@ network clients and caches under `data/`.
 | `ui/HomeSearch.kt` | Search results (apps, contacts, web, inline calculator). |
 | `ui/HomeClockWeather.kt` | Clock widget (analog and digital) and weather card. |
 | `ui/HomeWidgets.kt` | Calls, messages, events, notifications and contacts widget entries, permission rows. |
-| `ui/HomeSettingsScreen.kt` | Home settings screen: background, search engine, widgets, clock style, item counts, weather, favourites, permission status. |
+| `ui/HomeSettingsScreen.kt` | Home settings screen: background, search engine, widgets, clock style, item counts, weather, favourites, permission status, settings export/import. |
 | `ui/HomeViewModel.kt` | Home data: apps, contacts, calls, messages, events, notifications, weather fetch. |
 | `data/HomeSettings.kt` | Persisted Home settings (background, search engine, widgets, clock style, item counts, weather, favourites). |
+| `data/SettingsBackup.kt` | JSON export and restore of every `launcher_*` preference file. |
 | `data/Wallpaper.kt` | Background for every screen: photo (document picker, full-bleed with EXIF rotation), colour or default, dimming overlay and downscale/upscale blur (works below API 31, no RenderScript). |
 | `data/Calculator.kt` | Single-line arithmetic for the search bar. |
 | `data/Alarms.kt` | Shared system alarm intents (`SET_ALARM`, alarm list). |

@@ -132,26 +132,25 @@ class NextcloudCalendarViewModel(
         _state.value = _state.value.copy(newEventSlot = null, createEventError = null)
     }
 
-    /** PUTs the event; on success appends it locally then reloads. */
+    /**
+     * PUTs the event; on success appends it locally then reloads. The dialog
+     * supplies the resolved epoch bounds so a custom range and a whole-day
+     * event share the same path.
+     */
     fun createEvent(
         calendar: NcCalendar,
         title: String,
         location: String,
         description: String,
-        slot: CalendarSlot,
-        durationMinutes: Int
+        start: Long,
+        end: Long,
+        allDay: Boolean
     ) {
-        val zone = ZoneId.systemDefault()
-        val start = slot.day.atStartOfDay(zone)
-            .plusMinutes(slot.startMinutes.toLong())
-            .toInstant()
-            .toEpochMilli()
-        val end = start + durationMinutes * 60_000L
         val endpoint = _state.value.endpoint
         viewModelScope.launch {
             _state.value = _state.value.copy(creatingEvent = true, createEventError = null)
             val result = repository.createEvent(
-                endpoint, calendar, title, description, location, start, end
+                endpoint, calendar, title, description, location, start, end, allDay
             )
             _state.value = _state.value.copy(creatingEvent = false)
             result.onSuccess { success ->
@@ -163,7 +162,7 @@ class NextcloudCalendarViewModel(
                             location = location,
                             start = start,
                             end = end,
-                            allDay = false,
+                            allDay = allDay,
                             calendarName = calendar.name
                         )).sortedBy { it.start },
                         newEventSlot = null
