@@ -4,7 +4,9 @@ Fichier de reprise en cas d'interruption. Mis à jour à chaque étape.
 
 ## Demande en cours (modale d'événement + icônes des chaînes TV)
 
-Branche `feature/grilles-tv` partie de `origin/avancement` (PR #9).
+Branche `feature/avancement` partie de `develop` (merge PR #9) ; PR #10
+ouverte vers `develop`, CI verte sur `af2a49c`, re-passant sur `61db7f1`.
+Revue externe en attente — écouté via `gh event listen`.
 
 - Modale de création d'événement Nextcloud : `dismissOnClickOutside =
   false` — un clic hors de la fenêtre ne jette plus le brouillon ; Retour
@@ -27,8 +29,8 @@ Branche `feature/grilles-tv` partie de `origin/avancement` (PR #9).
   nom reste du texte réel visible et agrandissable.
 - Docs : `docs/work/grilles-tv/` créé ; règle ajoutée à
   `docs/work/calendrier-evenements/`.
-- Vérifié : 220 tests JVM, 0 échec ; `lintDebug` sans nouveau signal (2
-  trade-offs en baseline) ; `assembleDebug` produit. Non poussé.
+- Vérifié : 222 tests JVM, 0 échec ; `lintDebug` sans nouveau signal (2
+  trade-offs en baseline) ; `assembleDebug` produit. Poussé sur la PR.
 
 ## Demande antérieure (audit architectural terminé — publication en attente)
 
