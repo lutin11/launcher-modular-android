@@ -12,3 +12,7 @@
 - 2026-12-10 : export via `CreateDocument`, import via `OpenDocument`, avec
   confirmation, avertissement sur les secrets et recréation de l'activité.
 - 2026-12-10 : tests de round-trip et de refus ajoutés.
+- 2026-12-10 : revue — l'export emporte les uri `content://` du fond
+  d'écran ; restaurées sans l'autorisation d'origine (autre installation),
+  elles sont inutilisables et la lecture retombe sur le fond par défaut
+  (`runCatching` dans `Wallpaper.kt`).

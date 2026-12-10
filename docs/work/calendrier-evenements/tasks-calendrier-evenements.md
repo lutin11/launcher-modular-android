@@ -8,4 +8,5 @@
 - [x] Étendre le client CalDAV à la journée entière.
 - [x] Ajouter les chaînes EN/FR.
 - [x] Ajouter un test CalDAV journée entière.
+- [x] Ajouter un test du créneau par défaut de la barre d'ajout.
 - [x] Vérifier par `testDebugUnitTest`, `assembleDebug` et `lintDebug`.

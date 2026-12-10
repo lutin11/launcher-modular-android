@@ -13,3 +13,5 @@
   ligne (`FlowRow`) et la fin doit suivre le début.
 - 2026-12-10 : le client CalDAV écrit des valeurs DATE pour un événement
   journalier, en UTC comme le lecteur ICS ; test ajouté.
+- 2026-12-10 : revue — le créneau par défaut a son test JVM ; le sélecteur
+  d'heure s'ouvre dans une zone qui défile pour les petits écrans.
