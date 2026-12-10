@@ -70,6 +70,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.DialogProperties
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -579,6 +580,9 @@ private fun NewCalendarEventDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        // A stray tap outside must not throw away the drafted event; the
+        // back gesture and the Cancel button still close the dialog.
+        properties = DialogProperties(dismissOnClickOutside = false),
         title = { Text(stringResource(R.string.calendar_new_event)) },
         text = {
             Column(

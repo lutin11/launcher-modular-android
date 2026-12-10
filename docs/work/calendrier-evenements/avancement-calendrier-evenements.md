@@ -15,3 +15,6 @@
   journalier, en UTC comme le lecteur ICS ; test ajouté.
 - 2026-12-10 : revue — le créneau par défaut a son test JVM ; le sélecteur
   d'heure s'ouvre dans une zone qui défile pour les petits écrans.
+- 2026-12-10 : demande utilisateur — un clic hors de la fenêtre de création
+  ne doit plus fermer celle-ci ; `dismissOnClickOutside = false`, le
+  bouton Retour et « Annuler » ferment toujours.

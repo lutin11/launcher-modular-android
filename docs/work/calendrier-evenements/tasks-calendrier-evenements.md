@@ -9,4 +9,5 @@
 - [x] Ajouter les chaînes EN/FR.
 - [x] Ajouter un test CalDAV journée entière.
 - [x] Ajouter un test du créneau par défaut de la barre d'ajout.
+- [x] Empêcher la fermeture au clic hors de la fenêtre de création.
 - [x] Vérifier par `testDebugUnitTest`, `assembleDebug` et `lintDebug`.
