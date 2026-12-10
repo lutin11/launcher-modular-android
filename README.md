@@ -75,7 +75,7 @@ home application.
 ## Build
 
 Requirements: Android 8.0 (API 26) or newer on the device, JDK 17, Android
-SDK `platform-tools`, `platforms;android-35` and `build-tools;35.0.0`. From
+SDK `platform-tools`, `platforms;android-37.1` and `build-tools;36.0.0`. From
 this directory:
 
 ```
@@ -92,6 +92,10 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 Then choose **Launcher Modular** when Android asks for the home application,
 or in Settings → Applications → Default applications → Home app.
 
+Checks run on every pull request, locally with
+`./gradlew testDebugUnitTest lintDebug` (JVM tests: Robolectric simulates the
+Android framework, so no device or emulator is needed).
+
 The release build is prepared for reproducible builds (F-Droid); the recipe
 and the release procedure are described in
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) §12.
@@ -100,10 +104,13 @@ and the release procedure are described in
 
 Issues and merge requests:
 [github.com/lutin11/launcher-modular-android](https://github.com/lutin11/launcher-modular-android).
-Translations: the user interface strings live in
-`app/src/main/res/values/strings.xml` (English default) and
-`app/src/main/res/values-fr/strings.xml` (French); store metadata in
-`fastlane/metadata/android/`. The Ubuntu Touch original is translated on
+Translations: the interface is translated on
+[Weblate](https://hosted.weblate.org) — the project, its components and the
+pull-request workflow are described in
+[docs/WEBLATE.md](docs/WEBLATE.md) (project creation pending). The user
+interface strings live in `app/src/main/res/values/strings.xml` (English
+source) and `app/src/main/res/values-fr/strings.xml` (French); store metadata
+in `fastlane/metadata/android/`. The Ubuntu Touch original is translated on
 [Weblate](https://hosted.weblate.org/projects/ubports/launcher-modular/).
 
 ## Provenance

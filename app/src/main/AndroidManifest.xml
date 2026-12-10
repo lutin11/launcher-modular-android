@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
@@ -17,6 +18,14 @@
          system clock application. This is a normal permission. -->
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
 
+    <!-- READ_CALL_LOG and READ_SMS imply telephony hardware, which would
+         keep the launcher off tablets and Wi-Fi devices: declare the
+         feature optional, the call and message widgets simply stay
+         unavailable there. -->
+    <uses-feature
+        android:name="android.hardware.telephony"
+        android:required="false" />
+
     <uses-feature
         android:name="android.software.home_screen"
         android:required="true" />
@@ -28,13 +37,19 @@
         </intent>
     </queries>
 
+    <!-- Predictive back (targetSdk 36): enableOnBackInvokedCallback is a
+         no-op below API 33 and the targetSdk 36 default is already "true";
+         declaring it keeps the intent explicit for readers and for Android
+         13+ devices. -->
     <application
+        android:name=".LauncherApplication"
         android:allowBackup="true"
+        android:enableOnBackInvokedCallback="true"
+        tools:ignore="UnusedAttribute"
         android:fullBackupContent="@xml/backup_rules"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
-        android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
         android:theme="@style/Theme.LauncherModular"
         android:usesCleartextTraffic="true">

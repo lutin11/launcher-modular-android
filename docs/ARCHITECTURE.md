@@ -13,9 +13,13 @@ the source of truth for the Android app.
 
 ## 1. Stack
 
-- Kotlin 2.0, Jetpack Compose (Material 2), single Gradle module `:app`.
-- `minSdk 26` (Android 8.0), `targetSdk`/`compileSdk 35`, AGP 8.7, Gradle 8.10, JDK 17.
-- No NDK, no native code; R8 is disabled (the release APK is unminimized).
+- Kotlin 2.5 (embedded in AGP), Jetpack Compose (Material 3), single Gradle
+  module `:app`.
+- `minSdk 26` (Android 8.0), `targetSdk` 36, `compileSdk` 37.1, AGP 9.5,
+  Gradle 9.9, JDK 17.
+- No NDK, no native code; R8 is enabled with resource shrinking (audit
+  P3-9): the release APK is minified, so `mapping.txt` must be archived
+  with every published build to read obfuscated crash traces.
 - UI text is French and English only (§11).
 - Network access with OkHttp (WebDAV needs `MKCOL`/`PROPFIND`, which Android's
   `HttpURLConnection` rejects).
@@ -23,69 +27,80 @@ the source of truth for the Android app.
 ## 2. Module map
 
 All Kotlin code lives in `app/src/main/java/io/github/lutin11/launchermodular/`.
+The shell sits at the package root, screens and widgets under `ui/`, stores,
+network clients and caches under `data/`.
 
-**Shell and lifecycle**
+**Shell and lifecycle** (package root unless prefixed)
 
 | File | Role |
 | --- | --- |
 | `MainActivity.kt` | Entry point: theme, wallpaper, chooses Onboarding or the pager. |
-| `LauncherApp.kt` | Horizontal pager, page bar, page-management dialog, settings screen, application drawer. |
-| `LauncherPage.kt` | `PageType` enum (the persisted page keys) and page dispatch. |
+| `LauncherApp.kt` | Horizontal pager, page bar, `launchApp`/`openAppInfo`. |
 | `LauncherViewModel.kt` | Ordered page list, add/reorder/remove, persisted. |
-| `LauncherTheme.kt` | Compose theme, Lomiri orange accent. |
-| `Onboarding.kt` | Three-step welcome (concepts, Home features, page selection + optional Nextcloud account); `OnboardingStore` keeps the completed flag. |
-| `InfoPages.kt` | Help, What's new (`RELEASE_NOTES`, `ReleaseNotesStore`), About, Contributors. |
 | `DefaultLauncher.kt` | "Set as default launcher": `RoleManager` on API 29+, system Home settings below. |
+| `NotificationListener.kt` | `NotificationListenerService` feeding the notifications widget. |
+| `AppLog.kt` | Debug-only funnel for the errors the app swallows on purpose (§13). |
+| `ui/LauncherTheme.kt` | Compose theme, Lomiri orange accent. |
+| `ui/AppDrawer.kt` | All-applications drawer and application tile. |
+| `ui/ManagePages.kt` | Page-management dialog, page labels and icons (`pageTypeLabel`, `pageIconRes`). |
+| `ui/Onboarding.kt` | Three-step welcome (concepts, Home features, page selection + optional Nextcloud account); `data/OnboardingStore.kt` keeps the completed flag. |
+| `ui/InfoPages.kt` | Help, What's new (`RELEASE_NOTES`, `data/ReleaseNotesStore.kt`), About, Contributors. |
 
 **Home**
 
 | File | Role |
 | --- | --- |
-| `HomePage.kt` | Search bar (apps, contacts, web, inline calculator), clock, weather, two-column widgets, favourites, all-applications grid. |
-| `HomeViewModel.kt` | Home data: apps, contacts, calls, messages, events, notifications, weather fetch. |
-| `HomeSettings.kt` | Home settings screen: background, search engine, widgets, clock style, item counts, weather, favourites, permission status. |
-| `Wallpaper.kt` | Background for every screen: photo (document picker, full-bleed with EXIF rotation), colour or default, dimming overlay and downscale/upscale blur (works below API 31, no RenderScript). |
-| `Calculator.kt` | Single-line arithmetic for the search bar. |
-| `NotificationListener.kt` | `NotificationListenerService` feeding the notifications widget. |
-| `Alarms.kt` | Shared system alarm intents (`SET_ALARM`, alarm list). |
-| `CalendarIntents.kt` | Open an event in the system calendar application. |
+| `ui/HomePage.kt` | Home composition: clock/weather column, two-column widgets, favourites, all-applications grid. |
+| `ui/HomeSearch.kt` | Search results (apps, contacts, web, inline calculator). |
+| `ui/HomeClockWeather.kt` | Clock widget (analog and digital) and weather card. |
+| `ui/HomeWidgets.kt` | Calls, messages, events, notifications and contacts widget entries, permission rows. |
+| `ui/HomeSettingsScreen.kt` | Home settings screen: background, search engine, widgets, clock style, item counts, weather, favourites, permission status. |
+| `ui/HomeViewModel.kt` | Home data: apps, contacts, calls, messages, events, notifications, weather fetch. |
+| `data/HomeSettings.kt` | Persisted Home settings (background, search engine, widgets, clock style, item counts, weather, favourites). |
+| `data/Wallpaper.kt` | Background for every screen: photo (document picker, full-bleed with EXIF rotation), colour or default, dimming overlay and downscale/upscale blur (works below API 31, no RenderScript). |
+| `data/Calculator.kt` | Single-line arithmetic for the search bar. |
+| `data/Alarms.kt` | Shared system alarm intents (`SET_ALARM`, alarm list). |
+| `data/CalendarIntents.kt` | Open an event in the system calendar application. |
 
 **Persistence and stores** (all `SharedPreferences` unless stated)
 
 | File | Store / key prefix |
 | --- | --- |
-| `PageCache.kt` | Disk cache used by the Nextcloud calendar and RSS pages. |
-| `NotesStore.kt` / `NotesSync.kt` | Notes content; WebDAV sync of `.md` files. |
-| `TodoStore.kt` | Todo list. |
-| `NextcloudAccountStore.kt` | Shared Nextcloud account (URL, user, app password) used by Notes, Nextcloud folders and Nextcloud calendar. |
+| `data/PageCache.kt` | In-memory display cache shared by the calendar, folders and media pages; a container instance (audit pattern C). |
+| `ui/Refreshable.kt` | The `RefreshableBox` that drives pull-to-refresh. |
+| `data/RssStore.kt` | RSS feed list and article cache file. |
+| `data/NotesStore.kt` / `data/NotesSync.kt` | Notes content; WebDAV sync of `.md` files. |
+| `data/TodoStore.kt` | Todo list. |
+| `data/NextcloudAccountStore.kt` | Shared Nextcloud account (URL, user, app password) used by Notes, Nextcloud folders and Nextcloud calendar. |
+| `data/LauncherPage.kt` | `PageType` enum (the persisted page keys), `LauncherPage` and `PageRepository`. |
 
 **Pages** (one screen per `PageType`)
 
 | Page key | File(s) | Backend |
 | --- | --- | --- |
-| `home` | `HomePage.kt` | system providers, OpenWeatherMap |
-| `clock` | `ClockPage.kt`, `ClockSettings.kt` | DSEG7 fonts (§10), system alarms |
-| `notes` | Notes page in `LauncherApp.kt` | local + Nextcloud WebDAV |
-| `nextcloud_folders` | `NextcloudFoldersPage.kt`, `NextcloudFolders.kt` | WebDAV |
-| `nextcloud_calendar` | `NextcloudCalendarPage.kt`, `NextcloudCalendarViews.kt` | CalDAV |
-| `calendar` | `CalendarPage.kt` | `CalendarContract.Instances` |
-| `todo` | `TodoPage.kt` | local |
-| `rss` | `RssPage.kt` | RSS/Atom fetch + disk cache |
-| `music` | `MusicPage.kt`, `Music.kt` | `Music` directory scan, `MediaPlayer` |
-| `videos` | `MediaPages.kt` | MediaStore, external player |
-| `picture` | `MediaPages.kt`, `Thumbnails.kt` | MediaStore, LRU thumbnail cache |
-| `folders` | `FoldersPage.kt` | Storage Access Framework |
-| `tv_guide` | `TvGuidePage.kt`, `TvGuide.kt` | XMLTV (XML/GZIP/ZIP) |
-| `kodi` | `KodiPage.kt`, `Kodi.kt` | Kodi JSON-RPC |
-| `tvheadend` | `TvheadendPage.kt`, `Tvheadend.kt` | Tvheadend HTTP API (Digest) |
+| `home` | `ui/HomePage.kt`, `ui/HomeSearch.kt`, `ui/HomeClockWeather.kt`, `ui/HomeWidgets.kt` | system providers, OpenWeatherMap |
+| `clock` | `ui/ClockPage.kt`, `data/ClockSettings.kt` | DSEG7 fonts (§10), system alarms |
+| `notes` | `ui/NotesPage.kt`, `ui/NotesViewModel.kt`, `ui/NotesSettings.kt`, `ui/NoteEditor.kt`, `data/NotesRepository.kt` | local + Nextcloud WebDAV |
+| `nextcloud_folders` | `ui/NextcloudFoldersPage.kt`, `ui/NextcloudFoldersViewModel.kt`, `data/NextcloudFolders.kt`, `data/NextcloudFoldersRepository.kt`, `data/NextcloudFoldersCache.kt` | WebDAV |
+| `nextcloud_calendar` | `ui/NextcloudCalendarPage.kt`, `ui/NextcloudCalendarViews.kt`, `ui/NextcloudCalendarViewModel.kt`, `data/NextcloudCalendarClient.kt`, `data/NextcloudCalendarRepository.kt`, `data/NextcloudCalendarCache.kt` | CalDAV |
+| `calendar` | `ui/CalendarPage.kt`, `data/CalendarSettings.kt` | `CalendarContract.Instances` |
+| `todo` | `ui/TodoPage.kt`, `ui/TodoViewModel.kt` | local |
+| `rss` | `ui/RssPage.kt`, `ui/RssViewModel.kt`, `data/RssStore.kt`, `data/RssRepository.kt`, `data/RssParsing.kt` | RSS/Atom fetch + disk cache |
+| `music` | `ui/MusicPage.kt`, `data/Music.kt` | `Music` directory scan, `MediaPlayer` |
+| `videos` | `ui/MediaPages.kt` | MediaStore, external player |
+| `picture` | `ui/MediaPages.kt`, `data/Thumbnails.kt` | MediaStore, LRU thumbnail cache |
+| `folders` | `ui/FoldersPage.kt`, `data/FoldersStore.kt` | Storage Access Framework |
+| `tv_guide` | `ui/TvGuidePage.kt`, `ui/TvGuideViewModel.kt`, `data/TvGuide.kt` | XMLTV (XML/GZIP/ZIP) |
+| `kodi` | `ui/KodiPage.kt`, `ui/KodiViewModel.kt`, `data/Kodi.kt`, `data/KodiRepository.kt` | Kodi JSON-RPC |
+| `tvheadend` | `ui/TvheadendPage.kt`, `ui/TvheadendViewModel.kt`, `data/Tvheadend.kt`, `data/TvheadendRepository.kt`, `data/TvheadendCache.kt` | Tvheadend HTTP API (Digest) |
 
 **Shared utilities**
 
 | File | Role |
 | --- | --- |
-| `Markdown.kt` | Markdown subset renderer (headings, lists, task lists, bold, italic, strikethrough, inline/fenced code, tables, quotes, rules, links; no images or nested lists) and the syntax tutorial. |
-| `NetworkGuard.kt` | `SameHostRedirectGuard` (§9). |
-| `Thumbnails.kt` | Shared in-memory LRU thumbnail cache (1/8 of the heap, system thumbnail on API 29+, sampled decode below, at most four concurrent decodes). |
+| `ui/Markdown.kt` | Markdown subset renderer (headings, lists, task lists, bold, italic, strikethrough, inline/fenced code, tables, quotes, rules, links; no images or nested lists) and the syntax tutorial. |
+| `data/NetworkGuard.kt` | `SameHostRedirectGuard` (§9). |
+| `data/Thumbnails.kt` | Shared in-memory LRU thumbnail cache (1/8 of the heap, system thumbnail on API 29+, sampled decode below, at most four concurrent decodes). |
 
 ## 3. Shell and page contract
 
@@ -103,6 +118,49 @@ All Kotlin code lives in `app/src/main/java/io/github/lutin11/launchermodular/`.
   example the Nextcloud calendar endpoint, user, password and calendar
   selection) are stored per page id, so two pages of the same type can point
   at different servers.
+- **State and the container** (audit P1-2, converging). `LauncherApplication`
+  owns a lazy `AppContainer` (`data/AppContainer.kt`): stores, OkHttp clients
+  and repositories, one instance each, no Hilt (a HOME must stay light at
+  cold start, no KSP in the build). A migrated page resolves the container
+  with `appContainer(context)`, obtains its ViewModel through the container
+  factory, and renders `StateFlow<UiState>`; only purely visual state (scroll
+  position, open dialogs, text drafts) stays in `remember`. A migrated page
+  = ViewModel + `StateFlow` + a repository a JVM test can build. Done:
+  Todo (local pattern, `ui/TodoViewModel.kt`); RSS (network pattern:
+  `data/RssRepository.kt` + `ui/RssViewModel.kt`, store and parsing in
+  `data/RssStore.kt` and `data/RssParsing.kt`); Notes (store + remote
+  sync: `data/NotesRepository.kt` + `ui/NotesViewModel.kt`, with
+  `MarkdownTutorialStore` moved to `data/`); Kodi (saved servers +
+  polling: `data/KodiRepository.kt` + `ui/KodiViewModel.kt` — the
+  three-second loop stays with the composable because the ViewModel
+  outlives the page); Nextcloud folders (shared account + listing cache:
+  `data/NextcloudFoldersRepository.kt` + `ui/NextcloudFoldersViewModel.kt`,
+  the page's listing cache moved from a global `object` to the container
+  instance `data/NextcloudFoldersCache.kt`, the first step of the audit's
+  pattern C); Tvheadend (saved server + HTTP: `data/TvheadendRepository.kt`
+  + `ui/TvheadendViewModel.kt`, the guide cache likewise moved from a
+  global `object` to the container instance `data/TvheadendCache.kt`);
+  Nextcloud calendar (shared account + events cache:
+  `data/NextcloudCalendarRepository.kt` +
+  `ui/NextcloudCalendarViewModel.kt`, the CalDAV client and the cache
+  moved to `data/` and the cache became the container instance
+  `data/NextcloudCalendarCache.kt`, third step of pattern C); XMLTV guide
+  (saved source + guide parsed from disk: `ui/TvGuideViewModel.kt` over
+  the pre-existing `data/TvGuide.kt`, whose repository is now held by the
+  container and exposes its store to the page). The three small local
+  stores (folders tree, clock style, calendar filters) moved to `data/`
+  and to the container, and `LauncherApp` itself now takes its page list,
+  release notes, onboarding, wallpaper and page configs from the
+  container: no screen builds a store in the composition anymore
+  (`remember { Store(context) }`: zero), and the last two global mutable
+  objects became container instances too: `data/PageCache.kt` serves the
+  calendar, folders and media pages, and `NotificationFeed` is shared by
+  the listener service (through `LauncherApplication`) and Home
+  (pattern C complete: no global mutable object is left).
+  Deviation from the audit, assumed: repositories
+  take their dependencies through the constructor instead of sitting behind
+  interfaces — one implementation each, and injection, not an interface, is
+  what makes them testable.
 
 ## 4. Home
 
@@ -195,8 +253,12 @@ pad; connection test in settings.
 
 ## 10. Assets and fonts
 
-- Launcher icon from the parent project's `assets/logo.svg` (adaptive icon
-  API 26+ plus legacy mipmaps).
+- Launcher icon from the parent project's `assets/logo.svg`: adaptive icon
+  only (`mipmap-anydpi/ic_launcher.xml` + `drawable/ic_launcher_logo.png`).
+  The legacy density mipmaps shipped by the parent project were deleted in
+  December 2026: under minSdk 26 an adaptive icon is the only form the
+  platform uses, and their presence forced lint `IconXmlAndPng` errors
+  (audit P2-7).
 - Page icons `ic_page_*` and the web-search globe come from the QML sources;
   `tools/svg_to_vectordrawable.py` regenerates them from the parent
   repository's assets (the generated VectorDrawables are committed here).
@@ -205,32 +267,130 @@ pad; connection test in settings.
 
 ## 11. Internationalisation
 
-`res/values/strings.xml` is the English default, `res/values-fr/` the French
-translation. All user-visible strings go through `stringResource`; the app
-offers no other language. Fastlane metadata exists for `en-US` and `fr-FR`.
+`res/values/strings.xml` is the English source, `res/values-fr/` the French
+translation; new languages arrive through Weblate as `values-<lang>/` pull
+requests without code changes (§ and setup: [WEBLATE.md](WEBLATE.md)). All
+user-visible strings go through `stringResource`, counts through `<plurals>`,
+technical strings are marked `translatable="false"` and ambiguous strings
+carry a `<!-- Translators: … -->` comment; weather values use per-locale
+format fragments (units). A CI step checks that every locale keeps the same
+key set as the source. Fastlane metadata exists for `en-US` and `fr-FR`.
 
 ## 12. Build and release
 
 - `./gradlew assembleDebug` / `assembleRelease`; lint with `lintDebug`
-  (baseline in `app/lint-baseline.xml`). CI
-  (`.github/workflows/android-build.yml`) builds debug+release and runs lint
-  on pushes to `main`.
+  (baseline in `app/lint-baseline.xml`); JVM unit tests with
+  `testDebugUnitTest`. CI
+  (`.github/workflows/android-build.yml`) runs the tests, builds debug+release
+  and runs lint on pushes to `main`.
+- **JVM tests** (`app/src/test/java/…`, JUnit 4, no device): the search-bar
+  `Calculator`, the note preview `markdownToPlainText` and the
+  `SameHostRedirectGuard` interceptor; the parsers and the stores. Network
+  code is driven against OkHttp `MockWebServer`; code that needs a `Context`,
+  `android.util.Xml`, `Uri.decode` or `SharedPreferences` runs under
+  Robolectric (`@RunWith(RobolectricTestRunner::class)` with
+  `@Config(sdk = [35])`, plus `testOptions.unitTests.isIncludeAndroidResources
+  = true`), still inside the JVM. Covered: the XMLTV guide
+  (`XmltvParsingTest` — channel list, dates with their offset, gzip and zip
+  sources, the five-day window, cache pruning and its read-back), RSS and
+  Atom (`RssParsingTest` — links, dates, answer guards, article cache), the
+  Nextcloud conversations (`NextcloudWebDavTest` — WebDAV multistatus,
+  calendar home and REPORT, ICS reader, Notes verbs and failure kinds), the
+  RSS fetch orchestration (`RssRepositoryTest` — concurrent merge, partial
+  and total failure, the article cache), the Todo ViewModel
+  (`TodoViewModelTest`), the Notes data layer (`NotesRepositoryTest`) and its
+  ViewModel (`NotesViewModelTest`, synchronous half only), the Kodi data
+  layer and its ViewModel (`KodiRepositoryTest`, `KodiViewModelTest`,
+  synchronous half only), the Nextcloud folders data layer and its
+  ViewModel (`NextcloudFoldersRepositoryTest`,
+  `NextcloudFoldersViewModelTest`, synchronous half only), the Tvheadend
+  data layer and its ViewModel (`TvheadendRepositoryTest`,
+  `TvheadendViewModelTest`, synchronous half only), the Nextcloud calendar
+  data layer and its ViewModel (`NextcloudCalendarRepositoryTest`,
+  `NextcloudCalendarViewModelTest`, synchronous half only), the XMLTV
+  guide ViewModel (`TvGuideViewModelTest`, synchronous half only)
+  and the local
+  stores (`StoreMappingTest`, the page cache and the notification feed
+  included). One test invariant was corrected in lot 10:
+  `TodoViewModelTest` compared the store's read-back list with the
+  ViewModel's memory order, but `TodoStore.load` re-sorts by creation date
+  with the id as tie-breaker, so two adds in the same millisecond made the
+  assertion race; it now pins the memory order and the persisted content.
+  `AndroidEnvironmentSmokeTest` checks the Robolectric setup itself: if it
+  fails, the other Android tests mean nothing. Parsing and request helpers
+  reached only from tests are `internal` rather than `private`; no
+  production behaviour was changed to make them
+  reachable. Each test class carries a KDoc block stating what is tested, how
+  and why; test data stays inside the class and credentials are fictional.
+  The first Robolectric run downloads the simulated SDK (cached on CI).
+  Compose UI is not covered; migrated ViewModels are covered through their
+  repositories, and the synchronous half of `TodoViewModel`,
+  `NotesViewModel`, `KodiViewModel`, `NextcloudFoldersViewModel`,
+  `TvheadendViewModel`, `NextcloudCalendarViewModel` and
+  `TvGuideViewModel`
+  directly — the `viewModelScope`
+  paths would need `kotlinx-coroutines-test`, a dependency not taken.
 - Debug builds add `READ_EXTERNAL_STORAGE` (debug manifest) and the
-  `10.0.2.2` trust. The release APK is unsigned by default; a real signing
-  config is required for any store or OTA.
+  `10.0.2.2` trust. `assembleRelease` is unsigned by default, which keeps
+  the F-Droid build reproducible; a signing config is required for any
+  store or OTA. Signing is driven by four environment variables:
+  `RELEASE_KEYSTORE_PATH`, `RELEASE_KEYSTORE_PASSWORD`,
+  `RELEASE_KEY_ALIAS` and `RELEASE_KEY_PASSWORD`. When all four are set,
+  the `release` signing config produces `app-release.apk`; otherwise the
+  output stays `app-release-unsigned.apk` and no signing task exists, so a
+  missing key never breaks the build. `RELEASE_KEYSTORE_PATH` is resolved
+  against `app/`: use an absolute path. `android-build.yml` decodes
+  `secrets.RELEASE_KEYSTORE_BASE64` into `$RUNNER_TEMP/release.jks`, passes
+  the three other secrets, checks the result with `apksigner` and uploads
+  `launchermodular-android-release`; without the secrets (fork pull
+  requests) it uploads the unsigned artefact instead. Before compiling, a
+  `keytool -list -alias` step fails with the keystore alias list when
+  `RELEASE_KEY_ALIAS` is wrong, instead of a `KeytoolException` at the end
+  of `packageRelease`; surrounding whitespace in a secret value is trimmed
+  by the Gradle script and by that check. A build signed with a
+  personal key cannot be installed over a F-Droid-signed one (different
+  certificate): uninstall first.
 - **Reproducible builds** (F-Droid requirement): `archivesBaseName` fixed,
   `vcsInfo` off, baseline-profile tasks disabled; three builds from clean
-  trees produce identical unsigned APKs (verified in December 2026).
+  trees produce identical unsigned APKs (verified in December 2026). The
+  same protocol re-run with `minify + shrinkResources` on (audit P3-9,
+  release lot, December 2026) again produced three identical APKs
+  (`7a8247ea…`, 2 348 171 bytes; re-checked after the baseline cleanup,
+  three identical `bc11cced…`, 2 322 855 bytes). The minified APK booted
+  on-device on API 36 (full onboarding) and API 26, and is set as the
+  default home with `cmd package set-home-activity` on API 26, 30 and 36.
+  Archive `mapping.txt` with every published build.
+- **targetSdk 36** (release lot, December 2026): the app was already
+  edge-to-edge (`enableEdgeToEdge` + `safeDrawing`/`navigationBars` inset
+  padding, never opted out), back navigation only uses Compose
+  `BackHandler` — the supported predictive-back API, enabled explicitly
+  with `android:enableOnBackInvokedCallback="true"` — and no orientation,
+  resizability or aspect-ratio restriction is declared, so the Android 16
+  enforcement for large screens does not concern it. Local network
+  protections are announced for a later release (opt-in only today):
+  Kodi/Tvheadend/Nextcloud LAN access will need the new nearby-devices
+  permission when enforcement lands — tracked in the audit.
 - A release bumps, together: `versionName`/`versionCode`
-  (`app/build.gradle.kts`), a `RELEASE_NOTES` entry + strings (`InfoPages.kt`
+  (`app/build.gradle.kts`), a `RELEASE_NOTES` entry + strings (`ui/InfoPages.kt`
   and `strings.xml`), the `fdroid/` recipe, and the Fastlane
-  `changelogs/<versionCode>.txt`.
+  `changelogs/<versionCode>.txt`. Translations pulled back from Weblate and
+  the removal of obsolete strings land in this same release batch; the CI
+  key-parity step (§11) guarantees no locale drifts from
+  `values/strings.xml` in between.
 
 ## 13. Conventions (inherited from the migration rules)
 
-- `remember { Store(context) }` for preferences, `mutableStateOf` for screen
-  state, `LaunchedEffect`/`produceState` for async work (images decoded off
-  the main thread).
+- Data state lives in a ViewModel as a `StateFlow<UiState>` over the
+  repositories of the container (§3); screens keep in `remember` only what
+  is purely visual. The errors the app degrades quietly from (damaged
+  caches, typed network failures, vanished weather) are logged through
+  `AppLog.warn` at their catch site: debug-only, because an exception
+  message can embed a URL and with it the Nextcloud user name.
+- In a composable, read strings with `stringResource` /
+  `pluralStringResource` (hoisted above the effect or callback that uses
+  them) and the locale with `currentLocale` (`ui/ComposeLocale.kt`), never
+  `LocalContext.current.getString` or `Locale.getDefault`: those bypass
+  the observable Configuration and would not follow a locale change.
 - 48 dp touch targets; `clip` before `clickable`; page icons tinted with
   `Icon(painterResource(...), tint = ...)`.
 - Every network or provider page provides loading, empty, error and success
@@ -244,8 +404,13 @@ offers no other language. Fastlane metadata exists for `en-US` and `fr-FR`.
 ## 14. Known gaps versus the QML original
 
 Not implemented: Android home-screen widgets (`AppWidgetHost`), dock,
-system-level theming (light/dark follows the original dark design), custom
-user pages/plugins, background services (media session, RSS/TV auto
-refresh), Nextcloud calendar edit/delete/recurrence/time zones, Folders
-search and font settings, Markdown images and nested lists, music playback
-controls outside the app. See [PROGRESS](../PROGRESS.md) for details.
+custom user pages/plugins, background services (RSS/TV auto refresh),
+Nextcloud calendar edit/delete/recurrence/time zones, Folders search and
+font settings, Markdown images and nested lists.
+
+Decided gaps (product decisions, 2026-12-09): the app stays dark-only,
+with no light/dark theme — the wallpaper-driven design wins over the
+platform recommendation; and `Music` keeps a plain `MediaPlayer` with no
+`MediaSession`, so playback controls live in the page and not outside the
+app. Media3 is the target if out-of-app playback is ever asked for. See
+[PROGRESS](../PROGRESS.md) for details.

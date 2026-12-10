@@ -5,11 +5,11 @@ import android.app.role.RoleManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
 import androidx.annotation.RequiresApi
+import androidx.core.net.toUri
 
 fun isDefaultLauncher(context: Context): Boolean {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -37,7 +37,7 @@ fun requestDefaultLauncher(context: Context) {
 
     val appSettings = Intent(
         Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-        Uri.parse("package:${context.packageName}")
+        "package:${context.packageName}".toUri()
     )
     if (context.launchSafely(appSettings))
         return

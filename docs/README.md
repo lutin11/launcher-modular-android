@@ -7,6 +7,8 @@ trust the code and fix the document.
 | --- | --- | --- |
 | [../README.md](../README.md) | Presentation, features, screenshots, build and store publication. | Maintained |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Module map, page contract, persistence, Nextcloud/media/TV integration, security, build and release procedure, conventions. | Maintained — keep in sync with code changes |
+| [WEBLATE.md](WEBLATE.md) | Translation project on hosted.weblate.org: components, pull-request workflow, strings conventions, CI parity check. | Procedure defined — Weblate project to create |
+| [../AUDIT_ARCHI.md](../AUDIT_ARCHI.md) | Architectural audit against the Android recommended architecture, prioritized recommendations. | Point-in-time report (2026-12-08) |
 | [../PROGRESS.md](../PROGRESS.md) | Working state, milestone history, validation records, remaining work. Interruption-recovery file. | Maintained during work |
 | [../LICENSE](../LICENSE) | GPL-3.0. | — |
 

@@ -7,6 +7,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.lutin11.launchermodular.data.BackgroundSettings
+import io.github.lutin11.launchermodular.data.WallpaperStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -23,6 +25,10 @@ data class AppEntry(
 /**
  * Loads the launchable applications once and keeps them across configuration
  * changes. The list is refreshed explicitly (M0: at creation).
+ *
+ * Owns the wallpaper background too (audit P2-6): the settings are read from
+ * the preferences here, at creation, instead of inside the composition where
+ * every entry to the pager re-read the disk synchronously.
  */
 class LauncherViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -32,8 +38,31 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val _loading = MutableStateFlow(true)
     val loading: StateFlow<Boolean> = _loading.asStateFlow()
 
+    private val wallpaperStore: WallpaperStore =
+        (application as LauncherApplication).container.wallpaperStore
+
+    private val _background = MutableStateFlow(wallpaperStore.load())
+    val background: StateFlow<BackgroundSettings> = _background.asStateFlow()
+
     init {
         refresh()
+    }
+
+    /**
+     * Replaces the background and persists it, as the composable did with
+     * `remember` plus a direct `store.save`.
+     *
+     * @param settings full background set, produced with `copy`
+     */
+    fun updateBackground(settings: BackgroundSettings) {
+        _background.value = settings
+        wallpaperStore.save(settings)
+    }
+
+    /** Restores the default background in memory and in the preferences. */
+    fun resetBackground() {
+        wallpaperStore.reset()
+        _background.value = BackgroundSettings.DEFAULT
     }
 
     fun refresh() {
