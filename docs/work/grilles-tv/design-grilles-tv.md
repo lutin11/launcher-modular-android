@@ -22,13 +22,17 @@ constructeurs existants restent valides.
 
 - `resolveChannelIcon(base, path)` : fonction pure, URL absolue gardée
   telle quelle, chemin relatif collé à la base, vide rendu vide.
-- `suspend fun loadChannelIcon(url)` : GET OkHttp, plafond 512 Ko,
-  décodage `BitmapFactory`, `LruCache` mémoire (64 entrées) verrouillé ;
+- `suspend fun loadChannelIcon(url)` : GET OkHttp, lecture bornée à 512 Ko
+  (les réponses sans `Content-Length` sont refusées si elles grossissent
+  au-delà), contrôle des dimensions avant décodage (2048 px de côté au
+  plus, pour écarter les images qui décompressent en géant), décodage
+  `BitmapFactory`, `LruCache` mémoire plafonné en octets (8 Mo) verrouillé ;
   une erreur réseau ou un décodage raté rendent `null` sans log.
 
-Le plafond 64 couvre les 40 chaînes maximales de Tvheadend plus la
-sélection XMLTV courante. Pas de cache disque : un logo pèse quelques Ko
-et se retélécharge à la session suivante (choix assumé, YAGNI).
+Le plafond de 8 Mo tient des dizaines de logos de quelques kilooctets ;
+les 40 chaînes maximales de Tvheadend tiennent largement. Pas de cache
+disque : un logo pèse quelques Ko et se retélécharge à la session suivante
+(choix assumé, YAGNI).
 
 ## Rendu (`ui/TvGuidePage.kt`, partagé avec Tvheadend)
 

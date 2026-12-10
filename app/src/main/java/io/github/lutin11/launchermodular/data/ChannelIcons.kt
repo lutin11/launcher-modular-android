@@ -40,9 +40,11 @@ private val channelIconClient = OkHttpClient.Builder()
     .build()
 
 // Synchronized: OkHttp threads and composition can touch the cache at the
-// same time. 64 entries cover the Tvheadend channel cap (40) plus the
-// current XMLTV selection; icons are a few kilobytes each.
-private val channelIconCache = LruCache<String, Bitmap>(64)
+// same time. The cap is in bytes, not in entries: a bitmap costs its
+// pixels, and 8 MB holds dozens of logos while bounding the worst case.
+private val channelIconCache = object : LruCache<String, Bitmap>(MAX_CHANNEL_ICON_CACHE_BYTES) {
+    override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
+}
 
 /**
  * Downloads and decodes a channel logo, held in a memory cache for the
@@ -51,8 +53,9 @@ private val channelIconCache = LruCache<String, Bitmap>(64)
  *
  * @param url absolute logo URL; blank means "the source has no logo".
  * @return the decoded bitmap, or null on a blank URL, a network or HTTP
- *     failure, an image over 512 Ko, or a decode failure — never an
- *     exception: a missing logo must not disturb the grid.
+ *     failure, an answer over 512 KB, an image above 2048 pixels per side
+ *     or a decode failure — never an exception: a missing logo must not
+ *     disturb the grid.
  */
 internal suspend fun loadChannelIcon(url: String): Bitmap? {
     if (url.isBlank())
@@ -69,8 +72,20 @@ internal suspend fun loadChannelIcon(url: String): Bitmap? {
                     return@use null
                 if (body.contentLength() > MAX_CHANNEL_ICON_BYTES)
                     return@use null
-                val bytes = body.bytes()
-                if (bytes.size > MAX_CHANNEL_ICON_BYTES)
+                // Chunked answers report no content length: read bounded,
+                // refusing anything that grows past the cap on the wire.
+                val source = body.source()
+                source.request(MAX_CHANNEL_ICON_BYTES + 1)
+                if (source.buffer.size > MAX_CHANNEL_ICON_BYTES)
+                    return@use null
+                val bytes = source.readByteArray()
+                // A few hundred kilobytes of PNG can decode to hundreds of
+                // megabytes of pixels: check the size before decoding.
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+                if (bounds.outWidth > MAX_CHANNEL_ICON_PIXELS ||
+                    bounds.outHeight > MAX_CHANNEL_ICON_PIXELS
+                )
                     return@use null
                 val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
                 if (bitmap != null)
@@ -82,3 +97,5 @@ internal suspend fun loadChannelIcon(url: String): Bitmap? {
 }
 
 private const val MAX_CHANNEL_ICON_BYTES = 512L * 1024
+private const val MAX_CHANNEL_ICON_CACHE_BYTES = 8 * 1024 * 1024
+private const val MAX_CHANNEL_ICON_PIXELS = 2048

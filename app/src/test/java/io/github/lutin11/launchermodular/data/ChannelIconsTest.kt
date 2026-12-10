@@ -29,7 +29,7 @@ import org.robolectric.annotation.Config
  * Expected: relative paths resolve like a browser against the source URL;
  * a served logo decodes once and is then answered from the cache without a
  * second request; a blank URL or a failed answer yield null without
- * throwing.
+ * throwing; answers over the byte or pixel caps are refused.
  *
  * Why: the TV grids call these for every visible row on every scroll; a
  * throwing or request-spamming loader would break the grid or exhaust the
@@ -100,5 +100,50 @@ class ChannelIconsTest {
         server.enqueue(MockResponse().setResponseCode(404))
         assertNull(runBlocking { loadChannelIcon(server.url("/icons/absent.png").toString()) })
         assertEquals(1, server.requestCount)
+    }
+
+    /**
+     * What: a chunked answer bigger than the byte cap is refused.
+     *
+     * How: serve 600 Ko with a chunked transfer encoding, so the answer
+     * carries no `Content-Length` and the cap cannot be read from headers.
+     *
+     * Expected: null, with the answer refused before decoding.
+     *
+     * Why: guide servers are arbitrary user input; an unbounded read of a
+     * header-less stream would let a hostile server exhaust the memory.
+     */
+    @Test
+    fun `a chunked answer over the byte cap is refused`() {
+        server.enqueue(
+            MockResponse().setResponseCode(200)
+                .setChunkedBody("x".repeat(600 * 1024), 64 * 1024)
+        )
+
+        assertNull(runBlocking { loadChannelIcon(server.url("/icons/chunked.bin").toString()) })
+    }
+
+    /**
+     * What: an image over the pixel cap is refused before decoding.
+     *
+     * How: encode a 2049 x 1 PNG — a few hundred bytes compressed — and
+     * serve it as a logo.
+     *
+     * Expected: null: the bounds check rejects the width, so the full
+     * decode never allocates the bitmap.
+     *
+     * Why: a compressed file under the byte cap can still stand for tens
+     * of megabytes of pixels; decoding it would risk an out-of-memory.
+     */
+    @Test
+    fun `an image over the pixel cap is refused`() {
+        val wide = Bitmap.createBitmap(2049, 1, Bitmap.Config.ARGB_8888)
+        val out = ByteArrayOutputStream()
+        wide.compress(Bitmap.CompressFormat.PNG, 100, out)
+        server.enqueue(
+            MockResponse().setResponseCode(200).setBody(Buffer().write(out.toByteArray()))
+        )
+
+        assertNull(runBlocking { loadChannelIcon(server.url("/icons/wide.png").toString()) })
     }
 }

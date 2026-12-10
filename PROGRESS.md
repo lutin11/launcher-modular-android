@@ -18,8 +18,10 @@ Branche `feature/grilles-tv` partie de `origin/avancement` (PR #9).
   EPG, résolu contre la base du serveur (`/imagecache/` est servi sans
   authentification, vérifié dans `webui.c` de Tvheadend).
 - Chargeur `data/ChannelIcons.kt` sur OkHttp existant (pas de nouvelle
-  dépendance) : plafond 512 Ko, `LruCache` mémoire de 64 entrées, jamais
-  d'exception — un logo absent laisse la cellule inchangée.
+  dépendance) : lecture bornée à 512 Ko même sans `Content-Length`,
+  dimensions contrôlées avant décodage (2048 px de côté), `LruCache`
+  mémoire plafonné à 8 Mo, jamais d'exception — un logo absent laisse la
+  cellule inchangée.
 - Accessibilité : le nom complet de la chaîne est annoncé d'une seule
   voix (`clearAndSetSemantics`) même tronqué, le logo est décoratif ; le
   nom reste du texte réel visible et agrandissable.
