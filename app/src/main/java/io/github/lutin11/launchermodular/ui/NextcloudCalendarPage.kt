@@ -887,7 +887,13 @@ private fun EventTimePickerDialog(
                 Text(stringResource(R.string.cancel))
             }
         },
-        text = { TimePicker(state = state) }
+        // Small screens and landscape clip the fixed-size dial: the dialog
+        // content scrolls instead of being cut.
+        text = {
+            Box(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                TimePicker(state = state)
+            }
+        }
     )
 }
 
