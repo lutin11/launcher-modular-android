@@ -44,6 +44,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
+import io.github.lutin11.launchermodular.BuildConfig
 import io.github.lutin11.launchermodular.R
 
 fun appVersionName(context: Context): String = runCatching {
@@ -61,7 +62,8 @@ data class ReleaseNotes(
 
 val RELEASE_NOTES = listOf(
     ReleaseNotes(
-        version = "0.15.2",
+        // Version issue du build : gradle.properties reste la source unique.
+        version = BuildConfig.VERSION_NAME,
         features = listOf(
             R.string.release_0152_welcome,
             R.string.release_0152_home,

@@ -44,6 +44,11 @@ val releaseSigningConfigured = listOf(
     releaseKeyPassword,
 ).all { it != null }
 
+// Version de l'application : gradle.properties est la source unique. Le
+// script de build, BuildConfig, le nom de l'APK et la CI en derivent.
+val appVersionCode = providers.gradleProperty("VERSION_CODE").get().toInt()
+val appVersionName = providers.gradleProperty("VERSION_NAME").get()
+
 android {
     namespace = "io.github.lutin11.launchermodular"
     // compileSdk 37 : exige par les androidx 2026. targetSdk 36 (lot de
@@ -60,8 +65,11 @@ android {
         applicationId = "io.github.lutin11.launchermodular"
         minSdk = 26
         targetSdk = 36
-        versionCode = 28
-        versionName = "0.15.2"
+        // Version centralisee : gradle.properties en est la source unique
+        // (changelog Fastlane, recette fdroid et tag suivent la meme valeur,
+        // la CI verifie le changelog).
+        versionCode = appVersionCode
+        versionName = appVersionName
     }
 
     // Creee uniquement quand les quatre variables sont fournies : sinon la
@@ -79,7 +87,7 @@ android {
 
     buildTypes {
         release {
-            // null hors signature : l'APK sort en app-release-unsigned.apk.
+            // null hors signature : l'APK sort avec le suffixe -unsigned.
             signingConfig = signingConfigs.findByName("release")
             // R8 active (audit P3-9, lot de release) : -74 % sur l'APK
             // mesure (8,2 Mo -> 2,1 Mo), builds reproductibles verifies au
@@ -131,6 +139,29 @@ android {
     }
 }
 
+/// Nom de fichier de l'APK, commun a la sortie Gradle et a la copie de
+/// livraison dans out/.
+///
+/// @param variant nom de la variante Gradle (debug, release)
+/// @return launchermodular-android-<version>-<variante>.apk, avec le suffixe
+///         -unsigned quand la release n'a pas de configuration de signature
+fun apkFileName(variant: String): String {
+    val suffix = when (variant) {
+        "release" -> if (releaseSigningConfigured) "release" else "release-unsigned"
+        else -> variant
+    }
+    return "launchermodular-android-$appVersionName-$suffix.apk"
+}
+
+// Renomme l'APK produit par Gradle : app-release.apk ne dit rien a l'humain.
+androidComponents {
+    onVariants { variant ->
+        variant.outputs.forEach { output ->
+            output.outputFileName.set(apkFileName(variant.name))
+        }
+    }
+}
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
@@ -163,4 +194,22 @@ tasks.whenTaskAdded {
     if (name.contains("ArtProfile")) {
         enabled = false
     }
+}
+
+// Nom de livraison de l'APK : la sortie Gradle porte deja le nom de l'app et
+// la version (androidComponents ci-dessus). exportApks la copie dans out/
+// (garde-fou gitignore), le nommage deja utilise pour les APK publies dans
+// PROGRESS.
+fun registerExportApk(name: String, variant: String) =
+    tasks.register<Copy>(name) {
+        dependsOn("assemble${variant.replaceFirstChar { it.uppercaseChar() }}")
+        from(layout.buildDirectory.file("outputs/apk/$variant/${apkFileName(variant)}"))
+        into(rootDir.resolve("out"))
+    }
+
+val exportDebugApk = registerExportApk("exportDebugApk", "debug")
+val exportReleaseApk = registerExportApk("exportReleaseApk", "release")
+
+tasks.register("exportApks") {
+    dependsOn(exportDebugApk, exportReleaseApk)
 }
