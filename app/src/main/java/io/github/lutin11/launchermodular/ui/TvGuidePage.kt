@@ -1,5 +1,7 @@
 package io.github.lutin11.launchermodular.ui
 
+import android.graphics.Bitmap
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -52,6 +54,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -59,6 +62,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -66,6 +71,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -90,6 +97,7 @@ import kotlinx.coroutines.withContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.lutin11.launchermodular.R
 import io.github.lutin11.launchermodular.data.appContainer
+import io.github.lutin11.launchermodular.data.loadChannelIcon
 import io.github.lutin11.launchermodular.data.TvChannel
 import io.github.lutin11.launchermodular.data.TvGuideRepository
 import io.github.lutin11.launchermodular.data.TvProgramme
@@ -97,7 +105,7 @@ import io.github.lutin11.launchermodular.data.TvSources
 
 private val TvMinuteWidth: Dp = 2.2.dp
 private val TvRowHeight: Dp = 62.dp
-private val TvChannelWidth: Dp = 104.dp
+private val TvChannelWidth: Dp = 72.dp
 private val TvHeaderHeight: Dp = 30.dp
 private const val TvMinutesPerDay = 24 * 60
 
@@ -386,6 +394,19 @@ internal fun TvDaySelector(
     }
 }
 
+/**
+ * Logo bitmap of a channel, loaded once per URL and kept in the session
+ * memory cache. Null while loading, after a failure, and for sources that
+ * give no logo: the cell then shows the name alone, as before the icons.
+ */
+@Composable
+private fun rememberChannelIcon(url: String): Bitmap? {
+    val bitmap by produceState<Bitmap?>(initialValue = null, key1 = url) {
+        value = loadChannelIcon(url)
+    }
+    return bitmap
+}
+
 @Composable
 internal fun TvGrid(
     channels: List<TvChannel>,
@@ -497,17 +518,38 @@ internal fun TvGrid(
                         modifier = Modifier
                             .width(TvChannelWidth)
                             .fillMaxHeight()
-                            .padding(horizontal = 4.dp),
-                        contentAlignment = Alignment.CenterStart
+                            .padding(horizontal = 4.dp)
+                            // TalkBack must announce the whole channel name
+                            // once: the visible text may be truncated and the
+                            // logo is decoration next to that name.
+                            .clearAndSetSemantics { contentDescription = channel.name },
+                        contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = channel.name,
-                            color = MaterialTheme.colorScheme.onBackground,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        val icon = rememberChannelIcon(channel.icon)
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            if (icon != null) {
+                                Image(
+                                    bitmap = icon.asImageBitmap(),
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(26.dp)
+                                )
+                            }
+                            Text(
+                                text = channel.name,
+                                color = MaterialTheme.colorScheme.onBackground,
+                                fontSize = if (icon == null) 11.sp else 10.sp,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = if (icon == null) 2 else 1,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = if (icon == null)
+                                    TextAlign.Start
+                                else
+                                    TextAlign.Center
+                            )
+                        }
                     }
                     Box(
                         modifier = Modifier

@@ -16,3 +16,5 @@
 - « Personnalisé » permet de saisir la date et l'heure de début et de fin.
 - Une fin antérieure ou égale au début bloque la création.
 - Les choix de durée ne sont jamais écrasés sur un écran étroit.
+- Un clic hors de la fenêtre de création ne la ferme pas : le brouillon
+  déjà saisi reste à l'écran.

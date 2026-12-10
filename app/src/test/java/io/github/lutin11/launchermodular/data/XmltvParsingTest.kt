@@ -3,10 +3,12 @@ package io.github.lutin11.launchermodular.data
 import android.content.Context
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.FileInputStream
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.TimeUnit
+import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -139,6 +141,12 @@ class XmltvParsingTest {
             channels.map { it.id }
         )
         assertEquals(listOf("UNE", "DEUX", "trois.fr"), channels.map { it.name })
+        // The source gives a server-relative logo path: it comes back
+        // resolved, channels without an icon carry an empty string.
+        assertEquals(
+            listOf(server.url("/gone.png").toString(), "", ""),
+            channels.map { it.icon }
+        )
     }
 
     @Test
@@ -353,6 +361,32 @@ class XmltvParsingTest {
         }
         assertEquals(1, programmes.size)
         assertEquals("une.fr", programmes.first().channelId)
+    }
+
+    /**
+     * What: the channel logo survives the reduction of the cached source.
+     *
+     * How: prune a seeded guide whose first channel carries a logo down to
+     * that channel, then read the gzip text of the reduced file.
+     *
+     * Expected: the kept channel element still has an `icon src`, already
+     * resolved against the source URL that was seeded.
+     *
+     * Why: the grid shows the logo; dropping it during the reduction would
+     * silently remove icons as soon as the cache is trimmed.
+     */
+    @Test
+    fun `the pruned cache keeps the channel logo`() {
+        val now = System.currentTimeMillis()
+        seedCache(guide(programme("une.fr", now, now + 3600000)))
+
+        runBlocking { repository.pruneCache(setOf("une.fr")) }
+
+        val reduced = GZIPInputStream(FileInputStream(store.rawFile())).use {
+            it.readBytes().toString(Charsets.UTF_8)
+        }
+        assertTrue(reduced.contains("une.fr"))
+        assertTrue(reduced.contains("http://guide.test/gone.png"))
     }
 
     @Test

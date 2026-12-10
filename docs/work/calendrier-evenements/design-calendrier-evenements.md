@@ -16,6 +16,9 @@
 - `DatePicker` et `TimePicker` Material 3 alimentent les dates et heures
   personnalisées.
 - La fenêtre valide les bornes et désactive la création si nécessaire.
+- `DialogProperties(dismissOnClickOutside = false)` : un geste hors de la
+  fenêtre ne jette pas le brouillon ; le bouton Retour et « Annuler »
+  ferment toujours la fenêtre.
 
 ## Point d'entrée
 

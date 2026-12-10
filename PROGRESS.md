@@ -2,7 +2,37 @@
 
 Fichier de reprise en cas d'interruption. Mis à jour à chaque étape.
 
-## Demande en cours (audit architectural terminé — publication en attente)
+## Demande en cours (modale d'événement + icônes des chaînes TV)
+
+Branche `feature/avancement` partie de `develop` (merge PR #9) ; PR #10
+ouverte vers `develop`, CI verte sur `af2a49c`, re-passant sur `61db7f1`.
+Revue externe en attente — écouté via `gh event listen`.
+
+- Modale de création d'événement Nextcloud : `dismissOnClickOutside =
+  false` — un clic hors de la fenêtre ne jette plus le brouillon ; Retour
+  et « Annuler » ferment toujours.
+- Grilles TV (guide XMLTV et Tvheadend) : colonne des chaînes ramenée de
+  104 à 72 dp ; logo de chaîne affiché au-dessus du nom quand la source
+  le fournit, nom seul en repli (comportement antérieur).
+- Icônes : `icon` ajouté à `TvChannel` ; XMLTV lit `<icon src>` (résolu
+  contre l'URL de la source), le cache des chaînes et la réduction
+  (`pruneTo`) le conservent ; Tvheadend lit `channelIcon` des événements
+  EPG, résolu contre la base du serveur (`/imagecache/` est servi sans
+  authentification, vérifié dans `webui.c` de Tvheadend).
+- Chargeur `data/ChannelIcons.kt` sur OkHttp existant (pas de nouvelle
+  dépendance) : lecture bornée à 512 Ko même sans `Content-Length`,
+  dimensions contrôlées avant décodage (2048 px de côté), `LruCache`
+  mémoire plafonné à 8 Mo, jamais d'exception — un logo absent laisse la
+  cellule inchangée.
+- Accessibilité : le nom complet de la chaîne est annoncé d'une seule
+  voix (`clearAndSetSemantics`) même tronqué, le logo est décoratif ; le
+  nom reste du texte réel visible et agrandissable.
+- Docs : `docs/work/grilles-tv/` créé ; règle ajoutée à
+  `docs/work/calendrier-evenements/`.
+- Vérifié : 222 tests JVM, 0 échec ; `lintDebug` sans nouveau signal (2
+  trade-offs en baseline) ; `assembleDebug` produit. Poussé sur la PR.
+
+## Demande antérieure (audit architectural terminé — publication en attente)
 
 Objectif : merger la PR #1 (`feature/review_archi` → `develop`), puis
 publier. L'audit `AUDIT_ARCHI.md` est exécuté jusqu'au lot 22 : 207 tests

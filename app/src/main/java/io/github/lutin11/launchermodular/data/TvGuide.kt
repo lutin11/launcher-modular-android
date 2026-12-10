@@ -34,7 +34,9 @@ import io.github.lutin11.launchermodular.R
 
 data class TvChannel(
     val id: String,
-    val name: String
+    val name: String,
+    /** Absolute logo URL, empty when the source provides none. */
+    val icon: String = ""
 )
 
 data class TvProgramme(
@@ -134,6 +136,7 @@ class TvGuideStore(context: Context) {
                 JSONObject()
                     .put("id", channel.id)
                     .put("name", channel.name)
+                    .put("icon", channel.icon)
             )
         }
         writeJson(channelsFile(), JSONObject()
@@ -151,7 +154,13 @@ class TvGuideStore(context: Context) {
                 val id = item.optString("id")
                 if (id.isBlank())
                     continue
-                add(TvChannel(id, item.optString("name").ifBlank { id }))
+                add(
+                    TvChannel(
+                        id = id,
+                        name = item.optString("name").ifBlank { id },
+                        icon = item.optString("icon")
+                    )
+                )
             }
         }
     } catch (error: Exception) {
@@ -318,7 +327,11 @@ class TvGuideRepository(context: Context) {
 
     suspend fun downloadChannels(url: String): List<TvChannel> = withContext(Dispatchers.IO) {
         download(url)
+        // Some sources give a server-relative logo path; resolve it against
+        // the source URL so the grid can load the icon without knowing the
+        // shape of the source.
         val channels = parseChannels(store.rawFile())
+            .map { channel -> channel.copy(icon = resolveChannelIcon(url, channel.icon)) }
         if (channels.isEmpty())
             throw IOException("No channel")
         store.saveChannels(url, channels)
@@ -362,8 +375,8 @@ class TvGuideRepository(context: Context) {
      * the size of the user's selection. Returns null when nothing was pruned
      * (no cache, already trimmed to exactly these channels, or the reduced
      * file could not be written and verified). Only elements the app actually
-     * reads are kept (channel id and name, programme times, title, subtitle,
-     * description, category); icons and other metadata are dropped.
+     * reads are kept (channel id and name, channel logo, programme times,
+     * title, subtitle, description, category); other metadata are dropped.
      */
     suspend fun pruneCache(selectedChannelIds: Set<String>): Long? = withContext(Dispatchers.IO) {
         val file = store.rawFile()
@@ -425,6 +438,18 @@ class TvGuideRepository(context: Context) {
                                 serializer.startTag(null, "display-name")
                                 serializer.text(channel.name)
                                 serializer.endTag(null, "display-name")
+                                // The grid shows the logo, so the reduced
+                                // cache must keep it, already resolved
+                                // against the source it came from.
+                                val iconUrl = resolveChannelIcon(
+                                    store.rawSourceUrl(),
+                                    channel.icon
+                                )
+                                if (iconUrl.isNotBlank()) {
+                                    serializer.startTag(null, "icon")
+                                    serializer.attribute(null, "src", iconUrl)
+                                    serializer.endTag(null, "icon")
+                                }
                                 serializer.endTag(null, "channel")
                             }
                         }
@@ -628,6 +653,7 @@ class TvGuideRepository(context: Context) {
         val depth = parser.depth
         val id = parser.getAttributeValue(null, "id").orEmpty()
         var name = ""
+        var icon = ""
         var event = parser.next()
         while (event != XmlPullParser.END_DOCUMENT) {
             if (event == XmlPullParser.END_TAG &&
@@ -635,14 +661,19 @@ class TvGuideRepository(context: Context) {
                 localName(parser) == "channel"
             )
                 break
-            if (event == XmlPullParser.START_TAG && localName(parser) == "display-name" && name.isBlank()) {
-                name = parser.nextText().trim()
+            if (event == XmlPullParser.START_TAG) {
+                if (localName(parser) == "display-name" && name.isBlank())
+                    name = parser.nextText().trim()
+                // The logo is an attribute-only element; nextText is not
+                // used because some sources nest an empty element inside.
+                if (localName(parser) == "icon" && icon.isBlank())
+                    icon = parser.getAttributeValue(null, "src").orEmpty().trim()
             }
             event = parser.next()
         }
         if (id.isBlank())
             return null
-        return TvChannel(id, name.ifBlank { id })
+        return TvChannel(id, name.ifBlank { id }, icon)
     }
 
     private fun parseProgrammes(
