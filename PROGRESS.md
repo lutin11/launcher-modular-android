@@ -2,11 +2,11 @@
 
 Fichier de reprise en cas d'interruption. Mis à jour à chaque étape.
 
-## Demande en cours (modale d'événement + icônes des chaînes TV)
+## Demande terminée (modale d'événement + icônes des chaînes TV — PR #10 mergée)
 
 Branche `feature/avancement` partie de `develop` (merge PR #9) ; PR #10
-ouverte vers `develop`, CI verte sur `af2a49c`, re-passant sur `61db7f1`.
-Revue externe en attente — écouté via `gh event listen`.
+mergée dans `develop` (`cb59d09`) sans revue ni commentaire, CI « Assemble
+et lint » verte sur le dernier commit (`61db7f1`).
 
 - Modale de création d'événement Nextcloud : `dismissOnClickOutside =
   false` — un clic hors de la fenêtre ne jette plus le brouillon ; Retour
