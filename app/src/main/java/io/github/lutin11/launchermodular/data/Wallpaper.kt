@@ -11,6 +11,7 @@ import android.media.ExifInterface
 import android.net.Uri
 import androidx.core.content.edit
 import androidx.core.graphics.scale
+import io.github.lutin11.launchermodular.AppLog
 import kotlin.math.max
 
 enum class BackgroundMode { NONE, IMAGE, COLOR }
@@ -87,8 +88,11 @@ class WallpaperStore(context: Context) {
 internal fun decodeWallpaper(context: Context, uri: Uri): Bitmap? {
     val resolver = context.contentResolver
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    runCatching {
+    try {
         resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+    } catch (error: Exception) {
+        // Une uri éteinte ou sans autorisation donne un fond par défaut.
+        AppLog.warn("Wallpaper", error)
     }
     if (bounds.outWidth <= 0 || bounds.outHeight <= 0)
         return null
@@ -100,9 +104,12 @@ internal fun decodeWallpaper(context: Context, uri: Uri): Bitmap? {
         sample *= 2
 
     val options = BitmapFactory.Options().apply { inSampleSize = sample }
-    val decoded = runCatching {
+    val decoded = try {
         resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
-    }.getOrNull() ?: return null
+    } catch (error: Exception) {
+        AppLog.warn("Wallpaper", error)
+        null
+    } ?: return null
     return applyExifOrientation(context, uri, decoded)
 }
 
@@ -122,7 +129,8 @@ private fun applyExifOrientation(context: Context, uri: Uri, source: Bitmap): Bi
                 ExifInterface.ORIENTATION_NORMAL
             )
         }
-    }.getOrDefault(ExifInterface.ORIENTATION_NORMAL)
+    }.onFailure { AppLog.warn("Wallpaper", it) }
+        .getOrDefault(ExifInterface.ORIENTATION_NORMAL)
     val matrix = Matrix()
     when (orientation) {
         ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.setScale(-1f, 1f)
@@ -148,7 +156,8 @@ private fun applyExifOrientation(context: Context, uri: Uri, source: Bitmap): Bi
         if (oriented !== source)
             source.recycle()
         oriented
-    }.getOrDefault(source)
+    }.onFailure { AppLog.warn("Wallpaper", it) }
+        .getOrDefault(source)
 }
 
 /**

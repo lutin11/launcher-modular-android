@@ -23,12 +23,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
@@ -163,7 +163,7 @@ fun KodiPage() {
             if (configs.isNotEmpty()) {
                 IconButton(onClick = { pickerChoice = true }) {
                     Icon(
-                        imageVector = Icons.Default.List,
+                        imageVector = Icons.AutoMirrored.Filled.List,
                         contentDescription = stringResource(R.string.kodi_configurations),
                         tint = MaterialTheme.colorScheme.onBackground
                     )
@@ -410,7 +410,11 @@ fun KodiPage() {
                         Text(stringResource(if (muted) R.string.kodi_unmute else R.string.kodi_mute))
                     }
                     Slider(
-                        value = volume.toFloat(),
+                        state = rememberSyncedSliderState(
+                            value = volume.toFloat(),
+                            valueRange = 0f..100f,
+                            isDragging = draggingVolume
+                        ),
                         onValueChange = {
                             draggingVolume = true
                             volume = it.roundToInt().coerceIn(0, 100)
@@ -420,7 +424,6 @@ fun KodiPage() {
                             val target = volume
                             viewModel.kodiCommand { it.setVolume(target) }
                         },
-                        valueRange = 0f..100f,
                         modifier = Modifier.weight(1f)
                     )
                     Text(
@@ -736,6 +739,9 @@ private fun KodiSettingsDialog(
                         .fillMaxWidth()
                         .padding(top = 8.dp)
                 )
+                // TODO [2026-12-11] : migrer le champ mot de passe vers
+                // l'API state (VisualTransformation déprécié).
+                @Suppress("DEPRECATION")
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it },

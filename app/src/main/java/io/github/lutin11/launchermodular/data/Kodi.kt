@@ -295,7 +295,7 @@ class KodiClient(private val settings: KodiSettings) {
                     throw KodiAuthException()
                 if (!response.isSuccessful)
                     throw IOException("HTTP ${response.code}")
-                val text = response.body?.string().orEmpty()
+                val text = response.body.string()
                 val json = runCatching { JSONObject(text) }.getOrElse {
                     throw IOException("Invalid Kodi response")
                 }

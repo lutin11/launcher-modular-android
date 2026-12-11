@@ -469,12 +469,14 @@ private fun ClockSettingsDialog(
                     fontSize = 12.sp
                 )
                 Slider(
-                    value = settings.sizePercent.toFloat(),
+                    state = rememberSyncedSliderState(
+                        value = settings.sizePercent.toFloat(),
+                        steps = 7,
+                        valueRange = 20f..100f
+                    ),
                     onValueChange = {
                         onChange(settings.copy(sizePercent = it.roundToInt().coerceIn(20, 100)))
-                    },
-                    valueRange = 20f..100f,
-                    steps = 7
+                    }
                 )
 
                 Row(
@@ -525,11 +527,13 @@ private fun ClockSettingsDialog(
 
                 val customColor = Color.hsv(currentHue, 0.8f, 1f)
                 Slider(
-                    value = currentHue,
+                    state = rememberSyncedSliderState(
+                        value = currentHue,
+                        valueRange = 0f..360f
+                    ),
                     onValueChange = {
                         onChange(settings.copy(fontColor = Color.hsv(it, 0.8f, 1f).toArgb()))
                     },
-                    valueRange = 0f..360f,
                     colors = SliderDefaults.colors(
                         thumbColor = customColor,
                         activeTrackColor = customColor,

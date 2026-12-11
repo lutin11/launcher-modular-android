@@ -15,6 +15,7 @@ import androidx.core.content.edit
 import androidx.core.net.toUri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.lutin11.launchermodular.AppLog
 import java.io.File
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
@@ -224,7 +225,7 @@ private fun audioItemFromFile(file: File, root: File): AudioItem {
     var album = ""
     var durationMs = 0L
     val retriever = MediaMetadataRetriever()
-    runCatching {
+    try {
         retriever.setDataSource(file.absolutePath)
         retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE)
             ?.takeIf { it.isNotBlank() }
@@ -235,8 +236,15 @@ private fun audioItemFromFile(file: File, root: File): AudioItem {
             .extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
             ?.toLongOrNull()
             ?: 0L
+    } catch (error: Exception) {
+        // Un média illisible garde simplement ses valeurs par défaut.
+        AppLog.warn("Music", error)
     }
-    runCatching { retriever.release() }
+    try {
+        retriever.release()
+    } catch (error: Exception) {
+        AppLog.warn("Music", error)
+    }
     return AudioItem(
         uri = Uri.fromFile(file),
         title = title,
@@ -460,15 +468,24 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun pause() {
-        runCatching { player?.pause() }
+        try {
+            player?.pause()
+        } catch (error: Exception) {
+            AppLog.warn("Music", error)
+        }
         isPlaying = false
     }
 
     fun resume() {
         val current = player
         if (current != null) {
-            runCatching { current.start() }
-            isPlaying = true
+            try {
+                current.start()
+                isPlaying = true
+            } catch (error: Exception) {
+                AppLog.warn("Music", error)
+                isPlaying = false
+            }
         } else if (currentIndex >= 0) {
             loadTrack(currentIndex, autoPlay = true, record = false)
         } else {
@@ -563,7 +580,11 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
     fun seekTo(milliseconds: Long) {
         val current = player ?: return
         val target = milliseconds.coerceIn(0L, duration.coerceAtLeast(0L))
-        runCatching { current.seekTo(target.toInt()) }
+        try {
+            current.seekTo(target.toInt())
+        } catch (error: Exception) {
+            AppLog.warn("Music", error)
+        }
         position = target
     }
 
@@ -608,15 +629,24 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
         if (record)
             recordHistory(index)
         if (autoPlay) {
-            runCatching { mediaPlayer.start() }
-            isPlaying = true
+            try {
+                mediaPlayer.start()
+                isPlaying = true
+            } catch (error: Exception) {
+                AppLog.warn("Music", error)
+                isPlaying = false
+            }
         } else {
             isPlaying = false
         }
     }
 
     private fun releasePlayer() {
-        runCatching { player?.release() }
+        try {
+            player?.release()
+        } catch (error: Exception) {
+            AppLog.warn("Music", error)
+        }
         player = null
         isPlaying = false
         position = 0
@@ -625,11 +655,14 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun onCompleted() {
         if (repeatMode == RepeatMode.ONE) {
-            runCatching {
+            try {
                 player?.seekTo(0)
                 player?.start()
+                isPlaying = true
+            } catch (error: Exception) {
+                AppLog.warn("Music", error)
+                isPlaying = false
             }
-            isPlaying = true
             return
         }
         advance()

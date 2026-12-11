@@ -86,7 +86,7 @@ class SameHostRedirectGuardTest {
 
         client.newCall(authenticatedRequest(server.url("/remote.php/dav"))).execute().use {
             assertEquals(200, it.code)
-            assertEquals("final", it.body?.string())
+            assertEquals("final", it.body.string())
         }
         assertEquals(2, server.requestCount)
     }

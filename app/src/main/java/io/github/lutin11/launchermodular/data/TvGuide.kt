@@ -95,7 +95,7 @@ class TvGuideStore(context: Context) {
     }
 
     fun clearRawSource() {
-        runCatching { rawFile().delete() }
+        rawFile().deleteLogged("TvGuide")
         preferences.edit {
             remove(KEY_RAW_URL)
             remove(KEY_RAW_CHANNELS)
@@ -228,7 +228,7 @@ class TvGuideStore(context: Context) {
     }
 
     fun clearProgrammes() {
-        runCatching { programmesFile().delete() }
+        programmesFile().deleteLogged("TvGuide")
         preferences.edit { remove(KEY_FETCHED_AT) }
     }
 
@@ -306,7 +306,7 @@ object TvSources {
     fun countryName(context: Context, code: String): String {
         if (code.isBlank())
             return context.getString(R.string.tv_unknown_country)
-        val name = Locale("", code).displayCountry
+        val name = Locale.forLanguageTag("und-$code").displayCountry
         return name.ifBlank { code }
     }
 }
@@ -580,7 +580,7 @@ class TvGuideRepository(context: Context) {
             client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful)
                     throw IOException("HTTP ${response.code}")
-                val body = response.body ?: throw IOException("Empty response")
+                val body = response.body
                 val contentLength = body.contentLength()
                 if (contentLength > MAX_DOWNLOAD_BYTES)
                     throw IOException("Source too large")

@@ -20,11 +20,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
@@ -327,7 +327,7 @@ fun NextcloudCalendarPage(pageId: String) {
         }
         if (error != null && events.isNotEmpty()) {
             Text(
-                text = error!!,
+                text = error,
                 color = MaterialTheme.colorScheme.error,
                 fontSize = 12.sp,
                 modifier = Modifier.padding(vertical = 4.dp)
@@ -340,7 +340,7 @@ fun NextcloudCalendarPage(pageId: String) {
         ) {
             IconButton(onClick = { movePeriod(-1) }) {
                 Icon(
-                    imageVector = Icons.Default.KeyboardArrowLeft,
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
                     contentDescription = stringResource(R.string.previous),
                     tint = MaterialTheme.colorScheme.onBackground
                 )
@@ -357,7 +357,7 @@ fun NextcloudCalendarPage(pageId: String) {
             )
             IconButton(onClick = { movePeriod(1) }) {
                 Icon(
-                    imageVector = Icons.Default.KeyboardArrowRight,
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = stringResource(R.string.next),
                     tint = MaterialTheme.colorScheme.onBackground
                 )
@@ -457,7 +457,7 @@ fun NextcloudCalendarPage(pageId: String) {
                 contentAlignment = Alignment.Center
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(error!!, color = MaterialTheme.colorScheme.error)
+                    Text(error, color = MaterialTheme.colorScheme.error)
                     TextButton(onClick = { load() }) {
                         Text(stringResource(R.string.retry))
                     }
@@ -1003,6 +1003,9 @@ private fun NextcloudCalendarSettingsDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+                // TODO [2026-12-11] : migrer le champ mot de passe vers
+                // l'API state (VisualTransformation déprécié).
+                @Suppress("DEPRECATION")
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it; status = null; error = null },

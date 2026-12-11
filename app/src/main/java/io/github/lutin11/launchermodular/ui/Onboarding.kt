@@ -400,6 +400,9 @@ private fun PagesStep(
             modifier = Modifier.fillMaxWidth()
         )
         Spacer(Modifier.height(8.dp))
+        // TODO [2026-12-11] : migrer le champ mot de passe vers l'API state
+        // (VisualTransformation déprécié).
+        @Suppress("DEPRECATION")
         OutlinedTextField(
             value = password,
             onValueChange = onPasswordChange,

@@ -2,11 +2,21 @@
 
 Fichier de reprise en cas d'interruption. Mis à jour à chaque étape.
 
-## Demande en cours (modale d'événement + icônes des chaînes TV)
+## Demande en cours (correction sauvegarde — PR #11)
+
+Branche `feature/backup_restore` partie de `develop` (`cb59d09`), PR #11
+ouverte vers `develop`. Revue faite : régression Slider corrigée
+(`rememberSyncedSliderState`), test des règles de sauvegarde vérifié par
+section, journalisation des suppressions, `isPlaying` cohérent, TODO datés.
+Vérifié localement : build, 224 tests, lint sans nouveau signal, recette UI
+sur l'émulateur API 36 (curseurs Accueil, Horloge, Musique). Corrections
+encore dans le worktree de revue, pas poussées sur la PR.
+
+## Demande terminée (modale d'événement + icônes des chaînes TV — PR #10 mergée)
 
 Branche `feature/avancement` partie de `develop` (merge PR #9) ; PR #10
-ouverte vers `develop`, CI verte sur `af2a49c`, re-passant sur `61db7f1`.
-Revue externe en attente — écouté via `gh event listen`.
+mergée dans `develop` (`cb59d09`) sans revue ni commentaire, CI « Assemble
+et lint » verte sur le dernier commit (`61db7f1`).
 
 - Modale de création d'événement Nextcloud : `dismissOnClickOutside =
   false` — un clic hors de la fenêtre ne jette plus le brouillon ; Retour
@@ -168,6 +178,9 @@ Revue de la PR #1 faite le 2026-12-10 : mergeable, corrections commitées.
         transfert entre appareils. L'utilisateur ressaisit ses comptes sur
         un nouvel appareil ; les listes DAV en cache sont déjà hors
         sauvegarde (`cacheDir`).
+        Exception assumée (2026-12-11) : `launcher_home` est de nouveau
+        sauvegardé, clé API météo comprise, pour conserver les favoris et
+        les réglages de l'accueil ; les mots de passe restent exclus.
 2. [x] **[Moyen] Fuite d'identifiants par redirection HTTP inter-hôtes** —
         OkHttp suit par défaut une redirection 3xx vers un autre hôte en
         conservant l'en-tête `Authorization` (et l'`Authenticator` Digest de

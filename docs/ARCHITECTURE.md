@@ -238,9 +238,11 @@ pad; connection test in settings.
   redirect target. Non-authenticated fetchers (RSS, XMLTV, weather, OpenStreet
   Nominatim) keep the default behaviour.
 - **Backups**: `res/xml/backup_rules.xml` (and its data-extraction
-  equivalent) exclude the preference files holding secrets or private content:
-  Nextcloud, Kodi and Tvheadend credentials, the weather API key and
-  notification texts.
+  equivalent) exclude the preference files holding account passwords
+  (Nextcloud, Kodi, Tvheadend) or private content (notification texts).
+  `launcher_home.xml` is deliberately included so the favourites, the
+  calendar tile, the weather city, icon style and API key survive a cloud
+  backup or a device transfer (user decision, API key included).
 - **Cleartext HTTP** is permitted by the base network security policy: Kodi,
   Tvheadend and some XMLTV sources are commonly served over plain HTTP on a
   LAN. Debug builds additionally trust only `10.0.2.2` (emulator mock
@@ -393,7 +395,10 @@ key set as the source. Fastlane metadata exists for `en-US` and `fr-FR`.
   is purely visual. The errors the app degrades quietly from (damaged
   caches, typed network failures, vanished weather) are logged through
   `AppLog.warn` at their catch site: debug-only, because an exception
-  message can embed a URL and with it the Nextcloud user name.
+  message can embed a URL and with it the Nextcloud user name. Reads of a
+  cache file treat a missing, outdated or mismatched file as a plain miss
+  and stay silent; only writes, decodes and deletions are logged, so a
+  normal first launch does not look like a failure.
 - In a composable, read strings with `stringResource` /
   `pluralStringResource` (hoisted above the effect or callback that uses
   them) and the locale with `currentLocale` (`ui/ComposeLocale.kt`), never
