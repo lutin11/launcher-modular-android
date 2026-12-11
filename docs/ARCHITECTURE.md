@@ -395,7 +395,10 @@ key set as the source. Fastlane metadata exists for `en-US` and `fr-FR`.
   is purely visual. The errors the app degrades quietly from (damaged
   caches, typed network failures, vanished weather) are logged through
   `AppLog.warn` at their catch site: debug-only, because an exception
-  message can embed a URL and with it the Nextcloud user name.
+  message can embed a URL and with it the Nextcloud user name. Reads of a
+  cache file treat a missing, outdated or mismatched file as a plain miss
+  and stay silent; only writes, decodes and deletions are logged, so a
+  normal first launch does not look like a failure.
 - In a composable, read strings with `stringResource` /
   `pluralStringResource` (hoisted above the effect or callback that uses
   them) and the locale with `currentLocale` (`ui/ComposeLocale.kt`), never

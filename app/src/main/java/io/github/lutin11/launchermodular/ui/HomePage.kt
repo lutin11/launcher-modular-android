@@ -163,9 +163,9 @@ fun HomePage(
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp)
                     )
-                        // TODO: migrer vers l'API state (rememberTextFieldState) quand
-                        // la sauvegarde de la requête (rememberSaveable) aura un
-                        // équivalent ; la surcharge value/onValueChange est dépréciée.
+                        // TODO [2026-12-11] : migrer vers l'API state
+                        // (rememberTextFieldState) ; la sauvegarde est déjà
+                        // couverte par son Saver.
                         @Suppress("DEPRECATION")
                         BasicTextField(
                             value = query,

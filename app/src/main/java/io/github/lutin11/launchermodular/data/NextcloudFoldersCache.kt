@@ -51,11 +51,7 @@ class NextcloudFoldersCache(context: Context) {
     @Synchronized
     fun clear(pageId: String) {
         pages.remove(pageId)
-        try {
-            cacheFile(pageId).delete()
-        } catch (error: Exception) {
-            AppLog.warn("NextcloudFolders", error)
-        }
+        cacheFile(pageId).deleteLogged("NextcloudFolders")
     }
 
     private fun folders(

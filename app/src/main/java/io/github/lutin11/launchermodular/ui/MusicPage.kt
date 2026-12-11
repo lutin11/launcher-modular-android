@@ -35,7 +35,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -579,11 +578,11 @@ private fun PlayerBar(
             }
 
             Slider(
-                state = rememberSliderState(
-                    (dragPosition ?: viewModel.position.toFloat())
+                state = rememberSyncedSliderState(
+                    value = (dragPosition ?: viewModel.position.toFloat())
                         .coerceIn(0f, sliderMax.toFloat()),
-                    0,
-                    0f..sliderMax.toFloat()
+                    valueRange = 0f..sliderMax.toFloat(),
+                    isDragging = dragPosition != null
                 ),
                 onValueChange = { dragPosition = it },
                 onValueChangeFinished = {

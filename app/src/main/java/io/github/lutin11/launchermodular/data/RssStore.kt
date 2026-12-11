@@ -125,11 +125,7 @@ class RssStore(context: Context) {
     }
 
     fun clearArticles() {
-        try {
-            articlesFile().delete()
-        } catch (error: Exception) {
-            AppLog.warn("RssStore", error)
-        }
+        articlesFile().deleteLogged("RssStore")
     }
 
     private fun articlesFile(): File = File(appContext.filesDir, "rss_articles.json")

@@ -1,6 +1,5 @@
 package io.github.lutin11.launchermodular.data
 
-import io.github.lutin11.launchermodular.AppLog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -73,11 +72,7 @@ class NextcloudFoldersRepository(
         if (result.success && target.isFile)
             target
         else {
-            try {
-                target.delete()
-            } catch (error: Exception) {
-                AppLog.warn("NextcloudFolders", error)
-            }
+            target.deleteLogged("NextcloudFolders")
             null
         }
     }

@@ -104,9 +104,12 @@ internal fun decodeWallpaper(context: Context, uri: Uri): Bitmap? {
         sample *= 2
 
     val options = BitmapFactory.Options().apply { inSampleSize = sample }
-    val decoded = runCatching {
+    val decoded = try {
         resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
-    }.getOrNull() ?: return null
+    } catch (error: Exception) {
+        AppLog.warn("Wallpaper", error)
+        null
+    } ?: return null
     return applyExifOrientation(context, uri, decoded)
 }
 
@@ -126,7 +129,8 @@ private fun applyExifOrientation(context: Context, uri: Uri, source: Bitmap): Bi
                 ExifInterface.ORIENTATION_NORMAL
             )
         }
-    }.getOrDefault(ExifInterface.ORIENTATION_NORMAL)
+    }.onFailure { AppLog.warn("Wallpaper", it) }
+        .getOrDefault(ExifInterface.ORIENTATION_NORMAL)
     val matrix = Matrix()
     when (orientation) {
         ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.setScale(-1f, 1f)
@@ -152,7 +156,8 @@ private fun applyExifOrientation(context: Context, uri: Uri, source: Bitmap): Bi
         if (oriented !== source)
             source.recycle()
         oriented
-    }.getOrDefault(source)
+    }.onFailure { AppLog.warn("Wallpaper", it) }
+        .getOrDefault(source)
 }
 
 /**

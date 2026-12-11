@@ -48,7 +48,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -376,7 +375,10 @@ fun HomeSettingsScreen(
                 modifier = Modifier.padding(top = 4.dp)
             )
             Slider(
-                state = rememberSliderState(background.overlay, 0, 0f..BackgroundSettings.MAX_OVERLAY),
+                state = rememberSyncedSliderState(
+                    value = background.overlay,
+                    valueRange = 0f..BackgroundSettings.MAX_OVERLAY
+                ),
                 onValueChange = onOverlayChange
             )
 
@@ -389,7 +391,10 @@ fun HomeSettingsScreen(
                 fontSize = 13.sp
             )
             Slider(
-                state = rememberSliderState(background.blur, 0, 0f..BackgroundSettings.MAX_BLUR),
+                state = rememberSyncedSliderState(
+                    value = background.blur,
+                    valueRange = 0f..BackgroundSettings.MAX_BLUR
+                ),
                 onValueChange = onBlurChange
             )
 

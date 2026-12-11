@@ -481,10 +481,11 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
         if (current != null) {
             try {
                 current.start()
+                isPlaying = true
             } catch (error: Exception) {
                 AppLog.warn("Music", error)
+                isPlaying = false
             }
-            isPlaying = true
         } else if (currentIndex >= 0) {
             loadTrack(currentIndex, autoPlay = true, record = false)
         } else {
@@ -630,10 +631,11 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
         if (autoPlay) {
             try {
                 mediaPlayer.start()
+                isPlaying = true
             } catch (error: Exception) {
                 AppLog.warn("Music", error)
+                isPlaying = false
             }
-            isPlaying = true
         } else {
             isPlaying = false
         }
@@ -656,10 +658,11 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 player?.seekTo(0)
                 player?.start()
+                isPlaying = true
             } catch (error: Exception) {
                 AppLog.warn("Music", error)
+                isPlaying = false
             }
-            isPlaying = true
             return
         }
         advance()

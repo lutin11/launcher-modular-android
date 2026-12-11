@@ -118,9 +118,8 @@ internal fun NoteEditorScreen(
                             tint = MaterialTheme.colorScheme.onBackground
                         )
                     }
-                    // TODO: migrer l'éditeur de notes vers l'API state
-                    // (rememberTextFieldState) ; la surcharge
-                    // value/onValueChange est dépréciée.
+                    // TODO [2026-12-11] : migrer l'éditeur vers l'API state
+                    // (rememberTextFieldState) ; surcharge dépréciée.
                     @Suppress("DEPRECATION")
                     BasicTextField(
                         value = title,
@@ -204,8 +203,7 @@ internal fun NoteEditorScreen(
                     ) {
                         MarkdownPreview(body)
                     }
-                    // TODO: idem champ titre : surcharge dépréciée en
-                    // attente de la migration vers l'API state.
+                    // TODO [2026-12-11] : idem champ titre (API state).
                     else -> @Suppress("DEPRECATION") BasicTextField(
                         value = body,
                         onValueChange = { body = it },

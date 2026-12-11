@@ -95,11 +95,7 @@ class TvGuideStore(context: Context) {
     }
 
     fun clearRawSource() {
-        try {
-            rawFile().delete()
-        } catch (error: Exception) {
-            AppLog.warn("TvGuide", error)
-        }
+        rawFile().deleteLogged("TvGuide")
         preferences.edit {
             remove(KEY_RAW_URL)
             remove(KEY_RAW_CHANNELS)
@@ -232,11 +228,7 @@ class TvGuideStore(context: Context) {
     }
 
     fun clearProgrammes() {
-        try {
-            programmesFile().delete()
-        } catch (error: Exception) {
-            AppLog.warn("TvGuide", error)
-        }
+        programmesFile().deleteLogged("TvGuide")
         preferences.edit { remove(KEY_FETCHED_AT) }
     }
 

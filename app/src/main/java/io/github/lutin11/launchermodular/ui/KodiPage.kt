@@ -40,7 +40,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -411,7 +410,11 @@ fun KodiPage() {
                         Text(stringResource(if (muted) R.string.kodi_unmute else R.string.kodi_mute))
                     }
                     Slider(
-                        state = rememberSliderState(volume.toFloat(), 0, 0f..100f),
+                        state = rememberSyncedSliderState(
+                            value = volume.toFloat(),
+                            valueRange = 0f..100f,
+                            isDragging = draggingVolume
+                        ),
                         onValueChange = {
                             draggingVolume = true
                             volume = it.roundToInt().coerceIn(0, 100)
@@ -736,9 +739,8 @@ private fun KodiSettingsDialog(
                         .fillMaxWidth()
                         .padding(top = 8.dp)
                 )
-                // TODO: la bascule afficher/masquer s'appuie encore sur
-                // VisualTransformation, déprécié au profit des champs
-                // "secure" state-based ; à migrer sans perdre le masque.
+                // TODO [2026-12-11] : migrer le champ mot de passe vers
+                // l'API state (VisualTransformation déprécié).
                 @Suppress("DEPRECATION")
                 OutlinedTextField(
                     value = password,

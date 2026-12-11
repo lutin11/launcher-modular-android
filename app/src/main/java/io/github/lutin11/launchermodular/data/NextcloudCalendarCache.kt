@@ -51,11 +51,7 @@ class NextcloudCalendarCache(context: Context) {
 
     fun clear(pageId: String) {
         entries.remove(pageId)
-        try {
-            cacheFile(pageId).delete()
-        } catch (error: Exception) {
-            AppLog.warn("NextcloudCalendar", error)
-        }
+        cacheFile(pageId).deleteLogged("NextcloudCalendar")
     }
 
     private fun cacheFile(pageId: String): File {

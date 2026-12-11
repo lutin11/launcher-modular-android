@@ -88,7 +88,10 @@ internal fun loadDownsampledBitmap(context: Context, uri: Uri, maxSize: Int): Bi
     while (bounds.outWidth / sample > maxSize || bounds.outHeight / sample > maxSize)
         sample *= 2
     val options = BitmapFactory.Options().apply { inSampleSize = sample }
-    return runCatching {
+    return try {
         resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
-    }.getOrNull()
+    } catch (error: Exception) {
+        AppLog.warn("Thumbnails", error)
+        null
+    }
 }
