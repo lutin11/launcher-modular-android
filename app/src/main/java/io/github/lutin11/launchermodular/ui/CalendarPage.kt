@@ -66,6 +66,7 @@ import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import io.github.lutin11.launchermodular.AppLog
 import io.github.lutin11.launchermodular.R
 import io.github.lutin11.launchermodular.data.CalendarSettings
 import io.github.lutin11.launchermodular.data.appContainer
@@ -169,6 +170,7 @@ fun CalendarPage(onRequestPermissions: (Array<String>) -> Unit) {
                 )
             } catch (fallback: ActivityNotFoundException) {
                 // No calendar application.
+                AppLog.warn("Calendar", fallback)
             }
         }
     }

@@ -362,7 +362,7 @@ class NextcloudNotesClient(private val settings: NotesSyncSettings) {
         }
         val request = builder.method(method, requestBody).build()
         client.newCall(request).execute().use { response ->
-            return HttpResponse(response.code, response.body?.string().orEmpty())
+            return HttpResponse(response.code, response.body.string())
         }
     }
 

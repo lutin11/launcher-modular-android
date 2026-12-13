@@ -1,6 +1,7 @@
 package io.github.lutin11.launchermodular.data
 
 import android.content.Context
+import io.github.lutin11.launchermodular.AppLog
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -50,7 +51,7 @@ class NextcloudFoldersCache(context: Context) {
     @Synchronized
     fun clear(pageId: String) {
         pages.remove(pageId)
-        runCatching { cacheFile(pageId).delete() }
+        cacheFile(pageId).deleteLogged("NextcloudFolders")
     }
 
     private fun folders(
@@ -84,7 +85,7 @@ class NextcloudFoldersCache(context: Context) {
         key: FoldersCacheKey,
         folders: Map<String, List<DavEntry>>
     ) {
-        runCatching {
+        try {
             val folderObject = JSONObject()
             folders.forEach { (path, entries) ->
                 val array = JSONArray()
@@ -115,6 +116,10 @@ class NextcloudFoldersCache(context: Context) {
                 file.writeText(root.toString(), Charsets.UTF_8)
                 temp.delete()
             }
+        } catch (error: Exception) {
+            // L'écriture du cache est facultative : la prochaine
+            // navigation le reconstruira.
+            AppLog.warn("NextcloudFolders", error)
         }
     }
 

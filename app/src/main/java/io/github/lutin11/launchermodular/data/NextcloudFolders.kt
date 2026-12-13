@@ -155,7 +155,7 @@ class NextcloudFoldersClient(
             client.newCall(request).execute().use { response ->
                 if (response.code != 200)
                     return FolderDownloadResult(false, statusFailure(response.code), response.code)
-                val body = response.body ?: return FolderDownloadResult(false, FoldersFailure.NETWORK)
+                val body = response.body
                 body.byteStream().use { input -> input.copyTo(output) }
                 FolderDownloadResult(true)
             }
@@ -259,10 +259,7 @@ class NextcloudFoldersClient(
                         statusFailure(response.code),
                         response.code
                     )
-                val body = response.body ?: return FolderDownloadResult(
-                    false,
-                    FoldersFailure.NETWORK
-                )
+                val body = response.body
                 target.parentFile?.mkdirs()
                 val temporary = File(target.parentFile, target.name + ".part")
                 body.byteStream().use { input ->
@@ -362,7 +359,7 @@ class NextcloudFoldersClient(
         }
         val request = builder.method(method, requestBody).build()
         client.newCall(request).execute().use { response ->
-            return HttpResponse(response.code, response.body?.string().orEmpty())
+            return HttpResponse(response.code, response.body.string())
         }
     }
 

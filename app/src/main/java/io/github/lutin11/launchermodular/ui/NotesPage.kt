@@ -157,7 +157,7 @@ internal fun NotesPage(autoShowHelp: Boolean = false) {
             }
             syncMessage != null -> {
                 Text(
-                    text = syncMessage!!,
+                    text = syncMessage,
                     color = if (syncFailed)
                         MaterialTheme.colorScheme.error
                     else

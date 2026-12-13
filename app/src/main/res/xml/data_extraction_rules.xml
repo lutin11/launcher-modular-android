@@ -1,16 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 12 and later read this file. The same files that hold secrets
-     (Nextcloud, Kodi and Tvheadend passwords, the weather API key) or
-     private content (notification texts) are excluded from cloud backup and
-     from device-to-device transfer; the user re-enters them on a new
-     device. -->
+<!-- Android 12 and later read this file. The same files that hold account
+     passwords (Nextcloud, Kodi, Tvheadend) or private content (notification
+     texts) are excluded from cloud backup and from device-to-device
+     transfer; the user re-enters them on a new device. launcher_home.xml is
+     deliberately NOT excluded: the favourite apps, the calendar tile, the
+     weather city, icon style and API key must survive the transfer (the
+     user chose to back the API key up too). -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="launcher_nextcloud.xml" />
         <exclude domain="sharedpref" path="launcher_notes_sync.xml" />
         <exclude domain="sharedpref" path="launcher_kodi.xml" />
         <exclude domain="sharedpref" path="launcher_tvheadend.xml" />
-        <exclude domain="sharedpref" path="launcher_home.xml" />
         <exclude domain="sharedpref" path="launcher_notifications.xml" />
     </cloud-backup>
     <device-transfer>
@@ -18,7 +19,6 @@
         <exclude domain="sharedpref" path="launcher_notes_sync.xml" />
         <exclude domain="sharedpref" path="launcher_kodi.xml" />
         <exclude domain="sharedpref" path="launcher_tvheadend.xml" />
-        <exclude domain="sharedpref" path="launcher_home.xml" />
         <exclude domain="sharedpref" path="launcher_notifications.xml" />
     </device-transfer>
 </data-extraction-rules>

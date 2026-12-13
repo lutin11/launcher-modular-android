@@ -72,7 +72,7 @@ class NextcloudFoldersRepository(
         if (result.success && target.isFile)
             target
         else {
-            runCatching { target.delete() }
+            target.deleteLogged("NextcloudFolders")
             null
         }
     }

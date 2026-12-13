@@ -207,7 +207,7 @@ fun NextcloudFoldersPage(pageId: String) {
 
         if (error != null && entries.isNotEmpty()) {
             Text(
-                text = error!!,
+                text = error,
                 color = MaterialTheme.colorScheme.error,
                 fontSize = 12.sp,
                 modifier = Modifier.padding(vertical = 4.dp)
@@ -254,7 +254,7 @@ fun NextcloudFoldersPage(pageId: String) {
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = error!!,
+                            text = error,
                             color = MaterialTheme.colorScheme.error,
                             fontSize = 13.sp
                         )
@@ -462,6 +462,9 @@ private fun FoldersSettingsDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+                // TODO [2026-12-11] : migrer le champ mot de passe vers
+                // l'API state (VisualTransformation déprécié).
+                @Suppress("DEPRECATION")
                 OutlinedTextField(
                     value = password,
                     onValueChange = {

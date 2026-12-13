@@ -68,7 +68,7 @@ internal suspend fun loadChannelIcon(url: String): Bitmap? {
             val request = Request.Builder().url(url).build()
             channelIconClient.newCall(request).execute().use { response ->
                 val body = response.body
-                if (!response.isSuccessful || body == null)
+                if (!response.isSuccessful)
                     return@use null
                 if (body.contentLength() > MAX_CHANNEL_ICON_BYTES)
                     return@use null

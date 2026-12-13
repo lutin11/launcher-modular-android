@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import java.net.URLEncoder
 import io.github.lutin11.launchermodular.AppEntry
+import io.github.lutin11.launchermodular.AppLog
 import io.github.lutin11.launchermodular.launchApp
 import io.github.lutin11.launchermodular.R
 import io.github.lutin11.launchermodular.data.Calculator
@@ -194,5 +195,6 @@ internal fun openWebSearch(context: Context, query: String, searchEngine: String
         context.startActivity(Intent(Intent.ACTION_VIEW, target.toUri()))
     } catch (error: ActivityNotFoundException) {
         // No browser installed.
+        AppLog.warn("WebSearch", error)
     }
 }

@@ -85,6 +85,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import io.github.lutin11.launchermodular.AppEntry
+import io.github.lutin11.launchermodular.AppLog
 import io.github.lutin11.launchermodular.NotificationFeed
 import io.github.lutin11.launchermodular.findActivity
 import io.github.lutin11.launchermodular.isDefaultLauncher
@@ -374,9 +375,11 @@ fun HomeSettingsScreen(
                 modifier = Modifier.padding(top = 4.dp)
             )
             Slider(
-                value = background.overlay,
-                onValueChange = onOverlayChange,
-                valueRange = 0f..BackgroundSettings.MAX_OVERLAY
+                state = rememberSyncedSliderState(
+                    value = background.overlay,
+                    valueRange = 0f..BackgroundSettings.MAX_OVERLAY
+                ),
+                onValueChange = onOverlayChange
             )
 
             Text(
@@ -388,9 +391,11 @@ fun HomeSettingsScreen(
                 fontSize = 13.sp
             )
             Slider(
-                value = background.blur,
-                onValueChange = onBlurChange,
-                valueRange = 0f..BackgroundSettings.MAX_BLUR
+                state = rememberSyncedSliderState(
+                    value = background.blur,
+                    valueRange = 0f..BackgroundSettings.MAX_BLUR
+                ),
+                onValueChange = onBlurChange
             )
 
             TextButton(onClick = onResetBackground) {
@@ -507,7 +512,12 @@ fun HomeSettingsScreen(
                             Intent.ACTION_VIEW,
                             "https://home.openweathermap.org/api_keys".toUri()
                         ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        runCatching { context.startActivity(intent) }
+                        try {
+                            context.startActivity(intent)
+                        } catch (error: Exception) {
+                            // Aucun navigateur installé : le lien reste affiché.
+                            AppLog.warn("HomeSettings", error)
+                        }
                     }
                 ) {
                     Text(stringResource(R.string.weather_api_key_link))

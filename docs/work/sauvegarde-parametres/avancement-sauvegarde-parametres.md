@@ -16,3 +16,20 @@
   d'écran ; restaurées sans l'autorisation d'origine (autre installation),
   elles sont inutilisables et la lecture retombe sur le fond par défaut
   (`runCatching` dans `Wallpaper.kt`).
+- 2026-12-10 : retour utilisateur — la sauvegarde système (cloud et
+  transfert vers un nouveau téléphone) ne stockait ni les applications
+  favorites, ni « Afficher le prochain événement », ni la ville météo, ni
+  la clé API, ni le style d'icône météo : `launcher_home.xml` était exclu
+  en entier pour protéger la clé API. La clé devant être sauvegardée,
+  `launcher_home.xml` n'est plus exclu de `backup_rules.xml` ni de
+  `data_extraction_rules.xml` (nuage et transfert) ; les fichiers de
+  mots de passe de compte et de notifications restent exclus. Test
+  `BackupRulesTest` ajouté sur les deux fichiers de règles.
+- 2026-12-10 : applications favorites absentes du nouveau téléphone —
+  rien à changer : le widget filtre déjà la liste installée
+  (`apps.filter { it.packageName in settings.favoriteApps }` dans
+  `HomePage.kt`), les paquets inconnus sont donc ignorés à l'affichage.
+  Pour le dossier local, `launcher_folders.xml` (`tree_uri`) est bien
+  sauvegardé par les deux mécanismes, mais Android ne transfère jamais
+  les autorisations SAF persistées : sur le nouvel appareil, l'utilisateur
+  doit redonner l'accès via le sélecteur de dossier (limite système).

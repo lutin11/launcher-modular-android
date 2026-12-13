@@ -216,11 +216,13 @@ fun LauncherApp() {
         ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) {
-            runCatching {
+            try {
                 context.contentResolver.takePersistableUriPermission(
                     uri,
                     Intent.FLAG_GRANT_READ_URI_PERMISSION
                 )
+            } catch (error: Exception) {
+                AppLog.warn("Wallpaper", error)
             }
             viewModel.updateBackground(
                 background.copy(
@@ -368,11 +370,13 @@ fun LauncherApp() {
                 onChooseWallpaper = { wallpaperPicker.launch(arrayOf("image/*")) },
                 onRemoveWallpaper = {
                     background.imageUri?.let { stored ->
-                        runCatching {
+                        try {
                             context.contentResolver.releasePersistableUriPermission(
                                 stored.toUri(),
                                 Intent.FLAG_GRANT_READ_URI_PERMISSION
                             )
+                        } catch (error: Exception) {
+                            AppLog.warn("Wallpaper", error)
                         }
                     }
                     viewModel.updateBackground(
@@ -398,11 +402,13 @@ fun LauncherApp() {
                 },
                 onResetBackground = {
                     background.imageUri?.let { stored ->
-                        runCatching {
+                        try {
                             context.contentResolver.releasePersistableUriPermission(
                                 stored.toUri(),
                                 Intent.FLAG_GRANT_READ_URI_PERMISSION
                             )
+                        } catch (error: Exception) {
+                            AppLog.warn("Wallpaper", error)
                         }
                     }
                     viewModel.resetBackground()
@@ -613,6 +619,7 @@ fun launchApp(context: Context, packageName: String) {
         context.startActivity(intent)
     } catch (error: ActivityNotFoundException) {
         // The application disappeared between the refresh and the click.
+        AppLog.warn("Launcher", error)
     }
 }
 
@@ -625,6 +632,7 @@ internal fun openAppInfo(context: Context, packageName: String) {
         context.startActivity(intent)
     } catch (error: ActivityNotFoundException) {
         // No system settings activity: nothing else to offer.
+        AppLog.warn("Launcher", error)
     }
 }
 
