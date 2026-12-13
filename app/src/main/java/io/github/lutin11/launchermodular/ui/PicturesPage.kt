@@ -1,11 +1,7 @@
 package io.github.lutin11.launchermodular.ui
 
 import android.Manifest
-import android.content.ActivityNotFoundException
-import android.content.ContentUris
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
 import androidx.activity.compose.BackHandler
@@ -29,11 +25,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -41,22 +34,20 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -75,7 +66,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -83,269 +73,110 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import java.io.File
-import kotlin.math.min
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import android.text.format.Formatter
 import io.github.lutin11.launchermodular.R
+import io.github.lutin11.launchermodular.data.MediaRoot
+import io.github.lutin11.launchermodular.data.MediaRootsStore
+import io.github.lutin11.launchermodular.data.PageType
 import io.github.lutin11.launchermodular.data.ThumbnailCache
 import io.github.lutin11.launchermodular.data.appContainer
 import io.github.lutin11.launchermodular.data.cached
+import io.github.lutin11.launchermodular.data.knownMediaFolders
 import io.github.lutin11.launchermodular.data.loadDownsampledBitmap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlin.math.min
 
-data class MediaItem(
-    val uri: Uri,
-    val name: String,
-    val size: Long,
-    val mimeType: String?
-)
-
-private fun videoPermission(): String =
-    if (Build.VERSION.SDK_INT >= 33)
-        Manifest.permission.READ_MEDIA_VIDEO
-    else
-        Manifest.permission.READ_EXTERNAL_STORAGE
-
-private fun imagePermission(): String =
-    if (Build.VERSION.SDK_INT >= 33)
-        Manifest.permission.READ_MEDIA_IMAGES
-    else
-        Manifest.permission.READ_EXTERNAL_STORAGE
-
-private fun hasVideoPermission(context: Context): Boolean =
-    context.hasPermission(videoPermission())
-
-private fun hasImagePermission(context: Context): Boolean {
-    if (Build.VERSION.SDK_INT >= 34 &&
-        context.hasPermission(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
-    )
-        return true
-    return context.hasPermission(imagePermission())
-}
-
+/**
+ * Local pictures page: a grid of thumbnails from the configured root
+ * folders and a full-screen viewer.
+ *
+ * @param onRequestPermissions called when the user grants media access
+ */
 @Composable
-fun VideosPage(onRequestPermissions: (Array<String>) -> Unit) {
+fun PicturePage(onRequestPermissions: (Array<String>) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var granted by remember { mutableStateOf(hasVideoPermission(context)) }
+    val rootsStore = remember { MediaRootsStore(context) }
+    var roots by remember { mutableStateOf(rootsStore.load(PageType.PICTURE)) }
+    var granted by remember { mutableStateOf(hasImagePermission(context)) }
     val cache = appContainer(context).pageCache
-    val cachedVideos = remember { cache.cached<List<MediaItem>>("media_videos") }
-    var videos by remember { mutableStateOf(cachedVideos ?: emptyList()) }
-    var loading by remember { mutableStateOf(granted && cachedVideos == null) }
+    var images by remember {
+        mutableStateOf(
+            cache.cached<List<MediaItem>>(picturesCacheKey(roots)) ?: emptyList()
+        )
+    }
+    var loading by remember {
+        mutableStateOf(
+            granted && roots.isNotEmpty() &&
+                cache.get(picturesCacheKey(roots)) == null
+        )
+    }
     var error by remember { mutableStateOf<String?>(null) }
-    var query by remember { mutableStateOf("") }
-    var message by remember { mutableStateOf<String?>(null) }
+    var showSettings by remember { mutableStateOf(false) }
+    var availableFolders by remember { mutableStateOf<List<MediaRoot>>(emptyList()) }
+    // Saveable so that an orientation change keeps the full-screen viewer
+    // open on the same picture instead of falling back to the grid.
+    var viewerIndex by rememberSaveable { mutableStateOf<Int?>(null) }
     val queryErrorMessage = stringResource(R.string.media_query_error)
-    val openErrorMessage = stringResource(R.string.open_media_failed)
+    val settingsTitle = stringResource(R.string.media_roots_title_pictures)
 
-    fun load() {
-        if (!granted)
+    fun load(force: Boolean = false) {
+        if (!granted || roots.isEmpty()) {
+            images = emptyList()
+            loading = false
+            error = null
             return
+        }
+        val key = picturesCacheKey(roots)
+        if (!force) {
+            cache.cached<List<MediaItem>>(key)?.let {
+                images = it
+                loading = false
+                error = null
+                return
+            }
+        }
         scope.launch {
             loading = true
             error = null
             val result = withContext(Dispatchers.IO) {
                 runCatching {
-                    queryMedia(context, MediaStore.Video.Media.EXTERNAL_CONTENT_URI)
+                    queryMedia(context, MediaStore.Images.Media.EXTERNAL_CONTENT_URI, roots)
                 }
-            }
-            loading = false
-            result.onSuccess {
-                videos = it
-                cache.put("media_videos", it)
-            }.onFailure { error = queryErrorMessage }
-        }
-    }
-
-    LaunchedEffect(granted) {
-        if (granted && cache.get("media_videos") == null)
-            load()
-    }
-
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                val nowGranted = hasVideoPermission(context)
-                if (!nowGranted)
-                    cache.remove("media_videos")
-                granted = nowGranted
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-
-    val filtered = remember(videos, query) {
-        if (query.isBlank()) videos
-        else videos.filter { it.name.contains(query, ignoreCase = true) }
-    }
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = stringResource(R.string.page_videos),
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.weight(1f)
-            )
-            IconButton(onClick = { load() }) {
-                Icon(
-                    imageVector = Icons.Default.Refresh,
-                    contentDescription = stringResource(R.string.sync_now),
-                    tint = MaterialTheme.colorScheme.onBackground
-                )
-            }
-        }
-        OutlinedTextField(
-            value = query,
-            onValueChange = { query = it },
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 8.dp),
-            singleLine = true,
-            placeholder = { Text(stringResource(R.string.search_videos)) }
-        )
-        message?.let {
-            Text(
-                text = it,
-                color = MaterialTheme.colorScheme.error,
-                fontSize = 12.sp,
-                modifier = Modifier.padding(top = 4.dp)
-            )
-        }
-        if (error != null && videos.isNotEmpty()) {
-            Text(
-                text = error!!,
-                color = MaterialTheme.colorScheme.error,
-                fontSize = 12.sp,
-                modifier = Modifier.padding(top = 4.dp)
-            )
-        }
-        RefreshableBox(
-            refreshing = loading && videos.isNotEmpty(),
-            onRefresh = { load() },
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-        ) {
-            when {
-                !granted -> PermissionState(
-                    text = stringResource(R.string.video_permission),
-                    onGrant = { onRequestPermissions(arrayOf(videoPermission())) },
-                    modifier = Modifier.fillMaxSize()
-                )
-                loading && videos.isEmpty() -> Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) { CircularProgressIndicator() }
-                error != null && videos.isEmpty() -> Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(error!!, color = MaterialTheme.colorScheme.error)
-                }
-                filtered.isEmpty() -> Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        stringResource(R.string.no_videos),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                else -> LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    items(filtered, key = { it.uri.toString() }) { item ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    val intent = Intent(Intent.ACTION_VIEW)
-                                        .setDataAndType(item.uri, item.mimeType ?: "video/*")
-                                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                    try {
-                                        context.startActivity(intent)
-                                    } catch (error: ActivityNotFoundException) {
-                                        message = openErrorMessage
-                                    }
-                                }
-                                .padding(vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.PlayArrow,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(32.dp)
-                            )
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = item.name,
-                                    color = MaterialTheme.colorScheme.onBackground,
-                                    fontSize = 15.sp,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = Formatter.formatFileSize(context, item.size),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    fontSize = 11.sp
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun PicturePage(onRequestPermissions: (Array<String>) -> Unit) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var granted by remember { mutableStateOf(hasImagePermission(context)) }
-    val cache = appContainer(context).pageCache
-    val cachedImages = remember { cache.cached<List<MediaItem>>("media_pictures") }
-    var images by remember { mutableStateOf(cachedImages ?: emptyList()) }
-    var loading by remember { mutableStateOf(granted && cachedImages == null) }
-    var error by remember { mutableStateOf<String?>(null) }
-    // Saveable so that an orientation change keeps the full-screen viewer
-    // open on the same picture instead of falling back to the grid.
-    var viewerIndex by rememberSaveable { mutableStateOf<Int?>(null) }
-    val queryErrorMessage = stringResource(R.string.media_query_error)
-
-    fun load() {
-        if (!granted)
-            return
-        scope.launch {
-            loading = true
-            error = null
-            val result = withContext(Dispatchers.IO) {
-                runCatching { queryMedia(context, MediaStore.Images.Media.EXTERNAL_CONTENT_URI) }
             }
             loading = false
             result.onSuccess {
                 images = it
-                cache.put("media_pictures", it)
+                cache.put(key, it)
             }.onFailure { error = queryErrorMessage }
         }
     }
 
-    LaunchedEffect(granted) {
-        if (granted && cache.get("media_pictures") == null)
-            load()
+    LaunchedEffect(granted, roots) {
+        if (!granted || roots.isEmpty()) {
+            images = emptyList()
+            loading = false
+            error = null
+        } else {
+            val stored = cache.cached<List<MediaItem>>(picturesCacheKey(roots))
+            if (stored != null) {
+                images = stored
+                loading = false
+                error = null
+            } else {
+                load()
+            }
+        }
+    }
+
+    LaunchedEffect(showSettings, granted) {
+        if (showSettings && granted)
+            availableFolders = withContext(Dispatchers.IO) {
+                runCatching {
+                    knownMediaFolders(context, MediaStore.Images.Media.EXTERNAL_CONTENT_URI)
+                }.getOrDefault(emptyList())
+            }
     }
 
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -354,7 +185,7 @@ fun PicturePage(onRequestPermissions: (Array<String>) -> Unit) {
             if (event == Lifecycle.Event.ON_RESUME) {
                 val nowGranted = hasImagePermission(context)
                 if (!nowGranted)
-                    cache.remove("media_pictures")
+                    cache.remove(picturesCacheKey(roots))
                 granted = nowGranted
             }
         }
@@ -374,10 +205,17 @@ fun PicturePage(onRequestPermissions: (Array<String>) -> Unit) {
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.weight(1f)
             )
-            IconButton(onClick = { load() }) {
+            IconButton(onClick = { load(force = true) }) {
                 Icon(
                     imageVector = Icons.Default.Refresh,
                     contentDescription = stringResource(R.string.sync_now),
+                    tint = MaterialTheme.colorScheme.onBackground
+                )
+            }
+            IconButton(onClick = { showSettings = true }) {
+                Icon(
+                    imageVector = Icons.Default.Settings,
+                    contentDescription = stringResource(R.string.settings),
                     tint = MaterialTheme.colorScheme.onBackground
                 )
             }
@@ -392,7 +230,7 @@ fun PicturePage(onRequestPermissions: (Array<String>) -> Unit) {
         }
         RefreshableBox(
             refreshing = loading && images.isNotEmpty(),
-            onRefresh = { load() },
+            onRefresh = { load(force = true) },
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
@@ -411,6 +249,12 @@ fun PicturePage(onRequestPermissions: (Array<String>) -> Unit) {
                             arrayOf(imagePermission())
                         onRequestPermissions(permissions)
                     }
+                )
+                roots.isEmpty() -> MediaEmptyState(
+                    text = stringResource(R.string.media_roots_none_description),
+                    action = stringResource(R.string.media_roots_configure),
+                    onAction = { showSettings = true },
+                    modifier = Modifier.fillMaxSize()
                 )
                 loading && images.isEmpty() -> Box(
                     modifier = Modifier.fillMaxSize(),
@@ -453,6 +297,34 @@ fun PicturePage(onRequestPermissions: (Array<String>) -> Unit) {
         }
     }
 
+    if (showSettings) {
+        MediaRootsDialog(
+            title = settingsTitle,
+            roots = roots,
+            availableFolders = availableFolders,
+            permissionGranted = granted,
+            onGrant = {
+                val permissions = if (Build.VERSION.SDK_INT >= 34)
+                    arrayOf(
+                        Manifest.permission.READ_MEDIA_IMAGES,
+                        Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
+                    )
+                else
+                    arrayOf(imagePermission())
+                onRequestPermissions(permissions)
+            },
+            onSave = { updated ->
+                if (updated != roots) {
+                    cache.remove(picturesCacheKey(roots))
+                    rootsStore.save(PageType.PICTURE, updated)
+                    roots = updated
+                }
+                showSettings = false
+            },
+            onDismiss = { showSettings = false }
+        )
+    }
+
     // After a rotation the picture list is queried again: wait for it before
     // opening the viewer so it can restore the same index.
     viewerIndex?.let { index ->
@@ -467,31 +339,17 @@ fun PicturePage(onRequestPermissions: (Array<String>) -> Unit) {
     }
 }
 
-@Composable
-private fun PermissionState(
-    text: String,
-    onGrant: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Box(
-        modifier = modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text(
-                text = text,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Button(onClick = onGrant) {
-                Text(stringResource(R.string.grant))
-            }
-        }
-    }
-}
+/** Cache key of the picture list for [roots]. */
+private fun picturesCacheKey(roots: List<MediaRoot>): String =
+    "media_pictures:" + roots.joinToString("|") { it.key }
 
+/**
+ * Thumbnail cell of the pictures grid.
+ *
+ * @param context context used for the shared thumbnail cache
+ * @param item picture to show
+ * @param modifier size and shape of the cell
+ */
 @Composable
 private fun MediaThumbnail(context: Context, item: MediaItem, modifier: Modifier) {
     val bitmap by produceState<ImageBitmap?>(initialValue = null, item.uri) {
@@ -514,6 +372,14 @@ private fun MediaThumbnail(context: Context, item: MediaItem, modifier: Modifier
     }
 }
 
+/**
+ * Full-screen picture viewer with paging, zoom and pan.
+ *
+ * @param images pictures available for paging
+ * @param initialIndex page to show first, clamped to the list
+ * @param onIndexChange called when the visible page changes
+ * @param onClose called when the user dismisses the viewer
+ */
 @Composable
 private fun PictureViewer(
     images: List<MediaItem>,
@@ -624,6 +490,14 @@ private fun PictureViewer(
     }
 }
 
+/**
+ * One page of the viewer, zoomable and pannable while active.
+ *
+ * @param item picture to display
+ * @param isActive whether this page is the visible one
+ * @param onZoomChanged called when the zoom state crosses the fit threshold
+ * @param onImageTap called when the picture is tapped
+ */
 @Composable
 private fun ViewerImage(
     item: MediaItem,
@@ -733,34 +607,4 @@ private fun ViewerImage(
             )
         } ?: CircularProgressIndicator(color = Color.White)
     }
-}
-
-private fun queryMedia(context: Context, collection: Uri): List<MediaItem> {
-    val result = mutableListOf<MediaItem>()
-    context.contentResolver.query(
-        collection,
-        arrayOf(
-            MediaStore.MediaColumns._ID,
-            MediaStore.MediaColumns.DISPLAY_NAME,
-            MediaStore.MediaColumns.SIZE,
-            MediaStore.MediaColumns.MIME_TYPE
-        ),
-        null,
-        null,
-        "${MediaStore.MediaColumns.DATE_ADDED} DESC"
-    )?.use { cursor ->
-        while (cursor.moveToNext()) {
-            val id = cursor.getLong(0)
-            val name = cursor.getString(1) ?: continue
-            result.add(
-                MediaItem(
-                    uri = ContentUris.withAppendedId(collection, id),
-                    name = name,
-                    size = cursor.getLong(2),
-                    mimeType = cursor.getString(3)
-                )
-            )
-        }
-    }
-    return result
 }

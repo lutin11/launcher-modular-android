@@ -2,15 +2,57 @@
 
 Fichier de reprise en cas d'interruption. Mis à jour à chaque étape.
 
-## Demande en cours (correction sauvegarde — PR #11)
+## Demande en cours (dossiers racines des pages Photos et Vidéos)
+
+- `ui/MediaPages.kt` (762 lignes) découpé en `ui/PicturesPage.kt`
+  (`PicturePage`), `ui/VideosPage.kt` (`VideosPage`) et
+  `ui/MediaCommon.kt` (éléments, permissions, requêtes, dialogue de
+  configuration, état vide). Le nom `ImagesPage.kt` était une erreur de
+  saisie de la demande.
+- `data/MediaRoots.kt` : `MediaRootsStore` (`launcher_media_roots`, une clé
+  par `PageType`), défauts supprimables (`DCIM`+`Pictures` pour les photos,
+  `DCIM`+`Movies` pour les vidéos), sélection MediaStore
+  `RELATIVE_PATH`/`DATA` et découverte des dossiers connus.
+- Chaque racine porte son **volume** (`MediaRoot(volume, path)`), pour que
+  le `DCIM` du stockage interne et celui de la carte SD restent distincts.
+  Filtrage par `VOLUME_NAME` en API 29+ ; en API 26-28 le chemin absolu
+  `DATA` est reconstruit depuis les points de montage de tous les volumes
+  (`getExternalFilesDirs`), ce qui couvre Android 8 et 9. Le dialogue
+  affiche « étiquette du volume · dossier » (stockage interne ou nom
+  système de la carte SD), et les anciennes racines en chaîne brute sont
+  relues comme stockage interne. Les UUID de volume sont stockés en
+  minuscules : c'est la forme employée par MediaStore depuis Android 10,
+  alors que le point de montage (`/storage/ABCD-1234`) garde sa casse avant
+  ; une racine configurée sous Android 9 reste donc valide après mise à
+  jour.
+- Chaque page a un engrenage dans son en-tête : dialogue listant les
+  racines actives (suppression) et les dossiers connus (filtre, ajout).
+  Sans permission, seules les racines restent modifiables. Sans racine,
+  la page est vide et propose d'ouvrir la configuration.
+- Cache par page et par racines (`media_pictures:…`, `media_videos:…`),
+  invalidé à l'enregistrement.
+- Sauvegarde : le fichier commence par `launcher_`, il est donc exporté et
+  restauré par `SettingsBackup` sans liste à tenir ; les règles de
+  sauvegarde Android ne l'excluent pas. Test dédié ajouté.
+- Chaînes EN/FR ajoutées. Docs : `docs/work/media-pages-config/`,
+  `docs/ARCHITECTURE.md`.
+- Vérifié : 249 tests JVM (0 échec, dont 26 dans `MediaRootsTest` pour les
+  deux branches d'API, la séparation des volumes et la casse des UUID),
+  `lintDebug` sans nouveau signal, `assembleDebug` produit. Recette UI
+  faite sur `lm36` (API 36) : filtrage par défauts, retrait d'un défaut,
+  retrait total, ajout d'un dossier, recherche vidéo, persistance après
+  `force-stop`, permission révoquée. Carte SD non testée sur émulateur : la
+  branche API 26-28 est couverte par les tests unitaires.
+
+## Demande terminée (correction sauvegarde — PR #11 mergée)
 
 Branche `feature/backup_restore` partie de `develop` (`cb59d09`), PR #11
-ouverte vers `develop`. Revue faite : régression Slider corrigée
+mergée dans `develop` (`954be63`). Revue faite : régression Slider corrigée
 (`rememberSyncedSliderState`), test des règles de sauvegarde vérifié par
 section, journalisation des suppressions, `isPlaying` cohérent, TODO datés.
 Vérifié localement : build, 224 tests, lint sans nouveau signal, recette UI
 sur l'émulateur API 36 (curseurs Accueil, Horloge, Musique). Corrections
-encore dans le worktree de revue, pas poussées sur la PR.
+poussées (`1bdb931`) puis fusionnées.
 
 ## Demande terminée (modale d'événement + icônes des chaînes TV — PR #10 mergée)
 
