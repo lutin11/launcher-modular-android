@@ -69,6 +69,25 @@ class SettingsBackupTest {
     }
 
     @Test
+    fun `the media root folders are exported and restored`() {
+        val roots = listOf(
+            MediaRoot(PRIMARY_VOLUME, "DCIM"),
+            MediaRoot("1234-5678", "DCIM")
+        )
+        MediaRootsStore(application).save(PageType.PICTURE, roots)
+
+        val json = backup.export()
+        MediaRootsStore(application).save(PageType.PICTURE, emptyList())
+
+        backup.restore(json)
+
+        assertEquals(
+            roots,
+            MediaRootsStore(application).load(PageType.PICTURE)
+        )
+    }
+
+    @Test
     fun `a foreign document is rejected before writing anything`() {
         preferences().edit().putBoolean("show_clock", true).commit()
         val before = preferences().all

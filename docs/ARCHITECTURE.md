@@ -74,6 +74,7 @@ network clients and caches under `data/`.
 | `data/TodoStore.kt` | Todo list. |
 | `data/NextcloudAccountStore.kt` | Shared Nextcloud account (URL, user, app password) used by Notes, Nextcloud folders and Nextcloud calendar. |
 | `data/LauncherPage.kt` | `PageType` enum (the persisted page keys), `LauncherPage` and `PageRepository`. |
+| `data/MediaRoots.kt` | Root folders searched by the pictures and videos pages (`launcher_media_roots`), each one bound to a storage volume, MediaStore selection (relative on API 29+, absolute multi-volume before) and folder discovery. |
 
 **Pages** (one screen per `PageType`)
 
@@ -88,8 +89,8 @@ network clients and caches under `data/`.
 | `todo` | `ui/TodoPage.kt`, `ui/TodoViewModel.kt` | local |
 | `rss` | `ui/RssPage.kt`, `ui/RssViewModel.kt`, `data/RssStore.kt`, `data/RssRepository.kt`, `data/RssParsing.kt` | RSS/Atom fetch + disk cache |
 | `music` | `ui/MusicPage.kt`, `data/Music.kt` | `Music` directory scan, `MediaPlayer` |
-| `videos` | `ui/MediaPages.kt` | MediaStore, external player |
-| `picture` | `ui/MediaPages.kt`, `data/Thumbnails.kt` | MediaStore, LRU thumbnail cache |
+| `videos` | `ui/VideosPage.kt`, `ui/MediaCommon.kt`, `data/MediaRoots.kt` | MediaStore (configured root folders), external player |
+| `picture` | `ui/PicturesPage.kt`, `ui/MediaCommon.kt`, `data/MediaRoots.kt`, `data/Thumbnails.kt` | MediaStore (configured root folders), LRU thumbnail cache |
 | `folders` | `ui/FoldersPage.kt`, `data/FoldersStore.kt` | Storage Access Framework |
 | `tv_guide` | `ui/TvGuidePage.kt`, `ui/TvGuideViewModel.kt`, `data/TvGuide.kt` | XMLTV (XML/GZIP/ZIP) |
 | `kodi` | `ui/KodiPage.kt`, `ui/KodiViewModel.kt`, `data/Kodi.kt`, `data/KodiRepository.kt` | Kodi JSON-RPC |
