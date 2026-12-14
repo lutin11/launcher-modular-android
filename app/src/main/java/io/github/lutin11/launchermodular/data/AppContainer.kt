@@ -97,11 +97,11 @@ class AppContainer(val application: Application) {
 
     val pageCache: PageCache by lazy { PageCache() }
 
+    val mediaRootsStore: MediaRootsStore by lazy { MediaRootsStore(application) }
+
     val notificationFeed: NotificationFeed by lazy {
         NotificationFeed(application)
     }
-
-    val foldersStore: FoldersStore by lazy { FoldersStore(application) }
 
     val clockSettingsStore: ClockSettingsStore by lazy {
         ClockSettingsStore(application)

@@ -48,6 +48,8 @@ class MediaRootsTest {
     fun clearPreferences() {
         context.getSharedPreferences("launcher_media_roots", Context.MODE_PRIVATE)
             .edit { clear() }
+        context.getSharedPreferences("launcher_folders", Context.MODE_PRIVATE)
+            .edit { clear() }
     }
 
     // ----- Store ---------------------------------------------------------
@@ -367,38 +369,125 @@ class MediaRootsTest {
         )
     }
 
-    // ----- Folder discovery ----------------------------------------------
+    // ----- Defaults on every mounted volume -------------------------------
 
     @Test
-    fun `an absolute media path is split into volume and folder`() {
+    fun `the defaults are duplicated on the internal storage and the SD card`() {
         assertEquals(
-            MediaRoot(sdCard, "DCIM/Camera"),
-            mediaRootOf("/storage/1234-5678/DCIM/Camera/IMG_1.jpg", mounts)
+            listOf(
+                MediaRoot(PRIMARY_VOLUME, "DCIM"),
+                MediaRoot(PRIMARY_VOLUME, "Pictures"),
+                MediaRoot(sdCard, "DCIM"),
+                MediaRoot(sdCard, "Pictures")
+            ),
+            MediaRootsStore.defaultRoots(
+                PageType.PICTURE,
+                listOf(PRIMARY_VOLUME, sdCard)
+            )
         )
         assertEquals(
-            MediaRoot(PRIMARY_VOLUME, "Pictures"),
-            mediaRootOf("/storage/emulated/0/Pictures/IMG_2.jpg", mounts)
+            listOf(
+                MediaRoot(PRIMARY_VOLUME, "Music"),
+                MediaRoot(sdCard, "Music")
+            ),
+            MediaRootsStore.defaultRoots(
+                PageType.MUSIC,
+                listOf(PRIMARY_VOLUME, sdCard)
+            )
         )
     }
 
     @Test
-    fun `a file outside every mounted volume is ignored`() {
-        assertNull(mediaRootOf("/mnt/other/DCIM/IMG_1.jpg", mounts))
-        assertNull(mediaRootOf("/storage/1234-5678", mounts))
+    fun `the folders page has no default tree`() {
+        assertTrue(
+            MediaRootsStore.defaultRoots(
+                PageType.FOLDERS,
+                listOf(PRIMARY_VOLUME, sdCard)
+            ).isEmpty()
+        )
     }
 
+    // ----- SAF tree conversion -------------------------------------------
+
     @Test
-    fun `a relative path keeps its folder and its parents`() {
-        assertEquals("Pictures/Telegram", mediaFolderOf("Pictures/Telegram/"))
+    fun `an internal storage tree becomes a volume and a relative path`() {
+        val tree = "content://com.android.externalstorage.documents/tree/primary%3ADCIM"
+
         assertEquals(
-            setOf("Pictures/Telegram", "Pictures"),
-            foldersWithParents("Pictures/Telegram")
+            MediaRoot(PRIMARY_VOLUME, "DCIM", tree),
+            rootFromTreeUri(tree)
         )
     }
 
     @Test
-    fun `the volume root itself is never proposed`() {
-        assertTrue(foldersWithParents("").isEmpty())
-        assertTrue(foldersWithParents("/").isEmpty())
+    fun `an SD card tree keeps the volume identifier`() {
+        val tree =
+            "content://com.android.externalstorage.documents/tree/1234-5678%3AMusic"
+
+        assertEquals(
+            MediaRoot(sdCard, "Music", tree),
+            rootFromTreeUri(tree)
+        )
+    }
+
+    @Test
+    fun `a volume root tree is accepted with an empty path`() {
+        val tree = "content://com.android.externalstorage.documents/tree/primary%3A"
+
+        assertEquals(
+            MediaRoot(PRIMARY_VOLUME, "", tree),
+            rootFromTreeUri(tree)
+        )
+    }
+
+    @Test
+    fun `a foreign document provider keeps its tree only`() {
+        val tree = "content://com.android.providers.downloads.documents/tree/raw%3A1"
+
+        assertEquals(
+            MediaRoot("", "", tree),
+            rootFromTreeUri(tree)
+        )
+    }
+
+    @Test
+    fun `a blank or malformed tree is rejected`() {
+        assertNull(rootFromTreeUri(" "))
+        assertNull(rootFromTreeUri("not a tree uri"))
+    }
+
+    @Test
+    fun `a tree URI and a tree-only root round trip through the store`() {
+        val store = MediaRootsStore(context)
+        val roots = listOf(
+            MediaRoot(PRIMARY_VOLUME, "DCIM", "content://tree/1"),
+            MediaRoot("", "", "content://provider/tree/2")
+        )
+
+        store.save(PageType.FOLDERS, roots)
+
+        assertEquals(roots, MediaRootsStore(context).load(PageType.FOLDERS))
+    }
+
+    @Test
+    fun `the previous single folders tree is migrated to a root list`() {
+        context.getSharedPreferences("launcher_folders", Context.MODE_PRIVATE)
+            .edit {
+                putString(
+                    "tree_uri",
+                    "content://com.android.externalstorage.documents/tree/primary%3ADocuments"
+                )
+            }
+
+        assertEquals(
+            listOf(
+                MediaRoot(
+                    PRIMARY_VOLUME,
+                    "Documents",
+                    "content://com.android.externalstorage.documents/tree/primary%3ADocuments"
+                )
+            ),
+            MediaRootsStore(context).load(PageType.FOLDERS)
+        )
     }
 }

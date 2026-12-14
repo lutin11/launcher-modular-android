@@ -3,10 +3,13 @@ package io.github.lutin11.launchermodular.ui
 import android.Manifest
 import android.content.ContentUris
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.provider.DocumentsContract
 import android.provider.MediaStore
-import androidx.compose.foundation.clickable
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -26,7 +28,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -36,12 +37,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.net.toUri
+import io.github.lutin11.launchermodular.AppLog
 import io.github.lutin11.launchermodular.R
 import io.github.lutin11.launchermodular.data.MediaRoot
 import io.github.lutin11.launchermodular.data.PRIMARY_VOLUME
@@ -49,6 +51,7 @@ import io.github.lutin11.launchermodular.data.legacyVolumeRoots
 import io.github.lutin11.launchermodular.data.mediaAbsoluteSelection
 import io.github.lutin11.launchermodular.data.mediaRelativeSelection
 import io.github.lutin11.launchermodular.data.mediaVolumeLabel
+import io.github.lutin11.launchermodular.data.rootFromTreeUri
 
 /**
  * One file shown by a local media page.
@@ -235,58 +238,102 @@ internal fun MediaEmptyState(
 }
 
 /**
- * Lets the user add and remove the root folders of one media page.
+ * Returns the label of [root]: its storage volume and relative path, or the
+ * picked document folder when the provider is not the shared storage.
  *
- * Saving an empty list is allowed on purpose: the page then stays empty
- * until a folder is added again. Without media permission, only the current
- * roots can be edited; the available folders are replaced by a grant
- * button. Each root is shown with its storage volume, because the same
- * folder can exist on the internal storage and on an SD card.
+ * The volume is included because the same folder can exist on the internal
+ * storage and on an SD card.
+ *
+ * @param context context used to read the system volume description
+ * @param root root to describe
+ * @param internalLabel localised name of the internal storage
+ * @return a non-blank label suitable for a list row and TalkBack
+ */
+internal fun mediaRootLabel(
+    context: Context,
+    root: MediaRoot,
+    internalLabel: String
+): String {
+    if (root.volume.isNotBlank()) {
+        val volume = if (root.volume == PRIMARY_VOLUME)
+            internalLabel
+        else
+            mediaVolumeLabel(context, root.volume) ?: root.volume
+        return if (root.path.isBlank()) volume else "$volume · ${root.path}"
+    }
+    val tree = root.treeUri
+        ?: return root.path.ifBlank { context.getString(R.string.media_roots_current) }
+    val documentId = runCatching {
+        DocumentsContract.getTreeDocumentId(tree.toUri())
+    }.getOrNull()
+    val folder = documentId
+        ?.substringAfter(':', documentId)
+        ?.substringAfterLast('/')
+        ?.takeIf { it.isNotBlank() }
+    return folder ?: Uri.decode(tree.substringAfterLast('/'))
+}
+
+/**
+ * Lets the user add and remove the root folders of one page.
+ *
+ * The folder is picked with the system document tree picker, not from a
+ * MediaStore list: the user navigates the volumes and the providers and
+ * selects the folder itself. Saving an empty list is allowed on purpose: the
+ * page then stays empty until a folder is added again. Each root is shown
+ * with its storage volume or its picked document folder.
  *
  * @param title dialog title, already localised
  * @param roots configured roots when the dialog opens
- * @param availableFolders folders known to MediaStore, including parents
- * @param permissionGranted whether the page may list available folders
- * @param onGrant called from the grant button when permission is missing
+ * @param invalidSelectionMessage message shown when the picked tree is not
+ *     usable by this page
+ * @param persistPermission whether the picked SAF grant must be persisted;
+ *     required by the folders page, unnecessary for the media pages
+ * @param acceptSelection extra page-specific validation of a picked root
  * @param onSave called with the new list when the user confirms
  * @param onDismiss called when the user cancels or dismisses the dialog
  */
 @Composable
-internal fun MediaRootsDialog(
+internal fun RootFoldersDialog(
     title: String,
     roots: List<MediaRoot>,
-    availableFolders: List<MediaRoot>,
-    permissionGranted: Boolean,
-    onGrant: () -> Unit,
+    invalidSelectionMessage: String,
+    persistPermission: Boolean = false,
+    acceptSelection: (MediaRoot) -> Boolean = { true },
     onSave: (List<MediaRoot>) -> Unit,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
     val internalLabel = stringResource(R.string.media_volume_internal)
-    val volumeLabels = remember(availableFolders, roots, internalLabel) {
-        (availableFolders + roots)
-            .map { it.volume }
-            .distinct()
-            .associateWith { volume ->
-                if (volume == PRIMARY_VOLUME)
-                    internalLabel
-                else
-                    mediaVolumeLabel(context, volume) ?: volume
-            }
-    }
-    fun labelOf(root: MediaRoot): String =
-        "${volumeLabels[root.volume] ?: root.volume} · ${root.path}"
+    var current by remember(roots) { mutableStateOf(roots.distinctBy { it.key }) }
+    var error by remember { mutableStateOf<String?>(null) }
 
-    var current by remember(roots) { mutableStateOf(roots) }
-    var filter by remember { mutableStateOf("") }
-    val filtered = remember(availableFolders, current, filter, volumeLabels) {
-        availableFolders
-            .filter { it !in current }
-            .filter { folder ->
-                filter.isBlank() ||
-                    labelOf(folder).contains(filter, ignoreCase = true)
+    fun labelOf(root: MediaRoot): String =
+        mediaRootLabel(context, root, internalLabel)
+
+    val picker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        if (uri != null) {
+            if (persistPermission) {
+                runCatching {
+                    context.contentResolver.takePersistableUriPermission(
+                        uri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    )
+                }.onFailure { AppLog.warn("MediaRoots", it) }
             }
+            val picked = rootFromTreeUri(uri.toString())
+            if (picked == null || !acceptSelection(picked)) {
+                error = invalidSelectionMessage
+            } else {
+                // Picking an already configured folder again renews its SAF
+                // grant, so the fresh tree replaces the previous entry.
+                current = current.filterNot { it.key == picked.key } + picked
+                error = null
+            }
+        }
     }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
@@ -320,79 +367,47 @@ internal fun MediaRootsDialog(
                             fontSize = 14.sp,
                             modifier = Modifier.weight(1f)
                         )
-                        IconButton(onClick = { current = current - root }) {
+                        IconButton(
+                            onClick = {
+                                current = current.filterNot { it.key == root.key }
+                            }
+                        ) {
                             Icon(
                                 imageVector = Icons.Default.Delete,
-                                contentDescription = stringResource(R.string.remove),
+                                contentDescription = stringResource(
+                                    R.string.root_folders_remove,
+                                    labelOf(root)
+                                ),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
                 }
-                Text(
-                    text = stringResource(R.string.media_roots_available),
-                    color = MaterialTheme.colorScheme.primary,
-                    fontSize = 13.sp,
-                    modifier = Modifier.padding(top = 12.dp)
-                )
-                if (!permissionGranted) {
+                TextButton(
+                    onClick = {
+                        error = null
+                        picker.launch(null)
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = null
+                    )
                     Text(
-                        text = stringResource(R.string.media_roots_no_permission),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        text = stringResource(R.string.root_folders_add),
+                        modifier = Modifier.padding(start = 8.dp)
+                    )
+                }
+                error?.let {
+                    Text(
+                        text = it,
+                        color = MaterialTheme.colorScheme.error,
                         fontSize = 12.sp,
                         modifier = Modifier.padding(top = 4.dp)
                     )
-                    Button(
-                        onClick = onGrant,
-                        modifier = Modifier.padding(top = 8.dp)
-                    ) {
-                        Text(stringResource(R.string.grant))
-                    }
-                } else {
-                    OutlinedTextField(
-                        value = filter,
-                        onValueChange = { filter = it },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 8.dp),
-                        singleLine = true,
-                        placeholder = {
-                            Text(stringResource(R.string.media_roots_filter))
-                        }
-                    )
-                    if (filtered.isEmpty()) {
-                        Text(
-                            text = stringResource(R.string.media_roots_empty),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 12.sp,
-                            modifier = Modifier.padding(top = 8.dp)
-                        )
-                    }
-                    filtered.forEach { folder ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(8.dp))
-                                .clickable {
-                                    current = current + folder
-                                    filter = ""
-                                }
-                                .padding(vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Add,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                            Text(
-                                text = labelOf(folder),
-                                color = MaterialTheme.colorScheme.onSurface,
-                                fontSize = 14.sp,
-                                modifier = Modifier.padding(start = 8.dp)
-                            )
-                        }
-                    }
                 }
             }
         },

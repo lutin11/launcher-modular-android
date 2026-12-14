@@ -38,14 +38,16 @@ remove as you like:
   month views, with event creation;
 - **Nextcloud folders** — browse, download and share the files stored on
   your Nextcloud server;
-- **Music** — plays the `Music` folder of the phone: queue, shuffle,
-  repeat and named playlists;
-- **Videos** — the videos of the device, opened in the player of your
-  choice;
-- **Pictures** — a photo grid with a full-screen viewer and pinch zoom;
+- **Music** — plays the folders you choose (the `Music` folder of the
+  internal storage and of every mounted SD card by default): queue,
+  shuffle, repeat and named playlists;
+- **Videos** — the videos of the folders you choose, opened in the player
+  of your choice;
+- **Pictures** — a photo grid of the folders you choose, with a
+  full-screen viewer and pinch zoom;
 - **RSS** — your news feeds with an in-app article reader;
-- **Folders** — browse any folder of the device you grant through the
-  Android storage picker;
+- **Folders** — browse the folders you grant through the Android storage
+  picker, several at once;
 - **TV guide** — an XMLTV programme guide (country presets or custom URL)
   with channel selection over two days;
 - **Tvheadend** — the live EPG grid of your Tvheadend server, with

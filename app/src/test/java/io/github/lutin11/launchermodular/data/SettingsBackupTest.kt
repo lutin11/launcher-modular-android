@@ -88,6 +88,26 @@ class SettingsBackupTest {
     }
 
     @Test
+    fun `a SAF tree root is exported and restored`() {
+        val root = MediaRoot(
+            "",
+            "",
+            "content://com.android.providers.downloads.documents/tree/raw%3A1"
+        )
+        MediaRootsStore(application).save(PageType.FOLDERS, listOf(root))
+
+        val json = backup.export()
+        MediaRootsStore(application).save(PageType.FOLDERS, emptyList())
+
+        backup.restore(json)
+
+        assertEquals(
+            listOf(root),
+            MediaRootsStore(application).load(PageType.FOLDERS)
+        )
+    }
+
+    @Test
     fun `a foreign document is rejected before writing anything`() {
         preferences().edit().putBoolean("show_clock", true).commit()
         val before = preferences().all

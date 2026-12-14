@@ -46,11 +46,9 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.lutin11.launchermodular.R
 import io.github.lutin11.launchermodular.data.MediaRoot
-import io.github.lutin11.launchermodular.data.MediaRootsStore
 import io.github.lutin11.launchermodular.data.PageType
 import io.github.lutin11.launchermodular.data.appContainer
 import io.github.lutin11.launchermodular.data.cached
-import io.github.lutin11.launchermodular.data.knownMediaFolders
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -65,7 +63,7 @@ import kotlinx.coroutines.withContext
 fun VideosPage(onRequestPermissions: (Array<String>) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val rootsStore = remember { MediaRootsStore(context) }
+    val rootsStore = appContainer(context).mediaRootsStore
     var roots by remember { mutableStateOf(rootsStore.load(PageType.VIDEOS)) }
     var granted by remember { mutableStateOf(hasVideoPermission(context)) }
     val cache = appContainer(context).pageCache
@@ -84,10 +82,10 @@ fun VideosPage(onRequestPermissions: (Array<String>) -> Unit) {
     var query by remember { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
     var showSettings by remember { mutableStateOf(false) }
-    var availableFolders by remember { mutableStateOf<List<MediaRoot>>(emptyList()) }
     val queryErrorMessage = stringResource(R.string.media_query_error)
     val openErrorMessage = stringResource(R.string.open_media_failed)
     val settingsTitle = stringResource(R.string.media_roots_title_videos)
+    val invalidSelectionMessage = stringResource(R.string.root_folders_local_only)
 
     fun load(force: Boolean = false) {
         if (!granted || roots.isEmpty()) {
@@ -136,15 +134,6 @@ fun VideosPage(onRequestPermissions: (Array<String>) -> Unit) {
                 load()
             }
         }
-    }
-
-    LaunchedEffect(showSettings, granted) {
-        if (showSettings && granted)
-            availableFolders = withContext(Dispatchers.IO) {
-                runCatching {
-                    knownMediaFolders(context, MediaStore.Video.Media.EXTERNAL_CONTENT_URI)
-                }.getOrDefault(emptyList())
-            }
     }
 
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -307,12 +296,11 @@ fun VideosPage(onRequestPermissions: (Array<String>) -> Unit) {
     }
 
     if (showSettings) {
-        MediaRootsDialog(
+        RootFoldersDialog(
             title = settingsTitle,
             roots = roots,
-            availableFolders = availableFolders,
-            permissionGranted = granted,
-            onGrant = { onRequestPermissions(arrayOf(videoPermission())) },
+            invalidSelectionMessage = invalidSelectionMessage,
+            acceptSelection = { it.path.isNotBlank() },
             onSave = { updated ->
                 if (updated != roots) {
                     cache.remove(videosCacheKey(roots))

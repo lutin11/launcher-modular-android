@@ -2,6 +2,14 @@
 
 Fichier de reprise en cas d'interruption. Mis à jour à chaque étape.
 
+### En cours (non commité)
+
+- Dossiers racines multiples pour Dossiers, Musique, Photos et Vidéos :
+  code, tests et documentation faits ; `testDebugUnitTest`, `lintDebug` et
+  `assembleDebug` verts. Reste la recette UI sur émulateur (quatre pages,
+  carte SD simulée, restauration). Détail :
+  `docs/work/media-pages-config/`.
+
 ### Reste à faire (actions sur le dépôt distant / GitLab — accord requis)
 
 - [x] Merger la PR #1 (`feature/review_archi` → `develop`) — fait le

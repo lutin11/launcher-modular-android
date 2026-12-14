@@ -1,12 +1,12 @@
 package io.github.lutin11.launchermodular.data
 
 import android.content.Context
-import android.net.Uri
-import android.os.Build
 import android.os.Environment
 import android.os.storage.StorageManager
+import android.provider.DocumentsContract
 import android.provider.MediaStore
 import androidx.core.content.edit
+import androidx.core.net.toUri
 import io.github.lutin11.launchermodular.AppLog
 import org.json.JSONArray
 import org.json.JSONObject
@@ -21,7 +21,7 @@ import java.util.Locale
 internal const val PRIMARY_VOLUME = "external_primary"
 
 /**
- * Root folder searched by a local media page.
+ * Root folder configured for a page.
  *
  * A root belongs to one storage volume so two folders called `DCIM`, one on
  * the internal storage and one on an SD card, stay distinct. The stored
@@ -32,14 +32,30 @@ internal const val PRIMARY_VOLUME = "external_primary"
  *   which is also the last segment of its mount point (`/storage/1234-5678`)
  *   before API 29.
  *
- * @property volume storage volume identifier, never blank
+ * [treeUri] is the Storage Access Framework tree returned by the system
+ * folder picker. It is required by the folders page, which browses arbitrary
+ * files, and is kept for pages that can work with the volume and the path.
+ * A document provider other than the external storage one has no volume or
+ * path: such a root is identified by its tree URI alone.
+ *
+ * @property volume storage volume identifier, blank for a non-external
+ *     document provider
  * @property path folder path relative to the volume root, without slashes
+ * @property treeUri persisted SAF tree URI, or null for a default root
  */
-data class MediaRoot(val volume: String, val path: String) {
+data class MediaRoot(
+    val volume: String,
+    val path: String,
+    val treeUri: String? = null
+) {
 
     /** Stable key used by the page cache and the comparison. */
     val key: String
-        get() = "${normalizeVolume(volume)}/$path"
+        get() = when {
+            volume.isNotBlank() || path.isNotBlank() ->
+                "${normalizeVolume(volume)}/$path"
+            else -> treeUri.orEmpty()
+        }
 }
 
 /**
@@ -57,21 +73,25 @@ internal fun normalizeVolume(volume: String): String =
     volume.trim().lowercase(Locale.ROOT)
 
 /**
- * Persistent root folders of the pictures and videos pages.
+ * Persistent root folders of the folders, music, pictures and videos pages.
  *
  * Each page type keeps its own list in the `launcher_media_roots`
- * preference file, as JSON objects holding a volume and a relative path.
- * A page that was never configured starts with [defaultRoots] on the
- * internal storage; the user may remove every entry, in which case the page
- * stays empty until a folder is added. Roots written by the first version of
- * this store (bare path strings) are read as internal-storage roots.
+ * preference file, as JSON objects holding a volume, a relative path and an
+ * optional SAF tree. A page that was never configured starts with
+ * [defaultRoots] on the internal storage and on every mounted SD card; the
+ * folders page starts empty because only the system picker can grant a tree.
+ * The user may remove every entry, in which case the page stays empty until
+ * a folder is added. Roots written by the first version of this store (bare
+ * path strings) are read as internal-storage roots.
  *
  * The preference file starts with `launcher_`, so [SettingsBackup] exports
  * and restores it without any extra registration.
  */
 class MediaRootsStore(context: Context) {
 
-    private val preferences = context.applicationContext
+    private val context = context.applicationContext
+
+    private val preferences = this.context
         .getSharedPreferences("launcher_media_roots", Context.MODE_PRIVATE)
 
     /**
@@ -82,20 +102,29 @@ class MediaRootsStore(context: Context) {
      * is. Unreadable JSON is logged and falls back to the defaults without
      * overwriting the stored value.
      *
-     * @param pageType page whose roots are read; only [PageType.PICTURE] and
-     *     [PageType.VIDEOS] have defaults
+     * The folders page has no preconfigured default: Android cannot grant
+     * access to a SAF tree the user never picked. Its previous single tree is
+     * migrated to a one-entry list on the first load.
+     *
+     * @param pageType page whose roots are read
      * @return configured roots, possibly empty, in saved order
      */
     fun load(pageType: PageType): List<MediaRoot> {
         val stored = preferences.getString(pageType.key, null)
         if (stored == null) {
-            val defaults = defaultRoots(pageType)
-            save(pageType, defaults)
-            return defaults
+            val migrated = if (pageType == PageType.FOLDERS)
+                listOfNotNull(legacyFolderRoot(context))
+            else
+                emptyList()
+            val roots = migrated.ifEmpty {
+                defaultRoots(pageType, mountedVolumeIds(context))
+            }
+            save(pageType, roots)
+            return roots
         }
         return runCatching { decode(stored) }.getOrElse {
             AppLog.warn("MediaRoots", it)
-            defaultRoots(pageType)
+            defaultRoots(pageType, mountedVolumeIds(context))
         }
     }
 
@@ -109,11 +138,12 @@ class MediaRootsStore(context: Context) {
     fun save(pageType: PageType, roots: List<MediaRoot>) {
         val array = JSONArray()
         roots.forEach { root ->
-            array.put(
-                JSONObject()
-                    .put("volume", normalizeVolume(root.volume))
-                    .put("path", root.path)
-            )
+            val entry = JSONObject()
+                .put("volume", normalizeVolume(root.volume))
+                .put("path", normalizeRootPath(root.path))
+            if (!root.treeUri.isNullOrBlank())
+                entry.put("tree", root.treeUri)
+            array.put(entry)
         }
         preferences.edit { putString(pageType.key, array.toString()) }
     }
@@ -124,13 +154,18 @@ class MediaRootsStore(context: Context) {
         for (index in 0 until array.length()) {
             when (val entry = array.get(index)) {
                 is JSONObject -> {
+                    val tree = entry.optString("tree").takeIf { it.isNotBlank() }
                     val path = normalizeRootPath(entry.optString("path"))
-                    if (path.isEmpty())
+                    // A tree-only root is a document provider without a
+                    // storage volume; it is valid for the folders page.
+                    if (path.isEmpty() && tree == null)
                         continue
                     val volume = normalizeVolume(
-                        entry.optString("volume").ifBlank { PRIMARY_VOLUME }
+                        entry.optString("volume").ifBlank {
+                            if (tree == null) PRIMARY_VOLUME else ""
+                        }
                     )
-                    roots += MediaRoot(volume, path)
+                    roots += MediaRoot(volume, path, tree)
                 }
                 // First version of the store: a bare path meant "any volume
                 // MediaStore could see"; it now reads as internal storage.
@@ -151,20 +186,30 @@ class MediaRootsStore(context: Context) {
         /**
          * Default roots for [pageType], meant to be removed by the user.
          *
+         * The same standard folders are configured on the internal storage
+         * and on every mounted removable volume, so an SD card is searched
+         * without any manual step. The folders page has no default because
+         * only the system picker can grant access to a SAF tree.
+         *
          * @param pageType page whose defaults are wanted
-         * @return `DCIM` plus `Pictures` or `Movies` on the internal storage;
-         *     empty for other pages
+         * @param volumes mounted volume identifiers, internal first
+         * @return roots in volume order; empty for the folders page
          */
-        fun defaultRoots(pageType: PageType): List<MediaRoot> = when (pageType) {
-            PageType.PICTURE -> listOf(
-                MediaRoot(PRIMARY_VOLUME, "DCIM"),
-                MediaRoot(PRIMARY_VOLUME, "Pictures")
-            )
-            PageType.VIDEOS -> listOf(
-                MediaRoot(PRIMARY_VOLUME, "DCIM"),
-                MediaRoot(PRIMARY_VOLUME, "Movies")
-            )
-            else -> emptyList()
+        fun defaultRoots(
+            pageType: PageType,
+            volumes: List<String> = listOf(PRIMARY_VOLUME)
+        ): List<MediaRoot> {
+            val folders = when (pageType) {
+                PageType.PICTURE -> listOf("DCIM", "Pictures")
+                PageType.VIDEOS -> listOf("DCIM", "Movies")
+                PageType.MUSIC -> listOf("Music")
+                else -> emptyList()
+            }
+            return volumes
+                .map(::normalizeVolume)
+                .filter { it.isNotBlank() }
+                .distinct()
+                .flatMap { volume -> folders.map { MediaRoot(volume, it) } }
         }
     }
 }
@@ -176,6 +221,82 @@ class MediaRootsStore(context: Context) {
  * @return [path] trimmed, without leading or trailing slash
  */
 internal fun normalizeRootPath(path: String): String = path.trim().trim('/')
+
+/**
+ * Authority of the system document provider exposing the shared storage
+ * volumes and the SD cards.
+ */
+internal const val EXTERNAL_STORAGE_DOCUMENTS_AUTHORITY =
+    "com.android.externalstorage.documents"
+
+/**
+ * Converts a tree URI returned by the system folder picker into a root.
+ *
+ * The external storage provider encodes the volume and the relative path in
+ * its document identifier (`primary:DCIM/Camera`, `1234-5678:Music`), which
+ * maps directly to the MediaStore model. Any other provider is kept as a
+ * tree-only root for the folders page, because it has no MediaStore volume.
+ *
+ * @param treeUri persisted tree URI of the picked folder, non null
+ * @return the matching root, or null when [treeUri] is blank or malformed
+ */
+internal fun rootFromTreeUri(treeUri: String): MediaRoot? {
+    if (treeUri.isBlank())
+        return null
+    val uri = runCatching { treeUri.toUri() }.getOrNull() ?: return null
+    if (!DocumentsContract.isTreeUri(uri))
+        return null
+    if (uri.authority != EXTERNAL_STORAGE_DOCUMENTS_AUTHORITY)
+        return MediaRoot("", "", treeUri)
+    val documentId = runCatching { DocumentsContract.getTreeDocumentId(uri) }
+        .getOrNull()
+        ?.takeIf { it.isNotBlank() }
+        ?: return null
+    val rawVolume = documentId.substringBefore(':', "")
+    val path = normalizeRootPath(documentId.substringAfter(':', ""))
+    val volume = if (rawVolume.isBlank() ||
+        rawVolume.equals("primary", ignoreCase = true)
+    )
+        PRIMARY_VOLUME
+    else
+        normalizeVolume(rawVolume)
+    return MediaRoot(volume, path, treeUri)
+}
+
+/**
+ * Reads the single tree URI stored by the previous folders page.
+ *
+ * @param context context used to reach the old preference file
+ * @return the migrated root, or null when no valid tree was stored
+ */
+private fun legacyFolderRoot(context: Context): MediaRoot? =
+    FoldersStore(context).treeUri()
+        ?.takeIf { it.isNotBlank() }
+        ?.let(::rootFromTreeUri)
+
+/**
+ * Lists the mounted storage volumes, internal storage first.
+ *
+ * A removable volume is identified by the UUID MediaStore exposes, the same
+ * identifier used by [MediaRoot.volume]. A volume that is physically present
+ * but not mounted is skipped, so its roots simply do not match anything.
+ *
+ * @param context context used to reach the storage manager
+ * @return mounted volume identifiers, always containing [PRIMARY_VOLUME]
+ */
+@Suppress("DEPRECATION")
+internal fun mountedVolumeIds(context: Context): List<String> {
+    val manager = context.getSystemService(StorageManager::class.java)
+    val removable = manager?.storageVolumes.orEmpty()
+        .asSequence()
+        .filter { !it.isPrimary && it.state == Environment.MEDIA_MOUNTED }
+        .mapNotNull { volume ->
+            volume.uuid?.takeIf { it.isNotBlank() }?.let(::normalizeVolume)
+        }
+        .distinct()
+        .toList()
+    return (listOf(PRIMARY_VOLUME) + removable).distinct()
+}
 
 /**
  * Returns the platform description of [volumeId].
@@ -277,142 +398,6 @@ internal fun mediaAbsoluteSelection(
         "${MediaStore.MediaColumns.DATA} LIKE ? ESCAPE '\\'"
     }
     return selection to arguments.toTypedArray()
-}
-
-/**
- * Lists the media folders known to MediaStore for [collection], with the
- * volume they belong to.
- *
- * Parent folders are included so a root can be selected above its
- * subfolders. The volume root itself is never returned, and the result is
- * sorted by volume then by path, ignoring case.
- *
- * @param context context used for the query
- * @param collection `MediaStore` images or video collection
- * @return known roots, possibly empty
- */
-internal fun knownMediaFolders(context: Context, collection: Uri): List<MediaRoot> {
-    val folders = if (Build.VERSION.SDK_INT >= 29)
-        relativeKnownFolders(context, collection)
-    else
-        absoluteKnownFolders(context, collection)
-    return folders
-        .distinct()
-        .sortedWith(
-            compareBy<MediaRoot> { it.volume != PRIMARY_VOLUME }
-                .thenBy(String.CASE_INSENSITIVE_ORDER) { it.volume }
-                .thenBy(String.CASE_INSENSITIVE_ORDER) { it.path }
-                .thenBy { it.path }
-        )
-}
-
-/**
- * Collects the folders of every volume from `VOLUME_NAME` and
- * `RELATIVE_PATH`.
- *
- * @param context context used for the query
- * @param collection collection to read
- * @return folders without their parents, possibly empty
- */
-private fun relativeKnownFolders(context: Context, collection: Uri): List<MediaRoot> {
-    val folders = mutableSetOf<MediaRoot>()
-    context.contentResolver.query(
-        collection,
-        arrayOf(
-            MediaStore.MediaColumns.VOLUME_NAME,
-            MediaStore.MediaColumns.RELATIVE_PATH
-        ),
-        null,
-        null,
-        null
-    )?.use { cursor ->
-        while (cursor.moveToNext()) {
-            val volume = cursor.getString(0) ?: continue
-            val relative = cursor.getString(1) ?: continue
-            foldersWithParents(mediaFolderOf(relative)).forEach { folder ->
-                folders += MediaRoot(normalizeVolume(volume), folder)
-            }
-        }
-    }
-    return folders.toList()
-}
-
-/**
- * Collects the folders of every mounted volume from the absolute `DATA`
- * paths.
- *
- * @param context context used for the query and the mount points
- * @param collection collection to read
- * @return folders without their parents, possibly empty
- */
-private fun absoluteKnownFolders(context: Context, collection: Uri): List<MediaRoot> {
-    val volumeRoots = legacyVolumeRoots(context)
-    val folders = mutableSetOf<MediaRoot>()
-    context.contentResolver.query(
-        collection,
-        arrayOf(MediaStore.MediaColumns.DATA),
-        null,
-        null,
-        null
-    )?.use { cursor ->
-        while (cursor.moveToNext()) {
-            val file = cursor.getString(0) ?: continue
-            val folder = mediaRootOf(file, volumeRoots) ?: continue
-            foldersWithParents(folder.path).forEach { parent ->
-                folders += MediaRoot(folder.volume, parent)
-            }
-        }
-    }
-    return folders.toList()
-}
-
-/**
- * Splits an absolute media path into its volume and its containing folder.
- *
- * @param absoluteFile absolute `DATA` path of a media item
- * @param volumeRoots volume identifier to absolute mount point
- * @return the volume and the folder containing the file, or null when the
- *     path is outside every mounted volume
- */
-internal fun mediaRootOf(
-    absoluteFile: String,
-    volumeRoots: Map<String, String>
-): MediaRoot? {
-    val match = volumeRoots.entries
-        .filter { (_, root) -> absoluteFile.startsWith(root.trimEnd('/') + "/") }
-        .maxByOrNull { (_, root) -> root.length }
-        ?: return null
-    val relative = absoluteFile
-        .removePrefix(match.value.trimEnd('/') + "/")
-        .substringBeforeLast('/', "")
-    return MediaRoot(match.key, relative.trim('/'))
-}
-
-/**
- * Returns the containing folder of a `RELATIVE_PATH` value.
- *
- * @param value relative path reported by MediaStore, ending with `/`
- * @return the folder without leading or trailing slash; empty at the volume root
- */
-internal fun mediaFolderOf(value: String): String = value.trim('/')
-
-/**
- * Returns [folder] and all its parent folders, without the volume root.
- *
- * @param folder folder path relative to its volume
- * @return the folder, its parents and so on; empty when [folder] is blank
- */
-internal fun foldersWithParents(folder: String): Set<String> {
-    val normalized = folder.trim('/')
-    if (normalized.isEmpty())
-        return emptySet()
-    val result = mutableSetOf<String>()
-    var current = normalized
-    while (current.isNotEmpty()) {
-        result.add(current)
-        current = current.substringBeforeLast('/', "")
-    }
-    return result
 }
 
 /**

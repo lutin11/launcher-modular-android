@@ -18,3 +18,23 @@
       branches d'API).
 - [x] Mettre à jour `docs/ARCHITECTURE.md`.
 - [x] Cocher ce fichier et renseigner `avancement`.
+- [x] Étendre la sélection des racines aux pages Dossiers et Musique.
+- [x] Remplacer la liste des dossiers MediaStore par le sélecteur SAF
+      (`OpenDocumentTree.launch(null)`) dans un dialogue partagé.
+- [x] Configurer les défauts sur le stockage interne et chaque carte SD
+      montée ; aucun défaut SAF pour la page Dossiers.
+- [x] Porter `treeUri` dans `MediaRoot` et migrer l'ancienne racine SAF
+      unique.
+- [x] Afficher la liste des racines sur la page Dossiers, avec navigation
+      et retour vers la liste.
+- [x] Adapter la page Musique : racines multiples, liste supérieure,
+      navigation, recherche sur toutes les racines.
+- [x] Ajouter `MusicRootsTest`, étendre `MediaRootsTest` et
+      `SettingsBackupTest`.
+- [x] Passer les stores par `AppContainer` et retirer `FoldersStore` du
+      conteneur (conservé pour la migration).
+- [x] Mettre à jour `README.md`, `docs/ARCHITECTURE.md`, `PROGRESS.md` et
+      créer `PROJECT-CONTEXT.md`.
+- [x] Compiler, lancer les tests, le lint et `assembleDebug`.
+- [ ] Recette UI locale sur émulateur (non versionnée) : ajout, retrait et
+      persistance sur les quatre pages, carte SD simulée et restore.
