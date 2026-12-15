@@ -1,0 +1,12 @@
+Neu
+- Dreistufiger Begrüßungsbildschirm mit Seitenauswahl und optionalem Nextcloud-Konto
+- Startseiten-Widgets: Wecker, Anrufe, Nachrichten, Termine, markierte Kontakte und Favoriten
+- Vollbild-Markdown-Notizeditor mit Nextcloud-Synchronisierung und Syntaxhilfe
+- Nextcloud-Kalender mit Tages-, Wochen- und Monatsansicht, Terminerstellung und Cache
+- Alle ursprünglichen DSEG7-Uhrschriften, Stile, Datumsanzeige und Orange als Standard
+- Wettersymbole aus dem Original-Launcher, Websuche über den Globus
+- Aktionen „Als Standard festlegen“, Hilfe, Neuerungen, Über und Mitwirkende
+
+Korrekturen
+- Doppelte Termine im Nextcloud-Kalender
+- Tastatur öffnet sich von selbst auf der Startseite
