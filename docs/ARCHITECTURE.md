@@ -13,10 +13,10 @@ the source of truth for the Android app.
 
 ## 1. Stack
 
-- Kotlin 2.5 (embedded in AGP), Jetpack Compose (Material 3), single Gradle
+- Kotlin 2.5.0 (embedded in AGP), Jetpack Compose (Material 3), single Gradle
   module `:app`.
-- `minSdk 26` (Android 8.0), `targetSdk` 36, `compileSdk` 37.1, AGP 9.5,
-  Gradle 9.9, JDK 17.
+- `minSdk 26` (Android 8.0), `targetSdk` 36, `compileSdk` 37.1, AGP 9.5.3,
+  Gradle 9.9.4, JDK 17.
 - No NDK, no native code; R8 is enabled with resource shrinking (audit
   P3-9): the release APK is minified, so `mapping.txt` must be archived
   with every published build to read obfuscated crash traces.
@@ -26,7 +26,7 @@ the source of truth for the Android app.
 
 ## 2. Module map
 
-All Kotlin code lives in `app/src/main/java/io/github/lutin11/launchermodular/`.
+All Kotlin code lives in `app/src/main/java/org/launchermodular/`.
 The shell sits at the package root, screens and widgets under `ui/`, stores,
 network clients and caches under `data/`.
 

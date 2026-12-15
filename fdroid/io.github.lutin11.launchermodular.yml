@@ -1,6 +1,7 @@
 Categories:
   - System
   - Internet
+License: GPL-3.0-or-later
 AuthorName: lutin11
 AuthorWebSite: https://github.com/lutin11
 WebSite: https://github.com/lutin11/launcher-modular-android
@@ -18,13 +19,13 @@ Builds:
     commit: v0.16.0
     submodules: false
     gradle:
-      - assembleRelease
+      - yes
   - versionName: '0.15.2'
     versionCode: 28
     commit: v0.15.2
     submodules: false
     gradle:
-      - assembleRelease
+      - yes
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
@@ -37,5 +38,6 @@ MaintainerNotes: |-
   calls"); the app is fully usable without them. usesCleartextTraffic is
   enabled on purpose: the app talks to user-configured servers (Nextcloud,
   Kodi, Tvheadend, RSS) which are commonly plain HTTP on the LAN. Build
-  needs JDK 17; R8/ProGuard is disabled; baseline profiles and vcsInfo are
-  disabled in app/build.gradle.kts for reproducible builds.
+  needs JDK 17. R8 and resource shrinking are enabled (mapping.txt is
+  archived with each build); vcsInfo is disabled and no baseline profile is
+  generated, which keeps the release build reproducible.

@@ -10,7 +10,7 @@ trust the code and fix the document.
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Module map, page contract, persistence, Nextcloud/media/TV integration, security, build and release procedure, conventions. | Maintained — keep in sync with code changes |
 | [WEBLATE.md](WEBLATE.md) | Translation project on hosted.weblate.org: components, pull-request workflow, strings conventions, CI parity check. | Project live on Hosted Weblate |
 | [../PROGRESS.md](../PROGRESS.md) | Working state, milestone history, validation records, remaining work. Interruption-recovery file. | Maintained during work |
-| [../LICENSE](../LICENSE) | GPL-3.0. | — |
+| [../LICENSE](../LICENSE) | GPL-3.0-or-later. | — |
 
 External references (parent Ubuntu Touch project):
 
@@ -18,7 +18,7 @@ External references (parent Ubuntu Touch project):
   original and functional reference;
 - its `docs/ARCHITECTURE.md` describes the QML architecture, not this app.
 
-`fdroid/io.github.lutin11.launchermodular.yml` is the fdroiddata recipe (the
+`../fdroid/io.github.lutin11.launchermodular.yml` is the fdroiddata recipe (the
 release and publication procedure is `ARCHITECTURE.md` §12);
 `fastlane/metadata/android/` holds the store metadata (en-US, fr-FR) and the
 seven screenshots also shown in the README.

@@ -134,10 +134,14 @@
     <string name="sync_up_to_date">Synced, nothing to exchange.</string>
     <plurals name="sync_downloaded">
         <item quantity="one">%1$d downloaded</item>
+        <item quantity="few">%1$d downloaded</item>
+        <item quantity="many">%1$d downloaded</item>
         <item quantity="other">%1$d downloaded</item>
     </plurals>
     <plurals name="sync_uploaded">
         <item quantity="one">%1$d uploaded</item>
+        <item quantity="few">%1$d uploaded</item>
+        <item quantity="many">%1$d uploaded</item>
         <item quantity="other">%1$d uploaded</item>
     </plurals>
     <string name="sync_error_auth">Authentication failed. Check the URL, user and app password.</string>
@@ -234,6 +238,8 @@
     <string name="playlist_empty">The current playlist is empty.</string>
     <plurals name="playlist_track_count">
         <item quantity="one">%1$d track</item>
+        <item quantity="few">%1$d tracks</item>
+        <item quantity="many">%1$d tracks</item>
         <item quantity="other">%1$d tracks</item>
     </plurals>
     <string name="select_all">Select all</string>
@@ -330,8 +336,8 @@
     <string name="about_app_description">A modular launcher for Ubuntu Touch, with an independent Android port.</string>
     <string name="about_version">Version %1$s</string>
     <string name="about_license">License</string>
-    <string name="about_license_gpl">GNU General Public License v3.0</string>
-    <string name="about_license_body">This program is free software distributed under the GPL-3.0. It comes without warranty.</string>
+    <string name="about_license_gpl">GNU General Public License v3.0 or later</string>
+    <string name="about_license_body">This program is free software distributed under the GPL-3.0-or-later. It comes without warranty.</string>
     <string name="about_source">Source code</string>
     <string name="about_github">GitHub repository</string>
     <string name="about_issues">Report an issue</string>
@@ -443,6 +449,8 @@
     <string name="tv_updated">Updated %1$s</string>
     <plurals name="tv_programmes_loaded">
         <item quantity="one">%1$d programme loaded.</item>
+        <item quantity="few">%1$d programmes loaded.</item>
+        <item quantity="many">%1$d programmes loaded.</item>
         <item quantity="other">%1$d programmes loaded.</item>
     </plurals>
     <string name="tv_load_error">Could not load the TV guide. Check the source and the connection.</string>
@@ -457,12 +465,16 @@
     <string name="tv_use_default">Use the default source</string>
     <plurals name="tv_channels_found">
         <item quantity="one">%1$d channel found.</item>
+        <item quantity="few">%1$d channels found.</item>
+        <item quantity="many">%1$d channels found.</item>
         <item quantity="other">%1$d channels found.</item>
     </plurals>
     <string name="tv_source_error">Could not read this XMLTV source. Check the address, the archive and the connection.</string>
     <string name="tv_load_before_save">Load the channels for this source before saving.</string>
     <plurals name="tv_channels_selected">
         <item quantity="one">%1$d channel selected</item>
+        <item quantity="few">%1$d channels selected</item>
+        <item quantity="many">%1$d channels selected</item>
         <item quantity="other">%1$d channels selected</item>
     </plurals>
     <string name="tv_select_all">Select all</string>

@@ -27,7 +27,7 @@ Ne pas dupliquer ici ce qui est déjà dans `docs/ARCHITECTURE.md` : y renvoyer.
 ## Arborescence
 
 ```
-app/src/main/java/io/github/lutin11/launchermodular/
+app/src/main/java/org/launchermodular/
 ├── MainActivity.kt, LauncherApplication.kt   point d'entrée, application
 ├── LauncherApp.kt, LauncherViewModel.kt      pager, page bar, liste des pages
 ├── DefaultLauncher.kt, NotificationListener.kt
@@ -77,7 +77,7 @@ Compose UI en test versionné.
 
 ## Licence
 
-GPL-3.0 (`LICENSE`). Les fichiers source existants n'ont pas d'en-tête de
+GPL-3.0-or-later (`LICENSE`). Les fichiers source existants n'ont pas d'en-tête de
 licence : ne pas en ajouter sans décision explicite.
 
 ## Build, tests, contrôles
@@ -90,13 +90,10 @@ licence : ne pas en ajouter sans décision explicite.
 ```
 
 SDK requis : JDK 17, `platforms;android-37.1`, `build-tools;36.0.0`,
-`compileSdk 37`, `minSdk 26`, `targetSdk 36`. La CI
+`compileSdk 37.1`, `minSdk 26`, `targetSdk 36`. La CI
 (`.github/workflows/android-build.yml`) lance tests, lint et builds.
 
 ## État
 
 Le code est stable ; les chantiers en cours sont listés dans `PROGRESS.md`
-et `docs/work/`. Dernière fonctionnalité majeure : dossiers racines
-multiples (interne + cartes SD) pour Dossiers, Musique, Photos et Vidéos,
-avec dialogue SAF partagé et sauvegarde/restauration — voir
-`docs/work/media-pages-config/`.
+et `docs/work/`.

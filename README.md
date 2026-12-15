@@ -16,7 +16,7 @@ Ubuntu Touch.
 Native Android launcher (Kotlin + Jetpack Compose), split with full history
 from the `android` branch of
 [Launcher Modular](https://github.com/lutin11/launcher-modular) for Ubuntu
-Touch. The QML original is not affected. License: GPL-3.0 (see
+Touch. The QML original is not affected. License: GPL-3.0-or-later (see
 [LICENSE](LICENSE)).
 
 ## Quickly view
@@ -131,4 +131,4 @@ web-search drawables from the QML sources of the parent repository
 (`qml/widgets/weather/assets`, `qml/pages/home/assets`); the generated files
 are committed here, so only a regeneration needs those assets. The design,
 the page icons and the DSEG7 fonts come from the original project. License:
-GPL-3.0, as the parent project.
+GPL-3.0-or-later, as the parent project.

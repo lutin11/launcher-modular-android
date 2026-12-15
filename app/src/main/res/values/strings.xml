@@ -326,8 +326,8 @@
     <string name="about_app_description">A modular launcher for Ubuntu Touch, with an independent Android port.</string>
     <string name="about_version">Version %1$s</string>
     <string name="about_license">License</string>
-    <string name="about_license_gpl">GNU General Public License v3.0</string>
-    <string name="about_license_body">This program is free software distributed under the GPL-3.0. It comes without warranty.</string>
+    <string name="about_license_gpl">GNU General Public License v3.0 or later</string>
+    <string name="about_license_body">This program is free software distributed under the GPL-3.0-or-later. It comes without warranty.</string>
     <string name="about_source">Source code</string>
     <string name="about_github">GitHub repository</string>
     <string name="about_issues">Report an issue</string>

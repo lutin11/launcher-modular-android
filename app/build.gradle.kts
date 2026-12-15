@@ -50,7 +50,7 @@ val appVersionCode = providers.gradleProperty("VERSION_CODE").get().toInt()
 val appVersionName = providers.gradleProperty("VERSION_NAME").get()
 
 android {
-    namespace = "io.github.lutin11.launchermodular"
+    namespace = "org.launchermodular"
     // compileSdk 37 : exige par les androidx 2026. targetSdk 36 (lot de
     // release) : l'app est deja edge-to-edge (enableEdgeToEdge + padding
     // d'insets safeDrawing/navigationBars) et ne s'est jamais exemptee par
@@ -62,6 +62,9 @@ android {
     compileSdkMinor = 1
 
     defaultConfig {
+        // Identite Android (package du manifeste) alignee sur le depot GitHub,
+        // seul domaine controle par le mainteneur. Le namespace et les packages
+        // Kotlin restent org.launchermodular (organisation interne du code).
         applicationId = "io.github.lutin11.launchermodular"
         minSdk = 26
         targetSdk = 36
