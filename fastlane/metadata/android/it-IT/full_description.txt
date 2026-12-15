@@ -10,5 +10,5 @@ I tuoi dati restano sul dispositivo: nessun account, nessuna analisi, nessun tra
 
 READ_SMS e READ_CALL_LOG servono per i widget opzionali «ultimi messaggi» e «ultime chiamate»; l'app funziona comunque senza.
 
-Software libero con licenza GPL-3.0. Codice sorgente e segnalazione bug:
+Software libero con licenza GPL-3.0-or-later. Codice sorgente e segnalazione bug:
 https://github.com/lutin11/launcher-modular-android

@@ -10,5 +10,5 @@ Seus dados ficam no dispositivo: sem conta, sem análise, sem rastreamento. O ac
 
 READ_SMS e READ_CALL_LOG são usados pelos widgets opcionais «últimas mensagens» e «últimas chamadas»; o app funciona normalmente sem eles.
 
-Software livre licenciado sob GPL-3.0. Código-fonte e rastreador de problemas:
+Software livre licenciado sob GPL-3.0-or-later. Código-fonte e rastreador de problemas:
 https://github.com/lutin11/launcher-modular-android

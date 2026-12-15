@@ -10,5 +10,5 @@ Deine Daten bleiben auf deinem Gerät: kein Konto, keine Analyse, kein Tracking.
 
 READ_SMS und READ_CALL_LOG werden für die optionalen Widgets „Letzte Nachrichten“ und „Letzte Anrufe“ verwendet; die App funktioniert auch vollständig ohne diese Berechtigungen.
 
-Freie Software unter GPL-3.0. Quellcode und Fehlerverfolgung:
+Freie Software unter GPL-3.0-or-later. Quellcode und Fehlerverfolgung:
 https://github.com/lutin11/launcher-modular-android

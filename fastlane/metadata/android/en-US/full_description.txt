@@ -10,5 +10,5 @@ Your data stays on your device: no account, no analytics, no tracking. Network a
 
 READ_SMS and READ_CALL_LOG are used for the optional "last messages" and "last calls" widgets; the app fully works without them.
 
-Free software licensed GPL-3.0. Source code and issue tracker:
+Free software licensed GPL-3.0-or-later. Source code and issue tracker:
 https://github.com/lutin11/launcher-modular-android
