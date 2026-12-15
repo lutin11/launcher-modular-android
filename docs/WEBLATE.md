@@ -1,12 +1,14 @@
 # Weblate integration — Launcher Modular (Android)
 
 Setup and day-to-day workflow for translating this application on
-[Hosted Weblate](https://hosted.weblate.org), like the Ubuntu Touch original
+[Hosted Weblate](https://hosted.weblate.org), in the
+[launcher-modular-android](https://hosted.weblate.org/projects/launcher-modular-android/)
+project, like the Ubuntu Touch original
 ([ubports/launcher-modular](https://hosted.weblate.org/projects/ubports/launcher-modular/)).
 
-Status: procedure defined, Weblate project not created yet — see
-[First steps](#first-steps). The repository side (strings conventions, CI
-parity check) is already in place.
+Status: project created on Hosted Weblate — see
+[Configuration](#configuration) for the component setup. The repository
+side (strings conventions, CI parity check) is already in place.
 
 ## Layout translated by Weblate
 
@@ -42,10 +44,11 @@ one setup), as described in the Weblate documentation (Version control
 integration → Accessing repositories from Hosted Weblate, and Code-hosting
 integrations).
 
-## First steps (maintainer, on hosted.weblate.org)
+## Configuration (maintainer, on hosted.weblate.org)
 
-1. Create the project *Launcher Modular (Android)* and register the
-   repository `https://github.com/lutin11/launcher-modular-android.git`
+1. The project *Launcher Modular (Android)* lives at
+   <https://hosted.weblate.org/projects/launcher-modular-android/>; register
+   the repository `https://github.com/lutin11/launcher-modular-android.git`
    through the Hosted Weblate GitHub app; grant the incoming webhook.
 2. Create the **UI strings** component:
    - File format: *Android string resources*;
@@ -58,8 +61,6 @@ integrations).
    component (`weblate://…`) so both share one checkout and one PR flow.
 4. Optional add-ons: *Cleanup translation files* (removes stale keys on a
    schedule); component-wide quality checks left at their defaults.
-5. Replace the “to be created” references to this project in `README.md`
-   with the real project URL once the slug is known.
 
 ## Strings conventions (developers)
 
