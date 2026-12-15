@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -63,12 +64,13 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.delay
 import io.github.lutin11.launchermodular.R
 import io.github.lutin11.launchermodular.data.AudioItem
+import io.github.lutin11.launchermodular.data.MusicFolder
 import io.github.lutin11.launchermodular.data.MusicViewModel
+import io.github.lutin11.launchermodular.data.PageType
 import io.github.lutin11.launchermodular.data.PlaylistStore
 import io.github.lutin11.launchermodular.data.RepeatMode
 import io.github.lutin11.launchermodular.data.SavedPlaylist
-import io.github.lutin11.launchermodular.data.childFolder
-import io.github.lutin11.launchermodular.data.folderName
+import io.github.lutin11.launchermodular.data.appContainer
 
 private fun musicPermission(): String =
     if (Build.VERSION.SDK_INT >= 33)
@@ -86,15 +88,20 @@ private fun musicPermission(): String =
 fun MusicPage(onRequestPermissions: (Array<String>) -> Unit) {
     val context = LocalContext.current
     val viewModel: MusicViewModel = viewModel()
+    val rootsStore = appContainer(context).mediaRootsStore
+    var roots by remember { mutableStateOf(rootsStore.load(PageType.MUSIC)) }
     var granted by remember { mutableStateOf(context.hasPermission(musicPermission())) }
     var query by remember { mutableStateOf("") }
     var showPlaylists by remember { mutableStateOf(false) }
+    var showSettings by remember { mutableStateOf(false) }
     var newPlaylistName by remember { mutableStateOf("") }
     var playlistToDelete by remember { mutableStateOf<SavedPlaylist?>(null) }
+    val settingsTitle = stringResource(R.string.media_roots_title_music)
+    val invalidSelectionMessage = stringResource(R.string.root_folders_local_only)
 
-    LaunchedEffect(granted) {
+    LaunchedEffect(granted, roots) {
         if (granted)
-            viewModel.loadDirectory()
+            viewModel.setRoots(roots)
     }
 
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -103,7 +110,7 @@ fun MusicPage(onRequestPermissions: (Array<String>) -> Unit) {
             if (event == Lifecycle.Event.ON_RESUME) {
                 val nowGranted = context.hasPermission(musicPermission())
                 if (nowGranted && !granted)
-                    viewModel.loadDirectory(force = true)
+                    viewModel.setRoots(roots, force = true)
                 granted = nowGranted
             }
         }
@@ -133,9 +140,6 @@ fun MusicPage(onRequestPermissions: (Array<String>) -> Unit) {
     val searching = query.isNotBlank()
     val visibleTracks = if (searching) viewModel.searchResults else viewModel.tracks
     val allSelected = visibleTracks.isNotEmpty() && visibleTracks.all { viewModel.isSelected(it) }
-    val subFolderPaths = remember(viewModel.folders, viewModel.currentFolder) {
-        viewModel.folders.map { childFolder(viewModel.currentFolder, it.name) }
-    }
 
     Column(
         modifier = Modifier
@@ -170,6 +174,13 @@ fun MusicPage(onRequestPermissions: (Array<String>) -> Unit) {
                     Icon(
                         imageVector = Icons.Default.Refresh,
                         contentDescription = stringResource(R.string.sync_now),
+                        tint = MaterialTheme.colorScheme.onBackground
+                    )
+                }
+                IconButton(onClick = { showSettings = true }) {
+                    Icon(
+                        imageVector = Icons.Default.Settings,
+                        contentDescription = stringResource(R.string.settings),
                         tint = MaterialTheme.colorScheme.onBackground
                     )
                 }
@@ -230,7 +241,7 @@ fun MusicPage(onRequestPermissions: (Array<String>) -> Unit) {
                         )
                     }
                     Text(
-                        text = viewModel.currentFolder,
+                        text = viewModel.currentLocation,
                         color = MaterialTheme.colorScheme.onBackground,
                         fontSize = 14.sp,
                         maxLines = 1,
@@ -256,6 +267,11 @@ fun MusicPage(onRequestPermissions: (Array<String>) -> Unit) {
                 !granted -> PermissionBox(onGrant = {
                     onRequestPermissions(arrayOf(musicPermission()))
                 })
+                roots.isEmpty() -> MediaEmptyState(
+                    text = stringResource(R.string.media_roots_none_description),
+                    action = stringResource(R.string.media_roots_configure),
+                    onAction = { showSettings = true }
+                )
                 showPlaylists -> PlaylistsPanel(
                     viewModel = viewModel,
                     newName = newPlaylistName,
@@ -289,7 +305,7 @@ fun MusicPage(onRequestPermissions: (Array<String>) -> Unit) {
                 else -> MusicList(
                     viewModel = viewModel,
                     query = query,
-                    subFolders = subFolderPaths,
+                    subFolders = viewModel.folders,
                     visibleTracks = viewModel.tracks,
                     allSelected = allSelected,
                     showFolderInSubtitle = false,
@@ -327,13 +343,34 @@ fun MusicPage(onRequestPermissions: (Array<String>) -> Unit) {
             }
         )
     }
+
+    if (showSettings) {
+        RootFoldersDialog(
+            title = settingsTitle,
+            roots = roots,
+            invalidSelectionMessage = invalidSelectionMessage,
+            acceptSelection = { it.path.isNotBlank() },
+            onSave = { updated ->
+                if (updated != roots) {
+                    rootsStore.save(PageType.MUSIC, updated)
+                    roots = updated
+                    // Without media access the listing would only fail; the
+                    // grant effect applies the new roots once it is given.
+                    if (granted)
+                        viewModel.setRoots(updated, force = true)
+                }
+                showSettings = false
+            },
+            onDismiss = { showSettings = false }
+        )
+    }
 }
 
 @Composable
 private fun MusicList(
     viewModel: MusicViewModel,
     query: String,
-    subFolders: List<String>,
+    subFolders: List<MusicFolder>,
     visibleTracks: List<AudioItem>,
     allSelected: Boolean,
     showFolderInSubtitle: Boolean,
@@ -397,10 +434,10 @@ private fun MusicList(
                 contentPadding = PaddingValues(vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                items(subFolders, key = { "folder:$it" }) { folder ->
+                items(subFolders, key = { "folder:${it.path}" }) { folder ->
                     FolderRow(
-                        path = folder,
-                        onClick = { onFolderOpen(folder) }
+                        folder = folder,
+                        onClick = { onFolderOpen(folder.path) }
                     )
                 }
                 items(visibleTracks, key = { "track:${it.uri}" }) { item ->
@@ -426,7 +463,7 @@ private fun MusicList(
  * note and the title.
  */
 @Composable
-private fun FolderRow(path: String, onClick: () -> Unit) {
+private fun FolderRow(folder: MusicFolder, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -443,7 +480,7 @@ private fun FolderRow(path: String, onClick: () -> Unit) {
             modifier = Modifier.size(20.dp)
         )
         Text(
-            text = folderName(path),
+            text = folder.label,
             color = MaterialTheme.colorScheme.onBackground,
             fontSize = 15.sp,
             fontWeight = FontWeight.Medium,

@@ -6,8 +6,6 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -47,11 +46,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.net.toUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import io.github.lutin11.launchermodular.AppLog
 import io.github.lutin11.launchermodular.R
+import io.github.lutin11.launchermodular.data.MediaRoot
+import io.github.lutin11.launchermodular.data.PageType
 import io.github.lutin11.launchermodular.data.appContainer
 import io.github.lutin11.launchermodular.data.cached
 
@@ -62,64 +64,61 @@ data class FolderEntry(
     val mimeType: String?
 )
 
+/**
+ * Device folders page: browses the configured SAF roots and shares the files
+ * they contain.
+ *
+ * The page starts on the list of roots. Tapping one opens it with the
+ * document tree browser; the back action returns to the root list. The gear
+ * opens the shared root folder settings, which adds a folder through the
+ * system picker and removes one with the trash action.
+ */
 @Composable
 fun FoldersPage() {
     val context = LocalContext.current
-    val store = appContainer(context).foldersStore
+    val store = appContainer(context).mediaRootsStore
     val cache = appContainer(context).pageCache
     val scope = rememberCoroutineScope()
-    var treeUri by remember { mutableStateOf(store.treeUri()?.let(Uri::parse)) }
+    var roots by remember { mutableStateOf(store.load(PageType.FOLDERS)) }
+    var currentRoot by remember { mutableStateOf<MediaRoot?>(null) }
     var currentUri by remember { mutableStateOf<Uri?>(null) }
     var currentName by remember { mutableStateOf("") }
     var history by remember { mutableStateOf<List<Pair<Uri?, String>>>(emptyList()) }
-    var entries by remember(treeUri) {
+    var entries by remember(currentRoot) {
         mutableStateOf(
-            treeUri?.let {
-                cache.cached<List<FolderEntry>>(
-                    foldersCacheKey(it.toString(), null)
-                )
+            currentRoot?.let { root ->
+                cache.cached<List<FolderEntry>>(foldersCacheKey(root, null))
             } ?: emptyList()
         )
     }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
+    var showSettings by remember { mutableStateOf(false) }
     val accessLostMessage = stringResource(R.string.folder_access_lost)
     val loadErrorMessage = stringResource(R.string.folders_error)
     val shareErrorMessage = stringResource(R.string.folders_share_failed)
+    val settingsTitle = stringResource(R.string.media_roots_title_folders)
+    val invalidSelectionMessage = stringResource(R.string.root_folders_invalid)
+    val internalLabel = stringResource(R.string.media_volume_internal)
 
-    val picker = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocumentTree()
-    ) { uri ->
-        if (uri != null) {
-            runCatching {
-                context.contentResolver.takePersistableUriPermission(
-                    uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION
-                )
-            }
-            store.saveTree(uri.toString())
-            treeUri = uri
-            currentUri = null
-            currentName = ""
-            history = emptyList()
-        }
-    }
+    fun treeOf(root: MediaRoot): Uri? = root.treeUri?.toUri()
 
     fun hasGrant(uri: Uri): Boolean =
         context.contentResolver.persistedUriPermissions.any {
             it.uri == uri && it.isReadPermission
         }
 
-    fun load(uri: Uri?, name: String, force: Boolean = false) {
-        val tree = treeUri ?: return
+    fun load(root: MediaRoot?, uri: Uri?, name: String, force: Boolean = false) {
+        val tree = root?.let(::treeOf) ?: return
         if (!hasGrant(tree)) {
+            entries = emptyList()
             error = accessLostMessage
             return
         }
         currentUri = uri
         currentName = name
-        val key = foldersCacheKey(tree.toString(), uri)
+        val key = foldersCacheKey(root, uri)
         if (!force) {
             val stored = cache.cached<List<FolderEntry>>(key)
             if (stored != null) {
@@ -142,71 +141,60 @@ fun FoldersPage() {
         }
     }
 
-    LaunchedEffect(treeUri) {
-        val tree = treeUri
-        if (tree != null && hasGrant(tree) &&
-            cache.cached<List<FolderEntry>>(
-                foldersCacheKey(tree.toString(), null)
-            ) == null
-        )
-            load(null, "")
+    fun enterRoot(root: MediaRoot) {
+        currentRoot = root
+        currentUri = null
+        currentName = ""
+        history = emptyList()
+        error = null
+        message = null
+        load(root, null, "")
     }
 
-    BackHandler(enabled = history.isNotEmpty()) {
-        val previous = history.last()
-        history = history.dropLast(1)
+    fun leaveRoot() {
+        currentRoot = null
+        currentUri = null
+        currentName = ""
+        history = emptyList()
         entries = emptyList()
         error = null
-        load(previous.first, previous.second)
+        message = null
     }
 
+    fun goBack() {
+        if (history.isNotEmpty()) {
+            val previous = history.last()
+            history = history.dropLast(1)
+            entries = emptyList()
+            error = null
+            load(currentRoot, previous.first, previous.second)
+        } else {
+            leaveRoot()
+        }
+    }
+
+    // A saved folder that is no longer configured must not stay open, and a
+    // folder picked again keeps the page on its fresh SAF grant.
+    LaunchedEffect(roots) {
+        val open = currentRoot ?: return@LaunchedEffect
+        val updated = roots.firstOrNull { it.key == open.key }
+        when {
+            updated == null -> leaveRoot()
+            updated != open -> enterRoot(updated)
+        }
+    }
+
+    BackHandler(enabled = currentRoot != null) { goBack() }
+
+    val openRoot = currentRoot
     Column(
         modifier = Modifier
             .fillMaxSize()
             .padding(16.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = stringResource(R.string.page_folders),
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.weight(1f)
-            )
-            if (treeUri != null) {
-                IconButton(onClick = { load(currentUri, currentName, force = true) }) {
-                    Icon(
-                        imageVector = Icons.Default.Refresh,
-                        contentDescription = stringResource(R.string.sync_now),
-                        tint = MaterialTheme.colorScheme.onBackground
-                    )
-                }
-            }
-            IconButton(onClick = { picker.launch(null) }) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_folder),
-                    contentDescription = stringResource(R.string.choose_folder),
-                    tint = MaterialTheme.colorScheme.onBackground
-                )
-            }
-        }
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 2.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (history.isNotEmpty()) {
-                IconButton(
-                    onClick = {
-                        val previous = history.last()
-                        history = history.dropLast(1)
-                        entries = emptyList()
-                        error = null
-                        load(previous.first, previous.second)
-                    },
-                    modifier = Modifier.size(48.dp)
-                ) {
+            if (currentRoot != null) {
+                IconButton(onClick = { goBack() }) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = stringResource(R.string.back),
@@ -215,18 +203,45 @@ fun FoldersPage() {
                 }
             }
             Text(
-                text = currentName.ifBlank {
-                    if (treeUri == null) stringResource(R.string.no_folder)
-                    else stringResource(R.string.folder_root)
-                },
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                text = stringResource(R.string.page_folders),
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.weight(1f)
             )
+            if (currentRoot != null) {
+                IconButton(onClick = { load(currentRoot, currentUri, currentName, force = true) }) {
+                    Icon(
+                        imageVector = Icons.Default.Refresh,
+                        contentDescription = stringResource(R.string.sync_now),
+                        tint = MaterialTheme.colorScheme.onBackground
+                    )
+                }
+            }
+            IconButton(onClick = { showSettings = true }) {
+                Icon(
+                    imageVector = Icons.Default.Settings,
+                    contentDescription = stringResource(R.string.settings),
+                    tint = MaterialTheme.colorScheme.onBackground
+                )
+            }
         }
+
+        Text(
+            text = when {
+                openRoot == null && roots.isEmpty() ->
+                    stringResource(R.string.no_folder)
+                openRoot == null -> stringResource(R.string.media_roots_current)
+                currentName.isBlank() ->
+                    mediaRootLabel(context, openRoot, internalLabel)
+                else -> currentName
+            },
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 2.dp)
+        )
 
         message?.let {
             Text(
@@ -248,13 +263,16 @@ fun FoldersPage() {
 
         RefreshableBox(
             refreshing = loading && entries.isNotEmpty(),
-            onRefresh = { load(currentUri, currentName, force = true) },
+            onRefresh = {
+                if (currentRoot != null)
+                    load(currentRoot, currentUri, currentName, force = true)
+            },
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
         ) {
             when {
-                treeUri == null -> Box(
+                currentRoot == null && roots.isEmpty() -> Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
@@ -266,9 +284,21 @@ fun FoldersPage() {
                             text = stringResource(R.string.no_folder),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Button(onClick = { picker.launch(null) }) {
-                            Text(stringResource(R.string.choose_folder))
+                        Button(onClick = { showSettings = true }) {
+                            Text(stringResource(R.string.root_folders_add))
                         }
+                    }
+                }
+                currentRoot == null -> LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    items(roots, key = { it.key }) { root ->
+                        FolderRootRow(
+                            label = mediaRootLabel(context, root, internalLabel),
+                            onClick = { enterRoot(root) }
+                        )
                     }
                 }
                 loading && entries.isEmpty() -> Box(
@@ -285,7 +315,11 @@ fun FoldersPage() {
                             color = MaterialTheme.colorScheme.error,
                             fontSize = 13.sp
                         )
-                        Button(onClick = { load(currentUri, currentName, force = true) }) {
+                        Button(
+                            onClick = {
+                                load(currentRoot, currentUri, currentName, force = true)
+                            }
+                        ) {
                             Text(stringResource(R.string.retry))
                         }
                     }
@@ -314,7 +348,7 @@ fun FoldersPage() {
                                         history = history + (currentUri to currentName)
                                         entries = emptyList()
                                         error = null
-                                        load(entry.uri, entry.name)
+                                        load(currentRoot, entry.uri, entry.name)
                                     } else {
                                         val shared = shareFile(context, entry)
                                         if (!shared)
@@ -351,10 +385,76 @@ fun FoldersPage() {
             }
         }
     }
+
+    if (showSettings) {
+        RootFoldersDialog(
+            title = settingsTitle,
+            roots = roots,
+            invalidSelectionMessage = invalidSelectionMessage,
+            persistPermission = true,
+            onSave = { updated ->
+                if (updated != roots) {
+                    // A removed root keeps its grant forever otherwise; the
+                    // system caps the persisted grants of an application.
+                    roots
+                        .filterNot { old -> updated.any { it.key == old.key } }
+                        .forEach { old ->
+                            old.treeUri?.toUri()?.let { tree ->
+                                runCatching {
+                                    context.contentResolver
+                                        .releasePersistableUriPermission(
+                                            tree,
+                                            Intent.FLAG_GRANT_READ_URI_PERMISSION
+                                        )
+                                }.onFailure { AppLog.warn("Folders", it) }
+                            }
+                        }
+                    store.save(PageType.FOLDERS, updated)
+                    roots = updated
+                }
+                showSettings = false
+            },
+            onDismiss = { showSettings = false }
+        )
+    }
 }
 
-private fun foldersCacheKey(tree: String, folder: Uri?): String =
-    "saf_folders:$tree:${folder?.toString().orEmpty()}"
+/**
+ * One configured root on the folders page.
+ *
+ * @param label storage volume and path, already localised
+ * @param onClick opens the root in the document tree browser
+ */
+@Composable
+private fun FolderRootRow(label: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_folder),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(24.dp)
+        )
+        Text(
+            text = label,
+            color = MaterialTheme.colorScheme.onBackground,
+            fontSize = 15.sp,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+private fun foldersCacheKey(root: MediaRoot, folder: Uri?): String =
+    "saf_folders:${root.key}:${folder?.toString().orEmpty()}"
 
 private fun listChildren(
     context: Context,

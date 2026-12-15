@@ -5,7 +5,6 @@ import android.content.Context
 import android.media.MediaMetadataRetriever
 import android.media.MediaPlayer
 import android.net.Uri
-import android.os.Environment
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -16,6 +15,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.lutin11.launchermodular.AppLog
+import io.github.lutin11.launchermodular.R
 import java.io.File
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
@@ -41,6 +41,23 @@ data class SavedPlaylist(
 )
 
 enum class RepeatMode { NONE, ONE, ALL }
+
+/**
+ * A folder the music page may browse, with its display label.
+ *
+ * @property key stable key of the configured root, used for equality
+ * @property directory absolute folder on the device
+ * @property label volume and path shown to the user
+ */
+data class MusicRoot(val key: String, val directory: File, val label: String)
+
+/**
+ * One folder row of the music page.
+ *
+ * @property path absolute path opened when the row is tapped
+ * @property label text shown on the row
+ */
+data class MusicFolder(val path: String, val label: String)
 
 /**
  * Stores named playlists in the app-private preferences, as a JSON array.
@@ -129,15 +146,6 @@ class PlaylistStore(context: Context) {
     }
 }
 
-fun parentFolder(path: String): String =
-    if (path.contains('/')) path.substringBeforeLast('/') else ""
-
-fun folderName(path: String): String =
-    if (path.isEmpty()) "" else path.substringAfterLast('/')
-
-fun childFolder(base: String, name: String): String =
-    if (base.isEmpty()) name else "$base/$name"
-
 /**
  * Audio container/codec extensions listed by the Music page. Everything the
  * platform MediaPlayer decodes on the supported API levels; no MediaStore
@@ -150,11 +158,52 @@ private val AUDIO_EXTENSIONS = setOf(
 fun isAudioFileName(name: String): Boolean =
     name.substringAfterLast('.', "").lowercase(Locale.ROOT) in AUDIO_EXTENSIONS
 
-fun musicDirectory(): File =
-    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC)
+/**
+ * Resolves the configured [MediaRoot] entries to folder paths.
+ *
+ * The volume and the relative path are mapped through the real mount points,
+ * so an SD card added under Android 9 and an SD card exposed by MediaStore
+ * from Android 10 both resolve to the same folder.
+ *
+ * @param context context used to read the volume labels and mount points
+ * @param roots configured roots, possibly empty
+ * @return browsable roots in configured order; a root on an unmounted volume
+ *     is skipped
+ */
+internal fun musicRoots(context: Context, roots: List<MediaRoot>): List<MusicRoot> {
+    val internalLabel = context.getString(R.string.media_volume_internal)
+    return musicRoots(roots, legacyVolumeRoots(context)) { volume ->
+        if (volume == PRIMARY_VOLUME)
+            internalLabel
+        else
+            mediaVolumeLabel(context, volume) ?: volume
+    }
+}
 
-fun fileFromRelativeFolder(root: File, relative: String): File =
-    if (relative.isEmpty()) root else File(root, relative)
+/**
+ * Pure variant of [musicRoots] used by the tests with explicit mount points.
+ *
+ * @param roots configured roots
+ * @param mounts volume identifier to absolute mount point
+ * @param volumeLabel readable label of a volume identifier
+ * @return resolvable roots in configured order
+ */
+internal fun musicRoots(
+    roots: List<MediaRoot>,
+    mounts: Map<String, String>,
+    volumeLabel: (String) -> String = { it }
+): List<MusicRoot> = roots.mapNotNull { root ->
+    val volume = normalizeVolume(root.volume)
+    val mount = mounts[volume] ?: return@mapNotNull null
+    val base = File(mount)
+    val directory = if (root.path.isBlank()) base else File(base, root.path)
+    val label = volumeLabel(volume)
+    MusicRoot(
+        key = root.key,
+        directory = directory,
+        label = if (root.path.isBlank()) label else "$label · ${root.path}"
+    )
+}
 
 fun relativeFolderOf(file: File, root: File): String {
     val directory = file.absolutePath.trimEnd('/')
@@ -263,10 +312,13 @@ private fun audioItemFromFile(file: File, root: File): AudioItem {
  */
 class MusicViewModel(application: Application) : AndroidViewModel(application) {
 
-    var folders by mutableStateOf<List<File>>(emptyList())
+    var folders by mutableStateOf<List<MusicFolder>>(emptyList())
         private set
     var tracks by mutableStateOf<List<AudioItem>>(emptyList())
         private set
+    var roots by mutableStateOf<List<MusicRoot>>(emptyList())
+        private set
+    private var configuredRoots: List<MediaRoot> = emptyList()
     var loading by mutableStateOf(false)
         private set
     var loadFailed by mutableStateOf(false)
@@ -297,6 +349,7 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
     private val store = PlaylistStore(application)
     private var player: MediaPlayer? = null
     private var hasLoaded = false
+    private var loadToken = 0
     private var searchJob: Job? = null
     private val history = mutableListOf<Int>()
     private var historyPosition = -1
@@ -305,18 +358,41 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
         savedPlaylists = store.loadAll()
     }
 
-    fun loadDirectory(force: Boolean = false) {
-        if (loading || (!force && hasLoaded))
+    /**
+     * Applies the configured roots and reloads the browsing state.
+     *
+     * A root whose volume is unmounted, or whose folder no longer exists, is
+     * skipped. Changing the roots goes back to the top-level list so the
+     * page never keeps a folder that is no longer configured.
+     *
+     * @param roots roots saved by the page; an empty list clears the page
+     * @param force reload even when the roots did not change
+     */
+    fun setRoots(roots: List<MediaRoot>, force: Boolean = false) {
+        if (!force && roots == configuredRoots)
             return
+        configuredRoots = roots
+        this.roots = musicRoots(getApplication(), roots)
+            .filter { it.directory.isDirectory }
+        currentFolder = ""
+        hasLoaded = false
+        loadDirectory(force = true)
+    }
+
+    fun loadDirectory(force: Boolean = false) {
+        if (!force && (loading || hasLoaded))
+            return
+        // A forced reload may supersede a listing still running on the old
+        // roots; only the newest one is allowed to publish its result.
+        val token = ++loadToken
         loading = true
         loadFailed = false
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
-                runCatching {
-                    val root = musicDirectory()
-                    readFileDirectory(fileFromRelativeFolder(root, currentFolder), root)
-                }
+                runCatching { listCurrentFolder() }
             }
+            if (token != loadToken)
+                return@launch
             loading = false
             result.onSuccess { listing ->
                 folders = listing.first
@@ -328,6 +404,46 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private fun listCurrentFolder(): Pair<List<MusicFolder>, List<AudioItem>> {
+        if (currentFolder.isEmpty()) {
+            val list = roots.map {
+                MusicFolder(it.directory.absolutePath, it.label)
+            }
+            return list to emptyList()
+        }
+        val root = rootOf(currentFolder)
+            ?: throw IllegalStateException("folder outside the configured roots")
+        val listing = readFileDirectory(File(currentFolder), root.directory)
+        return listing.first.map { MusicFolder(it.absolutePath, it.name) } to
+            listing.second
+    }
+
+    /**
+     * Returns the label of the current location: the root label followed by
+     * the relative folder, or an empty string at the top-level list.
+     */
+    val currentLocation: String
+        get() {
+            if (currentFolder.isEmpty())
+                return ""
+            val root = rootOf(currentFolder) ?: return currentFolder
+            val relative = currentFolder
+                .removePrefix(root.directory.absolutePath.trimEnd('/'))
+                .trim('/')
+            return if (relative.isEmpty()) root.label else "${root.label} · $relative"
+        }
+
+    private fun rootOf(path: String): MusicRoot? {
+        val clean = path.trimEnd('/')
+        // Roots may be nested: the innermost one owns the folder.
+        return roots
+            .filter { root ->
+                val base = root.directory.absolutePath.trimEnd('/')
+                clean == base || clean.startsWith("$base/")
+            }
+            .maxByOrNull { it.directory.absolutePath.length }
+    }
+
     fun enterFolder(path: String) {
         currentFolder = path
         loadDirectory(force = true)
@@ -336,7 +452,14 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
     fun goUp() {
         if (currentFolder.isEmpty())
             return
-        currentFolder = parentFolder(currentFolder)
+        val root = rootOf(currentFolder)
+        val parent = File(currentFolder).parentFile
+        currentFolder = when {
+            root == null -> ""
+            currentFolder.trimEnd('/') == root.directory.absolutePath.trimEnd('/') -> ""
+            parent == null -> ""
+            else -> parent.absolutePath
+        }
         loadDirectory(force = true)
     }
 
@@ -351,7 +474,12 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
         searching = true
         searchJob = viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
-                runCatching { searchAudioFiles(musicDirectory(), needle) }
+                runCatching {
+                    roots
+                        .flatMap { searchAudioFiles(it.directory, needle) }
+                        .distinctBy { it.uri }
+                        .sortedBy { it.title.lowercase(Locale.ROOT) }
+                }
             }
             searching = false
             result.onSuccess { found ->

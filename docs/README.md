@@ -5,6 +5,7 @@ trust the code and fix the document.
 
 | Document | Content | Status |
 | --- | --- | --- |
+| [../PROJECT-CONTEXT.md](../PROJECT-CONTEXT.md) | Project map for a new task: what the app is, tree, packages, conventions, build, state. Points to this documentation. | Maintained — keep in sync with architecture changes |
 | [../README.md](../README.md) | Presentation, features, screenshots, build and store publication. | Maintained |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Module map, page contract, persistence, Nextcloud/media/TV integration, security, build and release procedure, conventions. | Maintained — keep in sync with code changes |
 | [WEBLATE.md](WEBLATE.md) | Translation project on hosted.weblate.org: components, pull-request workflow, strings conventions, CI parity check. | Procedure defined — Weblate project to create |

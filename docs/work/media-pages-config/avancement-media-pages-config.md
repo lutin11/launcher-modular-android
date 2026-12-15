@@ -85,3 +85,59 @@
     liste de dossiers mais racines supprimables, « Autoriser » ouvre bien
     la fenêtre système.
   - Appareil nettoyé après recette (médias, préférences injectées).
+
+## 2026-12-14 — dossiers racines multiples sur les quatre pages
+
+Demande utilisateur : étendre la sélection à Dossiers, Musique, Photos et
+Vidéos ; défauts sur stockage interne et carte SD ; même dialogue partagé ;
+backup/restore ; tests unitaires, pas de test UI versionné.
+
+Décisions :
+
+- `MediaRoot` porte `(volume, path, treeUri?)`. Le couple volume + chemin
+  reste la référence MediaStore ; `treeUri` est l'arborescence SAF rendue
+  par le sélecteur, obligatoire pour la page Dossiers.
+- Le sélecteur système remplace la liste « Dossiers disponibles » et le
+  filtre : `ActivityResultContracts.OpenDocumentTree` lancé avec
+  `launch(null)`.
+- Défauts recopiés sur chaque volume monté (`StorageManager`) : Photos
+  `DCIM` + `Pictures`, Vidéos `DCIM` + `Movies`, Musique `Music`. Dossiers
+  n'a aucun défaut : Android ne peut pas pré-autoriser un grant SAF.
+- Une arborescence d'un autre fournisseur documentaire n'a ni volume ni
+  chemin ; elle n'est acceptée que par la page Dossiers.
+
+Implémentation :
+
+- `data/MediaRoots.kt` : `treeUri`, `rootFromTreeUri`, `mountedVolumeIds`,
+  défauts multi-volumes, migration de `launcher_folders/tree_uri`, stockage
+  JSON du champ `tree`. `knownMediaFolders`, `mediaRootOf`,
+  `mediaFolderOf` et `foldersWithParents` sont supprimés.
+- `ui/MediaCommon.kt` : `RootFoldersDialog` unique (liste, corbeille avec
+  description TalkBack, bouton « Ajouter un dossier », sélecteur SAF,
+  erreur de sélection) et `mediaRootLabel`.
+- `ui/FoldersPage.kt` : liste des racines, navigation dans une racine,
+  retour à la liste, partage inchangé, réglages partagés. La page accepte
+  tout fournisseur et persiste le grant.
+- `data/Music.kt` : `musicRoots` résout chaque racine via
+  `legacyVolumeRoots`, `MusicViewModel.setRoots` filtre les volumes
+  démontés, liste les racines au niveau supérieur, remonte au bon niveau,
+  cherche sur toutes les racines ; un jeton empêche une ancienne lecture
+  d'écraser la nouvelle.
+- `ui/MusicPage.kt` : engrenage, état « aucune racine », liste des racines
+  et libellé « volume · dossier ».
+- `ui/PicturesPage.kt` et `ui/VideosPage.kt` : dialogue partagé, plus de
+  requête de dossiers connus.
+- `data/AppContainer.kt` : `mediaRootsStore` ; `FoldersStore` n'est plus
+  dans le conteneur mais reste lu pour la migration.
+- Chaînes EN/FR : titres Musique/Dossiers, ajout, suppression,
+  sélection refusée. Anciennes chaînes de liste et de filtre retirées.
+
+Limites :
+
+- Les défauts ne sont calculés qu'à la première ouverture : une carte SD
+  insérée plus tard n'ajoute pas automatiquement ses racines à une
+  configuration déjà enregistrée.
+- Un grant SAF restauré depuis un autre appareil est perdu : la page
+  Dossiers l'indique et le dossier peut être choisi à nouveau.
+- La carte SD réelle et la branche API 26-28 ne sont couvertes que par les
+  tests unitaires ; recette UI encore à faire.

@@ -74,7 +74,7 @@ network clients and caches under `data/`.
 | `data/TodoStore.kt` | Todo list. |
 | `data/NextcloudAccountStore.kt` | Shared Nextcloud account (URL, user, app password) used by Notes, Nextcloud folders and Nextcloud calendar. |
 | `data/LauncherPage.kt` | `PageType` enum (the persisted page keys), `LauncherPage` and `PageRepository`. |
-| `data/MediaRoots.kt` | Root folders searched by the pictures and videos pages (`launcher_media_roots`), each one bound to a storage volume, MediaStore selection (relative on API 29+, absolute multi-volume before) and folder discovery. |
+| `data/MediaRoots.kt` | Root folders of the folders, music, pictures and videos pages (`launcher_media_roots`), each one bound to a storage volume and optionally to a persisted SAF tree, defaults on the internal storage and every mounted SD card, MediaStore selection (relative on API 29+, absolute multi-volume before), SAF tree conversion and migration of the previous single folders tree. |
 
 **Pages** (one screen per `PageType`)
 
@@ -88,10 +88,10 @@ network clients and caches under `data/`.
 | `calendar` | `ui/CalendarPage.kt`, `data/CalendarSettings.kt` | `CalendarContract.Instances` |
 | `todo` | `ui/TodoPage.kt`, `ui/TodoViewModel.kt` | local |
 | `rss` | `ui/RssPage.kt`, `ui/RssViewModel.kt`, `data/RssStore.kt`, `data/RssRepository.kt`, `data/RssParsing.kt` | RSS/Atom fetch + disk cache |
-| `music` | `ui/MusicPage.kt`, `data/Music.kt` | `Music` directory scan, `MediaPlayer` |
+| `music` | `ui/MusicPage.kt`, `data/Music.kt`, `data/MediaRoots.kt` | configured root folders on every volume, `MediaPlayer` |
 | `videos` | `ui/VideosPage.kt`, `ui/MediaCommon.kt`, `data/MediaRoots.kt` | MediaStore (configured root folders), external player |
 | `picture` | `ui/PicturesPage.kt`, `ui/MediaCommon.kt`, `data/MediaRoots.kt`, `data/Thumbnails.kt` | MediaStore (configured root folders), LRU thumbnail cache |
-| `folders` | `ui/FoldersPage.kt`, `data/FoldersStore.kt` | Storage Access Framework |
+| `folders` | `ui/FoldersPage.kt`, `data/MediaRoots.kt` | Storage Access Framework (configured SAF roots) |
 | `tv_guide` | `ui/TvGuidePage.kt`, `ui/TvGuideViewModel.kt`, `data/TvGuide.kt` | XMLTV (XML/GZIP/ZIP) |
 | `kodi` | `ui/KodiPage.kt`, `ui/KodiViewModel.kt`, `data/Kodi.kt`, `data/KodiRepository.kt` | Kodi JSON-RPC |
 | `tvheadend` | `ui/TvheadendPage.kt`, `ui/TvheadendViewModel.kt`, `data/Tvheadend.kt`, `data/TvheadendRepository.kt`, `data/TvheadendCache.kt` | Tvheadend HTTP API (Digest) |
@@ -149,9 +149,10 @@ network clients and caches under `data/`.
   `data/NextcloudCalendarCache.kt`, third step of pattern C); XMLTV guide
   (saved source + guide parsed from disk: `ui/TvGuideViewModel.kt` over
   the pre-existing `data/TvGuide.kt`, whose repository is now held by the
-  container and exposes its store to the page). The three small local
-  stores (folders tree, clock style, calendar filters) moved to `data/`
-  and to the container, and `LauncherApp` itself now takes its page list,
+  container and exposes its store to the page). The clock style and
+  calendar filter stores moved to `data/` and to the container, and the
+  folders page now takes `MediaRootsStore` from the container instead of a
+  single-tree store. `LauncherApp` itself now takes its page list,
   release notes, onboarding, wallpaper and page configs from the
   container: no screen builds a store in the composition anymore
   (`remember { Store(context) }`: zero), and the last two global mutable
@@ -196,14 +197,29 @@ One shared account (`NextcloudAccountStore`) is used by three features:
 
 ## 6. Media
 
-- **Music** browses the shared `Music` directory like the QML page (no
-  MediaStore dependency, so un-indexed files remain visible); audio files are
-  recognised by extension, tags read with `MediaMetadataRetriever`, playback
-  through an activity-scoped `MediaPlayer` (queue, shuffle, repeat, named
-  playlists in `SharedPreferences`). There is no media session or notification
-  control yet.
-- **Videos** and **Pictures** use MediaStore; pictures open in a full-screen
-  viewer (tap for controls, pinch zoom 1–5×, pan while zoomed).
+- **Folders**, **Music**, **Pictures** and **Videos** restrict their content
+  to the root folders chosen on the page: the gear opens one shared dialog
+  that lists them, removes one with its trash action and adds one through the
+  system folder picker (SAF). The default roots are set on the internal
+  storage and on every mounted SD card (pictures `DCIM`/`Pictures`, videos
+  `DCIM`/`Movies`, music `Music`); the folders page has none, because Android
+  cannot grant access to a tree the user never picked. A root is
+  `(volume, relative path)`, so `DCIM` on the internal storage and on the SD
+  card stay distinct; a tree from another document provider is kept for the
+  folders page only. The configuration travels in the settings backup.
+- **Music** browses the configured roots like the QML page (no MediaStore
+  dependency, so un-indexed files remain visible); audio files are recognised
+  by extension, tags read with `MediaMetadataRetriever`, playback through an
+  activity-scoped `MediaPlayer` (queue, shuffle, repeat, named playlists in
+  `SharedPreferences`). At the top level it lists the roots, then the folders
+  of the opened root; search covers every root. There is no media session or
+  notification control yet.
+- **Videos** and **Pictures** use MediaStore and filter it with the
+  configured roots; pictures open in a full-screen viewer (tap for controls,
+  pinch zoom 1–5×, pan while zoomed).
+- **Folders** starts on the root list and browses the selected SAF tree;
+  opening a file shares it. A grant lost after a restore is reported on the
+  page and can be renewed by picking the folder again.
 
 ## 7. TV
 
@@ -314,7 +330,11 @@ key set as the source. Fastlane metadata exists for `en-US` and `fr-FR`.
   `TvheadendViewModelTest`, synchronous half only), the Nextcloud calendar
   data layer and its ViewModel (`NextcloudCalendarRepositoryTest`,
   `NextcloudCalendarViewModelTest`, synchronous half only), the XMLTV
-  guide ViewModel (`TvGuideViewModelTest`, synchronous half only)
+  guide ViewModel (`TvGuideViewModelTest`, synchronous half only),
+  the media roots (`MediaRootsTest` — defaults on several volumes, SAF tree
+  conversion, migration of the previous folders tree, relative and absolute
+  MediaStore selections; `MusicRootsTest` — volume mount resolution and
+  unmounted volumes; `SettingsBackupTest` — a tree-only root round trip)
   and the local
   stores (`StoreMappingTest`, the page cache and the notification feed
   included). One test invariant was corrected in lot 10:

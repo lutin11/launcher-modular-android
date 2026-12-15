@@ -75,12 +75,10 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.lutin11.launchermodular.R
 import io.github.lutin11.launchermodular.data.MediaRoot
-import io.github.lutin11.launchermodular.data.MediaRootsStore
 import io.github.lutin11.launchermodular.data.PageType
 import io.github.lutin11.launchermodular.data.ThumbnailCache
 import io.github.lutin11.launchermodular.data.appContainer
 import io.github.lutin11.launchermodular.data.cached
-import io.github.lutin11.launchermodular.data.knownMediaFolders
 import io.github.lutin11.launchermodular.data.loadDownsampledBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -97,7 +95,7 @@ import kotlin.math.min
 fun PicturePage(onRequestPermissions: (Array<String>) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val rootsStore = remember { MediaRootsStore(context) }
+    val rootsStore = appContainer(context).mediaRootsStore
     var roots by remember { mutableStateOf(rootsStore.load(PageType.PICTURE)) }
     var granted by remember { mutableStateOf(hasImagePermission(context)) }
     val cache = appContainer(context).pageCache
@@ -114,12 +112,12 @@ fun PicturePage(onRequestPermissions: (Array<String>) -> Unit) {
     }
     var error by remember { mutableStateOf<String?>(null) }
     var showSettings by remember { mutableStateOf(false) }
-    var availableFolders by remember { mutableStateOf<List<MediaRoot>>(emptyList()) }
     // Saveable so that an orientation change keeps the full-screen viewer
     // open on the same picture instead of falling back to the grid.
     var viewerIndex by rememberSaveable { mutableStateOf<Int?>(null) }
     val queryErrorMessage = stringResource(R.string.media_query_error)
     val settingsTitle = stringResource(R.string.media_roots_title_pictures)
+    val invalidSelectionMessage = stringResource(R.string.root_folders_local_only)
 
     fun load(force: Boolean = false) {
         if (!granted || roots.isEmpty()) {
@@ -168,15 +166,6 @@ fun PicturePage(onRequestPermissions: (Array<String>) -> Unit) {
                 load()
             }
         }
-    }
-
-    LaunchedEffect(showSettings, granted) {
-        if (showSettings && granted)
-            availableFolders = withContext(Dispatchers.IO) {
-                runCatching {
-                    knownMediaFolders(context, MediaStore.Images.Media.EXTERNAL_CONTENT_URI)
-                }.getOrDefault(emptyList())
-            }
     }
 
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -298,21 +287,11 @@ fun PicturePage(onRequestPermissions: (Array<String>) -> Unit) {
     }
 
     if (showSettings) {
-        MediaRootsDialog(
+        RootFoldersDialog(
             title = settingsTitle,
             roots = roots,
-            availableFolders = availableFolders,
-            permissionGranted = granted,
-            onGrant = {
-                val permissions = if (Build.VERSION.SDK_INT >= 34)
-                    arrayOf(
-                        Manifest.permission.READ_MEDIA_IMAGES,
-                        Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
-                    )
-                else
-                    arrayOf(imagePermission())
-                onRequestPermissions(permissions)
-            },
+            invalidSelectionMessage = invalidSelectionMessage,
+            acceptSelection = { it.path.isNotBlank() },
             onSave = { updated ->
                 if (updated != roots) {
                     cache.remove(picturesCacheKey(roots))

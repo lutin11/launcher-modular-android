@@ -361,15 +361,13 @@ class StoreMappingTest {
     // ----- Folders, clock and calendar settings -------------------------
 
     @Test
-    fun `the folders tree uri round trips and clears`() {
-        val store = FoldersStore(context)
-        assertNull(store.treeUri())
+    fun `the previous folders tree is still readable for the migration`() {
+        context.getSharedPreferences("launcher_folders", Context.MODE_PRIVATE)
+            .edit()
+            .putString("tree_uri", "content://tree/1")
+            .apply()
 
-        store.saveTree("content://tree/1")
         assertEquals("content://tree/1", FoldersStore(context).treeUri())
-
-        store.clearTree()
-        assertNull(FoldersStore(context).treeUri())
     }
 
     @Test
