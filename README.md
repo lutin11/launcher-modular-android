@@ -3,14 +3,14 @@
 A modular launcher for Android, based on the design of Launcher Modular for
 Ubuntu Touch.
 
-<p float="left">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1-home.png" width="100" alt="Home page"/>
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2-todo.png" width="100" alt="Todo page"/>
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3-clock.png" width="100" alt="Clock page"/>
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4-manage-pages.png" width="100" alt="Page management"/>
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5-clock-fonts.png" width="100" alt="Clock font settings"/>
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6-tvheadend.png" width="100" alt="Tvheadend guide"/>
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7-notes.png" width="100" alt="Notes page"/>
+<p>
+  <!--suppress CheckImageSize --><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1-home.png" width="100" alt="Home page"/>
+  <!--suppress CheckImageSize --><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2-todo.png" width="100" alt="Todo page"/>
+  <!--suppress CheckImageSize --><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3-clock.png" width="100" alt="Clock page"/>
+  <!--suppress CheckImageSize --><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4-manage-pages.png" width="100" alt="Page management"/>
+  <!--suppress CheckImageSize --><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5-clock-fonts.png" width="100" alt="Clock font settings"/>
+  <!--suppress CheckImageSize --><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6-tvheadend.png" width="100" alt="Tvheadend guide"/>
+  <!--suppress CheckImageSize --><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7-notes.png" width="100" alt="Notes page"/>
 </p>
 
 Native Android launcher (Kotlin + Jetpack Compose), split with full history
