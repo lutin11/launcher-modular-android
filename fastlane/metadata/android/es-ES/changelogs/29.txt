@@ -1,0 +1,12 @@
+Novedades
+- Pantalla de bienvenida en tres pasos con selección de páginas y cuenta de Nextcloud opcional
+- Widgets de inicio: alarmas, llamadas, mensajes, eventos, contactos marcados y favoritos
+- Editor de notas Markdown a pantalla completa con sincronización con Nextcloud y guía de sintaxis
+- Calendario de Nextcloud con vistas de día, semana y mes, creación de eventos y caché
+- Todas las fuentes de reloj DSEG7 originales, estilos, alternancia de fecha y el naranja por defecto
+- Iconos del tiempo del launcher original, búsqueda web con el globo
+- Acciones «establecer como predeterminado», ayuda, novedades, acerca de y colaboradores
+
+Correcciones
+- Eventos duplicados en el calendario de Nextcloud
+- El teclado se abre solo en la pantalla de inicio

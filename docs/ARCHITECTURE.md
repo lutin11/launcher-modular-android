@@ -290,14 +290,15 @@ pad; connection test in settings.
 `res/values/strings.xml` is the English source, `res/values-fr/` the French
 translation; new languages arrive through Weblate as `values-<lang>/` pull
 requests without code changes (§ and setup: [WEBLATE.md](WEBLATE.md)).
-`res/values-de/` is an untranslated scaffold (English values) waiting for its
-Weblate translation. All
-user-visible strings go through `stringResource`, counts through `<plurals>`,
-technical strings are marked `translatable="false"` and ambiguous strings
-carry a `<!-- Translators: … -->` comment; weather values use per-locale
-format fragments (units). A CI step checks that every locale keeps the same
-key set as the source. Fastlane metadata exists for `en-US` and `fr-FR`;
-`de-DE` has translated store text but no German screenshots yet.
+`res/values-de/`, `res/values-es/`, `res/values-pt-rBR/`, `res/values-it/`,
+`res/values-ar/`, `res/values-uk/` and `res/values-ru/` are untranslated
+scaffolds (English values) waiting for their Weblate translation. All
+user-visible strings go through `stringResource`, counts through `<plurals>`, technical strings are marked `translatable="false"` and
+ambiguous strings carry a `<!-- Translators: … -->` comment; weather values
+use per-locale format fragments (units). A CI step checks that every locale
+keeps the same key set as the source. Fastlane metadata exists for `en-US` and
+`fr-FR`; `de-DE`, `es-ES`, `pt-BR`, `it-IT`, `ar`, `uk` and `ru` have
+translated store text but no localized screenshots yet.
 
 ## 12. Build and release
 

@@ -1,0 +1,12 @@
+Novità
+- Schermata di benvenuto in tre passaggi con scelta delle pagine e account Nextcloud opzionale
+- Widget della Home: sveglie, chiamate, messaggi, eventi, contatti contrassegnati e preferiti
+- Editor di note Markdown a schermo intero con sincronizzazione Nextcloud e guida alla sintassi
+- Calendario Nextcloud con viste giorno, settimana e mese, creazione di eventi e cache
+- Tutti i font DSEG7 originali dell'orologio, stili, alternanza della data e arancione predefinito
+- Icone meteo del launcher originale, ricerca web con il globo
+- Azioni «imposta come predefinita», aiuto, novità, informazioni e collaboratori
+
+Correzioni
+- Eventi duplicati nel calendario Nextcloud
+- La tastiera si apre da sola nella pagina Home

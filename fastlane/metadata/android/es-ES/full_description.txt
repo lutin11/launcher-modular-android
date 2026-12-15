@@ -1,0 +1,14 @@
+Launcher Modular es una pantalla de inicio (launcher) a pantalla completa para Android, una reimplementación nativa en Kotlin / Jetpack Compose del launcher de Ubuntu Touch del mismo nombre.
+
+Crea tu pantalla de inicio a tu gusto:
+
+* páginas que montas como quieras: Inicio (apps, búsqueda, widgets), lista de tareas, guía de TV (Tvheadend), Kodi, Música, Nextcloud (archivos y calendario), Notas, Fotos y vídeos, fuentes RSS, Reloj, Alarmas, Calculadora, páginas de información;
+* widgets en la página Inicio: reloj, tiempo, eventos del calendario, últimas llamadas, últimos mensajes, notificaciones…;
+* cuadrícula de apps con búsqueda, filtro, estilos de iconos, imagen o color de fondo.
+
+Tus datos se quedan en tu dispositivo: sin cuenta, sin analíticas, sin rastreo. El acceso a la red solo se usa para los servicios que configures tú mismo (Nextcloud, Kodi, Tvheadend, fuentes RSS, tiempo), incluido HTTP sin cifrar en tu red local.
+
+READ_SMS y READ_CALL_LOG se usan para los widgets opcionales «últimos mensajes» y «últimas llamadas»; la app funciona perfectamente sin ellos.
+
+Software libre con licencia GPL-3.0. Código fuente y seguimiento de errores:
+https://github.com/lutin11/launcher-modular-android

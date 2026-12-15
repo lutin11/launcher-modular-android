@@ -116,9 +116,9 @@ Translations: the interface is translated on
 [Weblate](https://hosted.weblate.org/projects/launcher-modular-android/) —
 the project, its components and the pull-request workflow are described in
 [docs/WEBLATE.md](docs/WEBLATE.md). The user interface strings live in
-`app/src/main/res/values/strings.xml` (English source) and
-`app/src/main/res/values-fr/strings.xml` (French); store metadata in
-`fastlane/metadata/android/`. The Ubuntu Touch original is translated on
+`app/src/main/res/values/strings.xml` (English source), with translations in
+`values-<lang>/`; store metadata in `fastlane/metadata/android/`. The Ubuntu
+Touch original is translated on
 [Weblate](https://hosted.weblate.org/projects/ubports/launcher-modular/).
 
 ## Provenance
