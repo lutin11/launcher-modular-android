@@ -86,7 +86,8 @@ this directory:
 
 The APK is written to
 `app/build/outputs/apk/debug/launchermodular-android-<version>-debug.apk`,
-where `<version>` is `VERSION_NAME` from `gradle.properties`. `./gradlew
+where `<version>` is `VERSION_NAME` from `gradle.properties`: the publication
+date and a hotfix counter, `AA.MM.JJ.H` (`26.12.16.0`). `./gradlew
 exportApks` also copies the debug and release builds to `out/`. Install and
 set as home:
 

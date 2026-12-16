@@ -46,8 +46,11 @@ val releaseSigningConfigured = listOf(
 
 // Version de l'application : gradle.properties est la source unique. Le
 // script de build, BuildConfig, le nom de l'APK et la CI en derivent.
-val appVersionCode = providers.gradleProperty("VERSION_CODE").get().toInt()
+// Format AA.MM.JJ.H (date de publication + compteur de hot-fix) : versionCode
+// est le meme nombre sans les separateurs, d'ou une seule ligne a changer a
+// chaque publication. La CI verifie la forme de la date.
 val appVersionName = providers.gradleProperty("VERSION_NAME").get()
+val appVersionCode = appVersionName.replace(".", "").toInt()
 
 android {
     namespace = "org.launchermodular"
@@ -68,9 +71,9 @@ android {
         applicationId = "io.github.lutin11.launchermodular"
         minSdk = 26
         targetSdk = 36
-        // Version centralisee : gradle.properties en est la source unique
-        // (changelog Fastlane, recette fdroid et tag suivent la meme valeur,
-        // la CI verifie le changelog).
+        // Version centralisee : gradle.properties en est la source unique,
+        // versionCode en est derive ; changelog Fastlane, recette fdroid et tag
+        // suivent la meme valeur (la CI verifie le changelog et la recette).
         versionCode = appVersionCode
         versionName = appVersionName
     }

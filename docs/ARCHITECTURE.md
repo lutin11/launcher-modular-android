@@ -402,13 +402,24 @@ translated store text but no localized screenshots yet.
   protections are announced for a later release (opt-in only today):
   Kodi/Tvheadend/Nextcloud LAN access will need the new nearby-devices
   permission when enforcement lands — tracked in the audit.
-- A release bumps, together: `VERSION_NAME`/`VERSION_CODE`
-  (`gradle.properties`, the single source), the release-note strings
-  (`ui/InfoPages.kt` and `strings.xml`), the `fdroid/` recipe, and the
-  Fastlane `changelogs/<versionCode>.txt`. `BuildConfig.VERSION_NAME` feeds
-  the About screen and the release-notes label, so neither is edited by hand;
-  CI fails when the Fastlane changelog or the recipe's
-  `CurrentVersion`/`CurrentVersionCode` lags behind `gradle.properties`.
+- **Date-based versioning**: `gradle.properties` holds a single version line,
+  `VERSION_NAME=AA.MM.JJ.H` — the publication date plus a hotfix counter (`0`
+  for the first release of a day, then `1`, `2`…). `VERSION_CODE` is not
+  stored: the Gradle script derives it by dropping the separators
+  (`26.12.16.0` → `2612160`), which keeps one line to edit, a code that grows
+  with the calendar, ten hotfix slots per day and a value well under 2^31.
+  Releases published before the switch keep their historical numbers (0.15.2 /
+  28 in the `fdroid/` recipe and the Fastlane changelogs): stores only require
+  the code to increase, which a date jump does.
+- A release bumps, together: `VERSION_NAME` (`gradle.properties`, the single
+  source), the release-note strings (`ui/InfoPages.kt` and `strings.xml`, keys
+  named `release_<AAMMJJ>_*` for the release date), the `fdroid/` recipe, and
+  adds the Fastlane `changelogs/<versionCode>.txt`. `BuildConfig.VERSION_NAME`
+  feeds the About screen and the release-notes label, so neither is edited by
+  hand; CI fails when the version leaves the `AA.MM.JJ.H` scheme (a month or a
+  day out of range would sort wrong in the stores), or when the Fastlane
+  changelog or the recipe's `CurrentVersion`/`CurrentVersionCode` lags behind
+  `gradle.properties`.
   Translations pulled back from Weblate and the removal of obsolete strings
   land in this same release batch; the CI key-parity step (§11) guarantees
   no locale drifts from `values/strings.xml` in between.

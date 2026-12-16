@@ -93,6 +93,11 @@ SDK requis : JDK 17, `platforms;android-37.1`, `build-tools;36.0.0`,
 `compileSdk 37.1`, `minSdk 26`, `targetSdk 36`. La CI
 (`.github/workflows/android-build.yml`) lance tests, lint et builds.
 
+Version de l'app : une seule ligne, `VERSION_NAME=AA.MM.JJ.H` dans
+`gradle.properties` (date de publication + compteur de hot-fix) ; `versionCode`
+en est dérivé en retirant les points (`26.12.16.0` → `2612160`). Le protocole
+de publication complet est dans `docs/ARCHITECTURE.md` §12.
+
 ## État
 
 Le code est stable ; les chantiers en cours sont listés dans `PROGRESS.md`

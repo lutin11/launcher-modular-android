@@ -48,12 +48,30 @@ jobs:
           done
           exit $status
 
+      # VERSION_NAME est la seule ligne de version : le code en est derive en
+      # retirant les separateurs. Un dateur mal taper (mois 13, jour 40)
+      # donnerait un versionCode qui ne trierait plus dans l'ordre
+      # chronologique : les boutiques classent les publications la-dessus.
+      - name: Format de la version
+        run: |
+          version=$(sed -n 's/^VERSION_NAME=//p' gradle.properties)
+          if ! echo "$version" | grep -qE '^[0-9]{2}\.[0-9]{2}\.[0-9]{2}\.[0-9]$'; then
+            echo "::error file=gradle.properties::VERSION_NAME='$version' hors du format AA.MM.JJ.H"
+            exit 1
+          fi
+          IFS=. read -r yy mm dd fix <<<"$version"
+          if [ "$mm" -lt 1 ] || [ "$mm" -gt 12 ] || [ "$dd" -lt 1 ] || [ "$dd" -gt 31 ]; then
+            echo "::error file=gradle.properties::date invalide dans VERSION_NAME='$version'"
+            exit 1
+          fi
+          echo "version $version -> versionCode ${yy}${mm}${dd}${fix}"
+
       # La version ne vit que dans gradle.properties : le changelog Fastlane
       # doit porter le numero versionCode, sinon la release partirait sans
       # notes.
       - name: Changelog Fastlane de la version courante
         run: |
-          code=$(sed -n 's/^VERSION_CODE=//p' gradle.properties)
+          code=$(sed -n 's/^VERSION_NAME=//p' gradle.properties | tr -d '.')
           for locale in en-US fr-FR; do
             if [ ! -f "fastlane/metadata/android/$locale/changelogs/$code.txt" ]; then
               echo "::error::changelogs/$code.txt manquant pour $locale"
@@ -66,7 +84,7 @@ jobs:
       - name: Cohérence de la recette F-Droid
         run: |
           version=$(sed -n 's/^VERSION_NAME=//p' gradle.properties)
-          code=$(sed -n 's/^VERSION_CODE=//p' gradle.properties)
+          code=$(echo "$version" | tr -d '.')
           recipe=fdroid/io.github.lutin11.launchermodular.yml
           recipe_version=$(sed -n "s/^CurrentVersion: '\(.*\)'/\1/p" "$recipe")
           recipe_code=$(sed -n 's/^CurrentVersionCode: //p' "$recipe")
